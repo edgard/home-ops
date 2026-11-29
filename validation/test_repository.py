@@ -182,6 +182,28 @@ def test_talos_install_and_upgrade_images_match(repo_root):
     )
 
 
+def test_cached_talos_config_requires_all_current_kubernetes_images(module_loader):
+    matches = module_loader(
+        "talos/filter_plugins/generation.py"
+    ).talos_kubernetes_images_match
+    components = [
+        {"kind": kind, "image": "example/component:v1.37.2"}
+        for kind in (
+            "KubeletConfig",
+            "KubeAPIServerConfig",
+            "KubeControllerManagerConfig",
+            "KubeSchedulerConfig",
+            "KubeProxyConfig",
+        )
+    ]
+    assert matches(components, "v1.37.2")
+    for index, component in enumerate(components):
+        stale = components.copy()
+        stale[index] = {**component, "image": "example/component:v1.37.1"}
+        assert not matches(stale, "v1.37.2")
+    assert not matches([*components[:-1], components[0]], "v1.37.2")
+
+
 def test_python_interpreter_alignment(repo_root):
     toolchain = read_yaml(repo_root / ".github/actions/setup-toolchain/action.yml")
     python = next(

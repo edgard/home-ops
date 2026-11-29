@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `15c898cf` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 ## Identify the node
 
@@ -210,6 +210,9 @@ storage checks; its reboot takes the whole homelab offline. The
 progress, retry and suspension for emergency intervention. Configuration
 generation reads the same target versions and the bootstrap patch's Factory
 installer, requiring its image tag to match the Talos target.
+Before contacting the node, `task talos:apply` checks the cached machine
+configuration's installer and all five Kubernetes component image tags against
+the current targets. Run `task talos:gen` to refresh a stale configuration.
 
 The workload PID and mount namespaces in Talos 1.14 remain isolated. OpenEBS
 and maintenance Pods use explicit host mounts and the host's ZFS extension tools.
@@ -229,6 +232,7 @@ the Kubernetes collection's Helm `wait_timeout` parameter.
 - [First-boot ZFS restriction](../../../ansible/roles/talos/tasks/preseed_zfs.yml) and [four-member release](../../../ansible/roles/talos/tasks/release_zfs.yml)
 - [Storage admission](../../../ansible/roles/platform/tasks/storage_mounts.yml)
 - [Upgrade targets](../../../apps/platform-system/tuppr/manifests) and [generation checks](../../../ansible/roles/talos/tasks/validate_generation.yml)
+- [Cached machine configuration checks before applying](../../../ansible/roles/talos/tasks/apply.yml)
 - [Platform bootstrap](../../../ansible/roles/platform/tasks/bootstrap.yml) and [GitOps release](../../../ansible/roles/platform/tasks/release_root.yml)
 
 ## Related pages

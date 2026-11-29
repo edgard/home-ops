@@ -1,9 +1,11 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `9f966763020631cd9bab2de5ddd8471434b71876`.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
-OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Its
+OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
+and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
+Cloudflare and Tailscale providers. Its
 remote S3-compatible backend remains configured in Terraform. SecretSpec supplies
 backend credentials and native provider variables from the shared Bitwarden project; credential variables are
 sensitive, while the zone ID is nonsensitive. Sensitivity masks display and does

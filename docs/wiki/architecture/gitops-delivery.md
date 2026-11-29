@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `15c898cf` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -9,6 +9,10 @@ the `apps` ApplicationSet. That ApplicationSet reads each `apps/*/*/app.yaml`
 on `master`, combines its chart with the matching values file and optional raw
 manifests, and reconciles the generated Application. Sync waves order
 prerequisites before apps. Changes reach the cluster through a merged PR.
+Apps can declare Argo CD `ignoreDifferences` rules in their `app.yaml`.
+The ApplicationSet copies that list to the generated Application only when
+it contains rules. [Argo CD's app metadata](../../../apps/argocd/argocd/app.yaml)
+uses this to let External Secrets manage fields on `argocd-secret`.
 
 ## First installation and recovery
 

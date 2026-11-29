@@ -18,12 +18,7 @@
       - talos_zfs_member_uuids | select('match', '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') | list | length == 4
     fail_msg: Clear TALOS_MAINTENANCE_NODE and supply DEBUG_IMAGE, the recorded ZFS_POOL_GUID, its four space-separated lowercase ZFS_MEMBER_PARTUUIDS and TALOS_ZFS_RELEASE_CONFIRM equal to that GUID.
 
-- name: Identify the physical node before applying its machine configuration
-  ansible.builtin.import_tasks: target.yml
-  vars:
-    talos_first_contact: "{{ talos_maintenance_node }}"
-
-- name: Verify the generated machine configuration matches the selected target
+- name: Verify the generated machine configuration matches the hardware and current upgrade targets (regenerate with task talos:gen if stale)
   no_log: true
   vars:
     talos_documents: "{{ lookup('ansible.builtin.file', talos_controlplane_config_path) | from_yaml_all | selectattr('kind', 'defined') | list }}"
@@ -34,11 +29,17 @@
     that:
       - talos_generated_install.provisioning == talos_expected_install.provisioning
       - talos_generated_install.installer.image == talos_generation_targets.installer
+      - talos_documents | talos_kubernetes_images_match(talos_generation_targets.kubernetes)
       - talos_generated_cluster.endpoint == 'https://' ~ talos_node ~ ':6443'
       - talos_generated_cluster.clusterName == talos_cluster_name
       - lookup('ansible.builtin.template', 'uplink.yaml.j2') | from_yaml in talos_documents
       - talos_documents | selectattr('kind', 'equalto', 'ExtensionServiceConfig') | selectattr('name', 'equalto', 'zfs-service') | list | length == 0
       - talos_documents | selectattr('kind', 'equalto', 'KernelModuleConfig') | selectattr('name', 'equalto', 'zfs') | list | length == 1
+
+- name: Identify the physical node before applying its machine configuration
+  ansible.builtin.import_tasks: target.yml
+  vars:
+    talos_first_contact: "{{ talos_maintenance_node }}"
 
 - name: Guard ZFS discovery before the first complete machine configuration
   ansible.builtin.include_tasks: preseed_zfs.yml
