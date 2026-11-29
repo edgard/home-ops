@@ -1,10 +1,61 @@
 ---
-fullnameOverride: renovate-operator
-replicaCount: 1
+global:
+  createDefaultServiceAccount: false
 
-crd:
-  mode: template
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsUser: 12021
+    runAsGroup: 12021
+    runAsNonRoot: true
+    fsGroup: 12021
+    seccompProfile:
+      type: RuntimeDefault
 
-logging:
-  level: info
-  format: json
+controllers:
+  renovate:
+    type: cronjob
+    forceRename: renovate-home-ops
+    cronjob:
+      schedule: "17 3 * * *"
+      timeZone: Europe/Warsaw
+      concurrencyPolicy: Forbid
+      startingDeadlineSeconds: 1800
+      activeDeadlineSeconds: 1800
+      backoffLimit: 1
+    containers:
+      renovate:
+        image:
+          repository: ghcr.io/renovatebot/renovate
+          tag: 45.4.0
+        command:
+          - renovate
+        args:
+          - --autodiscover=false
+          - edgard/home-ops
+        env:
+          LOG_LEVEL: info
+          RENOVATE_INTERNAL_CHECKS_FILTER: strict
+          RENOVATE_GIT_AUTHOR: "Renovate Bot <renovate@edgard.org>"
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REPOSITORY_CACHE: enabled
+          RENOVATE_LOG_FORMAT: json
+          RENOVATE_REPORT_TYPE: logging
+          NODE_NO_WARNINGS: "1"
+          RENOVATE_BASE_DIR: /tmp
+          RENOVATE_ENDPOINT: https://api.github.com/
+          RENOVATE_PLATFORM: github
+        envFrom:
+          - secretRef:
+              name: renovate-operator-credentials
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+
+persistence:
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp

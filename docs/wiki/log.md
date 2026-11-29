@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-11-29] revision | Run Renovate as one scheduled job
+
+Replaced the single-repository operator with a native CronJob and gave
+independent major upgrades separate reviews. Routine updates and paired
+platform releases retain their existing policies.
+
 ## [2026-11-28] revision | Migrate Recyclarr to its v9 server
 
 Updated the Recyclarr app page for the Bitwarden server key, the move from

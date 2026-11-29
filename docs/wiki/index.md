@@ -103,7 +103,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Echo](apps/selfhosted/echo.md)
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
-- [Renovate Operator](apps/selfhosted/renovate-operator.md)
+- [Renovate](apps/selfhosted/renovate-operator.md)
 - [Restic](apps/selfhosted/restic.md)
 - [Samba](apps/selfhosted/samba.md) — guest access to shared NAS datasets on the LAN.
 - [Twitch Drops Miner](apps/selfhosted/twitch-drops-miner.md)

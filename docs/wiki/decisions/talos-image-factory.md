@@ -49,4 +49,4 @@ mismatch between those inputs.
 
 - [Talos bootstrap](../architecture/talos-bootstrap.md)
 - [Backup and recovery](../architecture/backup-recovery.md)
-- [Renovate Operator](../apps/selfhosted/renovate-operator.md)
+- [Renovate](../apps/selfhosted/renovate-operator.md)

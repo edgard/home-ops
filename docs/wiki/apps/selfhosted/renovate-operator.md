@@ -1,28 +1,30 @@
-# Renovate Operator
+# Renovate
 
-Purpose: Renovate Operator runs repository dependency-update jobs.
-Status: current. Reviewed against: `46c0ab2a` and this revision.
+Purpose: a self-hosted Renovate CronJob creates dependency updates for this repository.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 ## Dependencies
 
-Its raw RenovateJob and ExternalSecret link the operator to this Git repository.
-The chart renders its CRDs as regular manifests so Argo CD can discover the
-RenovateJob definition in the same sync and apply it before the wave-1 job.
-In the chart's default hook mode, first-sync validation can fail before the
-hook runs. Argo CD now tracks the CRDs. Review proposed CRD pruning before
-removing the app or changing modes, since deleting a CRD deletes its instances.
+The application retains the Argo CD release name `renovate-operator`.
+Its app-template chart renders the `renovate-home-ops` CronJob in `selfhosted`.
+Each Job runs Renovate against `edgard/home-ops` with the existing GitHub
+credential supplied by the ExternalSecret. Kubernetes schedules runs in
+Europe/Warsaw and prevents overlapping scheduled Jobs.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Each Pod uses an `emptyDir` for Renovate's working directory and cache.
+Kubernetes discards both when the Pod is removed. GitHub holds dependency
+branches and PRs. The next Job can recreate its local state.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+The runner connects to GitHub and the upstream package registries. Inspect
+the CronJob's last successful time and its Job logs to diagnose missed updates.
 
 ## Operational note
 
-Review generated PR behavior and credentials after changing job or operator configuration.
+Review generated PR behavior and credentials after changing the runner.
 
 The [repository Renovate configuration](../../../../.renovaterc.json5) combines
 built-in managers for Actions, Python project metadata/uv locks, Ansible
@@ -46,9 +48,9 @@ leaves Kubernetes pulling the old digest.
 Talos updates cover both the machine-config installer and the TalosUpgrade
 target in one dedicated release PR, including patches. The group requires both
 dependencies, and the [installer contract](../../decisions/talos-image-factory.md)
-keeps their versions aligned. Merged Talos targets trigger Tuppr immediately,
-so an automerged patch or minor update can reboot the single node without a
-separate operator command. Envoy Gateway controller and CRD chart upgrades share a manually reviewed PR.
+keeps their versions aligned. Tuppr handles the rollout after a target merges.
+See the [Tuppr runbook](../platform-system/tuppr.md) for its timing.
+Envoy Gateway controller and CRD chart upgrades share a manually reviewed PR.
 The CRD chart also carries the standard Gateway API schemas and their admission policy.
 
 Routine dependency updates and scheduled lockfile refreshes are eligible for
@@ -59,8 +61,9 @@ updated base on a later run and CI checks the new result.
 
 The PR gate also exercises the CI actions, their uv, Helm, and OpenTofu inputs,
 and the allowlisted validation tools whose major updates are eligible for
-automerge. Other majors require manual review because
-rendering and offline checks leave deployed workloads, provider plans, and
+automerge. Independent deployment and operator-tool majors each get a separate
+manual-review PR so one compatibility decision can proceed while another waits.
+Rendering and offline checks leave deployed workloads, provider plans, and
 operator procedures outside their coverage. Kubernetes release-line changes,
 Talos major upgrades and downgrades require review of live upgrade preconditions.
 Kubernetes patches and Talos patches and minors remain eligible for automerge
@@ -97,7 +100,6 @@ defines the upstream compatibility boundary.
 - [App metadata](../../../../apps/selfhosted/renovate-operator/app.yaml)
 - [Helm values](../../../../apps/selfhosted/renovate-operator/values.yaml)
 - [Raw manifests](../../../../apps/selfhosted/renovate-operator/manifests)
-- [Argo CD missing-resource dry runs](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/#skip-dry-run-for-new-custom-resources-types) explains first-sync handling when the CRD is in the same sync.
 - [Local extraction dry runs](https://docs.renovatebot.com/modules/platform/local/) explain how to check dependency discovery without creating branches.
 - [Renovate rebasing](https://docs.renovatebot.com/updating-rebasing/) explains how the bot regenerates branches after the base changes.
 
