@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-11-29] revision | Mount the Restic integrity metric directly
+
+Node Exporter reads the weekly integrity timestamp through a dedicated
+read-only mount so its non-root process can access the file on Talos.
+
 ## [2026-11-29] revision | Automate control-plane recovery copies and backup alerts
 
 Added an on-node, separately encrypted etcd and volume-inventory backup to
