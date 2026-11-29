@@ -81,6 +81,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 ### Platform system
 
 - [cert-manager](apps/platform-system/cert-manager.md)
+- [Control-plane backup](apps/platform-system/control-plane-backup.md)
 - [External DNS](apps/platform-system/external-dns.md)
 - [External Secrets](apps/platform-system/external-secrets.md)
 - [Envoy Gateway CRDs](apps/platform-system/envoy-gateway-crds.md)

@@ -26,6 +26,7 @@ controllers:
           - --path.sysfs=/host/sys
           - --path.rootfs=/host/root
           - --path.udev.data=/host/root/run/udev/data
+          - --collector.textfile.directory=/host/root/var/lib/home-ops-restic-metrics
           - --web.listen-address=:9100
           - --web.config.file=/etc/node-exporter/config/web.yaml
           - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/(docker|kubelet|containerd))($|/)

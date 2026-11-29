@@ -1,7 +1,7 @@
 # Restic
 
 Purpose: Restic serves the shared backup repository and runs appdata backup and maintenance jobs.
-Status: current. Reviewed against: `f3d70c440454c49341d0606d47bdf502f87e3c4a` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 ## Dependencies
 
@@ -18,6 +18,8 @@ The server exposes the `dpool/restic` filesystem and checks its
 identity before opening it. The selfhosted backup reads named appdata PVCs.
 Scheduled encrypted B2 copying
 requires independent verification of a cloud snapshot and runtime approval.
+The weekly cloud drill downloads and verifies a known file from fresh media
+and workstation snapshots using B2 and the cluster's recovery credentials.
 See the [runbook](../../operations/restic-backup-restore.md) for enabling
 the copy and recovering files.
 
@@ -27,6 +29,8 @@ The ClusterIP Service supports in-cluster clients. The Multus attachment and
 DNS endpoint give workstation clients a stable repository URL.
 The pre-handoff server is cluster-only and read-only. Check namespace Job
 exit status, repository checks and representative cloud restores.
+Grafana alerts on overdue backup jobs and the separate weekly integrity
+timestamp that the maintenance job publishes to Node Exporter.
 
 ## Sources
 

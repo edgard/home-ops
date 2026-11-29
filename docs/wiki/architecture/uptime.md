@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `15c898cf` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 Grafana owns Telegram notifications and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -14,6 +14,25 @@ readiness, external DNS and IPv4 ICMP checks use explicit targets.
 Inspect `probe_success{job="uptime"}` by instance for target health and
 `up` for scrape health. The rules count consecutive probe results and
 separately detect a loss of samples.
+
+Grafana also watches GitOps and backup delivery. An application that stays
+out of sync, unhealthy, or in a failed or errored sync operation for 15 minutes
+raises an alert named for the application. Open the application in Argo CD
+and inspect its health, sync result and operation message. A deliberately
+suspended application is exempt. The controller metrics scrape checks for
+the root Application and allows initial enrollment and an intentional
+controller scale-down during a restore.
+
+For a backup alert, inspect the named CronJob, its latest Job and its
+`lastSuccessfulTime`. The rule covers missed schedules, deleted jobs and
+jobs that have never succeeded. It grants newly created jobs their first
+schedule window, and skips suspended jobs. Daily backups have a 30-hour
+window and the weekly remote restore drill has eight days. The weekly Restic
+integrity alert uses the completion time recorded after prune and Restic's
+metadata and sampled pack verification.
+When adding or renaming a backup CronJob, update the expected namespace, name
+and interval in the [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml).
+See the [backup runbook](../operations/restic-backup-restore.md#offsite-copy-and-retention).
 
 Each monitored application's web Service declares its probe URL. Its standard
 `app.kubernetes.io/instance` label supplies the stable name used by Grafana. Use the routed HTTPS hostname and health path

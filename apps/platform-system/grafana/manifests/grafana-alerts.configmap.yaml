@@ -24,6 +24,9 @@ data:
           {{- else if eq $rule "Monitoring scrape missing" -}}
           {{ if $firing }}🟡{{ else }}🟢{{ end }} <b>{{ $target }} · {{ if $firing }}Monitoring data missing{{ else }}Samples resumed{{ end }}</b>
           {{ if $firing }}Check the VictoriaMetrics scrape for {{ else }}Fresh samples received from {{ end }}{{ .Labels.job | printf "%.60s" | html }}.
+          {{- else if or (eq $rule "Backup overdue") (eq $rule "Restic integrity check overdue") (eq $rule "Argo CD application needs attention") -}}
+          {{ if $firing }}🔴{{ else }}🟢{{ end }} <b>{{ $target }} · {{ if $firing }}{{ $rule | html }}{{ else }}Alert cleared{{ end }}</b>
+          {{ if $firing }}{{ .Annotations.summary | printf "%.120s" | html }}{{ end }}
           {{- else if or (eq $rule "DatasourceNoData") (eq $rule "DatasourceError") -}}
           {{ if $firing }}🟡{{ else }}⚪{{ end }} <b>{{ $target }} · {{ if not $firing }}Evaluation alert closed{{ else if eq $rule "DatasourceNoData" }}No evaluation data{{ else }}Evaluation error{{ end }}</b>
           Check the rule evaluation in Grafana.
@@ -136,12 +139,18 @@ data:
                   expr: |
                     WITH (
                       alive = last_over_time(up[90s]) == 1,
-                      available = (alive unless on(job) up{job="uptime"})
-                        or (alive and present_over_time(probe_success{job="uptime"}[90s])),
+                      paused = kube_statefulset_replicas{namespace="argocd",statefulset="argocd-application-controller"} == 0,
+                      enrolling = tfirst_over_time(up{job="argocd-controller"}[20m]) > time() - 10m,
+                      available = (alive unless on(job) up{job=~"uptime|argocd-controller"})
+                        or (alive and present_over_time(probe_success{job="uptime"}[90s]))
+                        or (alive and on(job, instance) present_over_time(argocd_app_info{job="argocd-controller",name="root"}[90s]))
+                        or enrolling
+                        or (last_over_time(up{job="argocd-controller"}[1h]) and on() paused),
                       expected = last_over_time(up[1h])
                     )
                     (available * 0) or (expected * 0 + 1)
-              - refId: B
+              - &positive
+                refId: B
                 datasourceUid: __expr__
                 relativeTimeRange: {from: 0, to: 0}
                 model:
@@ -150,3 +159,91 @@ data:
                   expression: A
                   conditions:
                     - evaluator: {type: gt, params: [0]}
+      - orgId: 1
+        name: Backup and GitOps monitoring
+        folder: Home Ops
+        interval: 1m
+        rules:
+          - uid: backup-overdue
+            title: Backup overdue
+            condition: B
+            for: 15m
+            noDataState: KeepLast
+            execErrState: Error
+            annotations:
+              summary: "Check the expected CronJob and its latest Job in {{ $labels.namespace }}."
+            data:
+              - refId: A
+                datasourceUid: metrics
+                relativeTimeRange: {from: 600, to: 0}
+                model:
+                  refId: A
+                  instant: true
+                  range: false
+                  expr: |
+                    WITH (
+                      backup(ns, cj, max_age) = label_set(vector(max_age), "namespace", ns, "cronjob", cj),
+                      expected = backup("home-automation", "home-automation-backup", 30h) or backup("media", "media-backup", 30h)
+                        or backup("platform-system", "platform-system-backup", 30h) or backup("selfhosted", "restic-backup", 30h)
+                        or backup("selfhosted", "restic-maintenance", 30h) or backup("platform-system", "control-plane-backup", 30h)
+                        or backup("selfhosted", "restic-cloud-drill", 8d),
+                      by_job(q) = max by(namespace, cronjob) (q),
+                      last_ok = by_job(kube_cronjob_status_last_successful_time) or by_job(kube_cronjob_created),
+                      paused = by_job(kube_cronjob_spec_suspend) == 1,
+                      overdue = (paused * 0) or (time() - last_ok > bool expected) or (expected * 0 + 1)
+                    )
+                    label_move(overdue and expected, "cronjob", "instance") and on() (up{job="kube-state-metrics"} == 1)
+              - *positive
+          - uid: restic-integrity-overdue
+            title: Restic integrity check overdue
+            condition: B
+            for: 15m
+            noDataState: KeepLast
+            execErrState: Error
+            labels:
+              instance: restic-maintenance
+            annotations:
+              summary: "Inspect the weekly prune and integrity checks in selfhosted and the Node Exporter textfile."
+            data:
+              - refId: A
+                datasourceUid: metrics
+                relativeTimeRange: {from: 600, to: 0}
+                model:
+                  refId: A
+                  instant: true
+                  range: false
+                  # Before the first receipt, allow a full weekly cycle from first observation.
+                  expr: |
+                    WITH (
+                      success = max(last_over_time(home_ops_restic_integrity_last_success_timestamp_seconds{job="node-exporter"}[9d])),
+                      enrolled = min(tfirst_over_time(kube_cronjob_created{namespace="selfhosted",cronjob="restic-maintenance"}[9d])),
+                      paused = max(kube_cronjob_spec_suspend{namespace="selfhosted",cronjob="restic-maintenance"}) == 1
+                    )
+                    (paused * 0) or (time() - (success or enrolled) > bool 8d) or vector(0)
+              - *positive
+          - uid: argocd-application-state
+            title: Argo CD application needs attention
+            condition: B
+            for: 15m
+            noDataState: KeepLast
+            execErrState: Error
+            annotations:
+              summary: "Inspect sync, health and the latest operation for {{ $labels.instance }} in Argo CD."
+            data:
+              - refId: A
+                datasourceUid: metrics
+                relativeTimeRange: {from: 600, to: 0}
+                model:
+                  refId: A
+                  instant: true
+                  range: false
+                  expr: |
+                    WITH (
+                      app = argocd_app_info{job="argocd-controller",namespace="argocd"},
+                      ready = app{sync_status="Synced",health_status="Healthy",phase!~"Failed|Error"},
+                      normal = ready or app{health_status="Suspended"},
+                      paused = kube_statefulset_replicas{namespace="argocd",statefulset="argocd-application-controller"} == 0,
+                      held = max by(name) (last_over_time(app[1h])) * 0 and on() paused
+                    )
+                    label_move(held or max by(name) ((normal * 0) or app), "name", "instance")
+              - *positive

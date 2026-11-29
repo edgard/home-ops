@@ -1,7 +1,7 @@
 # ZFS and disk maintenance
 
 Purpose: describe storage dependencies, recovery and monitoring for ZFS and disk maintenance.
-Status: current. Reviewed against: `fd5a0c41` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 This application takes hourly recursive snapshots beneath `dpool/k8s`.
 Retention applies only to snapshots carrying its own policy and name prefix.
@@ -16,6 +16,12 @@ maintenance CronJob and check its successful completion before accepting the
 new alert path. A complete node outage requires independent observation.
 Keep an independent backup of any irreplaceable media and the Restic mirror
 off-node. A pool snapshot and its source share the same disks.
+
+The observer also publishes the boot ID, enrolled pool GUID, member partition
+UUIDs and native dataset GUIDs through a dedicated cluster-internal inventory
+Service. Collection and serving continue while a SMART error or overdue scrub
+makes the health Service unready. The [control-plane backup](../platform-system/control-plane-backup.md)
+requires fresh observations to match Kubernetes volume bindings to their storage.
 
 ## Initialize SMART maintenance
 

@@ -1,7 +1,7 @@
 # Argo CD
 
 Purpose: Argo CD reconciles the applications generated from repository metadata.
-Status: current. Reviewed against: `b898924ceaf8be0a1b00e20fed8f57369259f669`.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 ## Dependencies
 
@@ -17,6 +17,9 @@ No app-owned PVC is declared in these values. Check chart defaults and raw manif
 ## Networking and monitoring
 
 The [app values](../../../../apps/argocd/argocd/values.yaml) define the Gateway route and declare its Blackbox probe URL on the web Service.
+VictoriaMetrics scrapes the controller's private metrics Service for each
+Application's sync, health and most recent operation phase. Grafana sends
+alerts for persistent failures through the existing Telegram contact point.
 
 ## Operational note
 
