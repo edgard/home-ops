@@ -1,13 +1,16 @@
 # VictoriaMetrics
 
 Purpose: collect and store one year of metrics for Grafana.
-Status: current. Reviewed against: `15c898cf` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 One process discovers application probes from labeled Services, scrapes the explicit infrastructure targets and serves the private query API. The appdata claim retains samples across pod replacements. Recover the data from the platform-system Restic snapshot after pool loss. Authenticate kubelet scrapes with the dedicated service account and validate its serving certificate against the Kubernetes cluster CA mounted with that account.
 
 The query and ingestion API is reachable on the cluster network. The deletion
 API requires a rotating projected token with its own audience, mounted only
 in the VictoriaMetrics pod. Ordinary scrapes use a separate credential.
+
+The private Argo CD controller scrape retains the application name, namespace,
+sync status, health and latest operation phase for [GitOps alerts](../../architecture/uptime.md).
 
 ## Kubelet certificate trust
 

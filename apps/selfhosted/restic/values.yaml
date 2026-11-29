@@ -105,6 +105,38 @@ controllers:
         envFrom:
           - secretRef:
               name: restic-credentials
+  cloud-drill:
+    type: cronjob
+    cronjob:
+      schedule: "0 12 * * 0"
+      timeZone: Europe/Warsaw
+      concurrencyPolicy: Forbid
+      startingDeadlineSeconds: 3600
+      activeDeadlineSeconds: 1800
+      backoffLimit: 0
+    initContainers:
+      rclone:
+        image:
+          repository: rclone/rclone
+          tag: 1.76.0
+        command:
+          - /bin/sh
+          - -ec
+          - "cp \"$(command -v rclone)\" /tools/rclone"
+    containers:
+      app:
+        image:
+          repository: restic/restic
+          tag: 0.20.0
+        command:
+          - /bin/sh
+          - /drill/drill.sh
+        env:
+          PATH: /tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          RCLONE_CONFIG: /cloud/rclone.conf
+        envFrom:
+          - secretRef:
+              name: restic-credentials
   maintenance:
     type: cronjob
     cronjob:
@@ -172,8 +204,13 @@ controllers:
             [ "$(date +%u)" = 1 ] || exit 0
             restic --retry-lock 30m forget --group-by host,paths,tags \
               --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --keep-yearly 3 --prune
-            restic --retry-lock 30m check
             restic --retry-lock 30m check --read-data-subset=10%
+            # Publish only a completed weekly check. The exporter ignores the temporary file.
+            metric=$(mktemp /metrics/.integrity.XXXXXX)
+            trap 'rm -f "$metric"' EXIT
+            printf 'home_ops_restic_integrity_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$metric"
+            chmod 0644 "$metric"
+            mv "$metric" /metrics/integrity.prom
         env:
           RESTIC_REPOSITORY: rest:http://restic.selfhosted.svc.cluster.local:8000/
           RESTIC_REST_USERNAME: restic
@@ -195,6 +232,14 @@ service:
         protocol: TCP
 
 persistence:
+  integrity-metrics:
+    type: hostPath
+    hostPath: /var/lib/home-ops-restic-metrics
+    hostPathType: DirectoryOrCreate
+    advancedMounts:
+      maintenance:
+        app:
+          - {path: /metrics}
   repo:
     type: persistentVolumeClaim
     existingClaim: restic-repo
@@ -223,6 +268,11 @@ persistence:
   tools:
     type: emptyDir
     advancedMounts:
+      cloud-drill:
+        rclone:
+          - {path: /tools}
+        app:
+          - {path: /tools, readOnly: true}
       main:
         check:
           - {path: /tools}
@@ -242,9 +292,19 @@ persistence:
     type: secret
     name: restic-cloud-credentials
     advancedMounts:
+      cloud-drill:
+        app:
+          - {path: /cloud, readOnly: true}
       maintenance:
         cloud:
           - {path: /cloud, readOnly: true}
+  drill-script:
+    type: configMap
+    name: restic-cloud-drill
+    advancedMounts:
+      cloud-drill:
+        app:
+          - {path: /drill, readOnly: true}
   atuin:
     type: persistentVolumeClaim
     existingClaim: atuin

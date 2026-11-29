@@ -1,7 +1,7 @@
 # Kubernetes Restic restore runbook
 
 Purpose: recover existing Kubernetes appdata and verify the independent copy of the shared Restic repository.
-Status: current. Reviewed against: `f3d70c440454c49341d0606d47bdf502f87e3c4a` and this revision.
+Status: current. Reviewed against: `dae123f8` and this revision.
 
 ## Repository and backups
 
@@ -95,21 +95,59 @@ It skips locks and performs no remote deletion. The remote accumulates retired
 objects and old snapshot IDs, so monitor B2 storage independently. On Mondays
 the same Job runs local retention and integrity checks after a successful
 copy. Missing approval or a failed pre-copy check stops both operations.
-Storage readiness monitors local ZFS maintenance and SMART. Check the
-namespace backups and B2 copy separately for missed runs, inspect failed
-Job logs and perform periodic independent restore drills. Compare the last
-scheduled and successful times against each job's schedule and time zone.
+Storage readiness monitors local ZFS maintenance and SMART. Grafana checks
+the age of each expected backup CronJob's last success, including the B2
+copy. Monday's successful local prune and integrity checks atomically update
+a Node Exporter textfile on the boot disk. Later mirror runs preserve that
+timestamp. A missing first result gets one weekly cycle plus a day from the
+first observation of the maintenance CronJob. Inspect the failed Job logs,
+the status of the maintenance CronJob and the Node Exporter metric
+`home_ops_restic_integrity_last_success_timestamp_seconds` when paged.
+Compare the last scheduled and successful times against each job's schedule and time zone.
 When the time zone field is empty, the controller manager's local time zone
 applies. [Kubernetes CronJob time zones](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#time-zones)
 
 ```sh
-kubectl get cronjobs -A -o custom-columns='NAMESPACE:.metadata.namespace,JOB:.metadata.name,SCHEDULE:.spec.schedule,ZONE:.spec.timeZone,LAST-SCHEDULE:.status.lastScheduleTime,LAST-SUCCESS:.status.lastSuccessfulTime' | grep -E 'NAMESPACE|home-automation-backup|media-backup|platform-system-backup|restic-(backup|maintenance)'
+kubectl get cronjobs -A -o custom-columns='NAMESPACE:.metadata.namespace,JOB:.metadata.name,SCHEDULE:.spec.schedule,ZONE:.spec.timeZone,LAST-SCHEDULE:.status.lastScheduleTime,LAST-SUCCESS:.status.lastSuccessfulTime' | grep -E 'NAMESPACE|home-automation-backup|media-backup|platform-system-backup|control-plane-backup|restic-(backup|maintenance|cloud-drill)'
 ```
 
 The schedules and retention counts live in the namespace values linked below. B2 can allow object listings while rejecting downloads with
 `403 download_cap_exceeded`. Compare actual bytes or a known digest when
 checking recovery. The daily cap also applies to independent restore drills.
 [Backblaze data caps](https://www.backblaze.com/docs/cloud-storage-data-caps-and-alerts)
+
+## Weekly B2 file verification
+
+The `selfhosted/restic-cloud-drill` CronJob reads the B2 repository directly.
+It checks the repository ID and selects the newest media appdata and POSIX
+workstation Documents snapshots in their respective families. The media
+snapshot must be at most two days old, and the workstation snapshot at most
+seven. It downloads the TRaSH Guides license from Recyclarr and the Home Ops
+license from the workstation checkout, then verifies each SHA-256 digest.
+When either source license changes, verify its new digest against the
+authoritative source before updating the [drill script](../../../apps/selfhosted/restic/manifests/restic-cloud-drill.configmap.yaml).
+
+Each run starts with an empty cache and uses `restic --no-lock`. The four
+rclone sessions limit object payloads to 289 MiB in total, plus B2 request
+and listing overhead. Each restored file is limited to 64 KiB. A failed Job
+reports the affected check. Check the last successful run and the B2 download
+cap before repeating it.
+
+To run the same check independently, use Restic, rclone, jq, Bash,
+`sha256sum` and a checkout of this repository on a recovery machine.
+Set `RCLONE_CONFIG`, `RESTIC_PASSWORD_FILE` and `RESTIC_REPOSITORY_ID`
+from the separately retained recovery records. From the checkout, use the
+existing project Python environment to extract and run the checked-in script:
+
+```sh
+set -o pipefail
+.venv/bin/python -c 'import sys,yaml; print(yaml.safe_load(sys.stdin)["data"]["drill.sh"])' \
+  < apps/selfhosted/restic/manifests/restic-cloud-drill.configmap.yaml | bash -eu
+```
+
+The scheduled Job verifies access with cluster-delivered credentials. The
+independent run also verifies that the recovery machine can regain access
+when the cluster is unavailable.
 
 ## Restore one application
 

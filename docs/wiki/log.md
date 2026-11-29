@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-11-29] revision | Automate control-plane recovery copies and backup alerts
+
+Added an on-node, separately encrypted etcd and volume-inventory backup to
+the existing Restic repository. Documented recovery using the off-node age
+identity and a weekly B2 restore drill for application and workstation files.
+Grafana now monitors backup freshness, weekly integrity completion and Argo
+application state through the existing Telegram route.
+
 ## [2026-11-29] revision | Check cached Talos targets and simplify platform configuration
 
 Documented the pre-apply check for all five generated Kubernetes image tags,

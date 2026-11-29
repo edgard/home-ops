@@ -1,0 +1,147 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: control-plane-backup
+  namespace: platform-system
+data:
+  inventory.py: |-
+    import hashlib
+    import json
+    import os
+    import ssl
+    import sys
+    import tarfile
+    import time
+    from pathlib import Path
+    from urllib.request import Request, urlopen
+    from uuid import UUID
+
+    api = Path("/run/api")
+    work = Path("/private")
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    def get(path):
+        request = Request("https://kubernetes.default.svc" + path, headers={
+            "Authorization": "Bearer " + (api / "token").read_text().strip()
+        })
+        with urlopen(request, timeout=30, context=ssl.create_default_context(cafile=api / "ca.crt")) as reply:
+            return json.load(reply)
+
+    def native_inventory(after):
+        deadline = time.monotonic() + 400
+        while True:
+            with urlopen("http://storage-maintenance-inventory.kube-system.svc:8080/inventory.tsv", timeout=15) as reply:
+                fields = [line.split("\t") for line in reply.read().decode().splitlines()]
+            members = sorted(value for key, value in fields if key == "member")
+            values = {key: value for key, value in fields if key != "member"}
+            require(len(values) + len(members) == len(fields), "duplicate native storage identity")
+            observed = int(values.pop("observed"))
+            require(0 <= time.time() - observed <= 600, "stale native storage inventory")
+            if observed >= after:
+                break
+            require(time.monotonic() < deadline, "no new storage observation after snapshot")
+            time.sleep(10)
+        require(len(members) == len(set(members)) == 4 and all(str(UUID(m)) == m for m in members),
+                "expected four distinct pool member partition UUIDs")
+        boot = values.pop("boot")
+        pool = values.pop("pool")
+        require(all(0 < int(guid) < 2**64 for guid in [pool, *values.values()]), "invalid ZFS GUID")
+        return {"boot": boot, "pool": pool, "members": members, "datasets": values}
+
+    def inventory(after=0):
+        native = native_inventory(after)
+        node = get("/api/v1/nodes/homelab")["status"]
+        info = node["nodeInfo"]
+        require(native["boot"] == info["bootID"] and any(
+            a["type"] == "InternalIP" and a["address"] == os.environ["NODE_IP"] for a in node["addresses"]
+        ), "snapshot endpoint and native inventory must match the Kubernetes node")
+        identity = get("/api/v1/namespaces/kube-system/configmaps/storage-identity")
+        require(identity.get("immutable") and identity["data"]["pool-guid"] == native["pool"], "wrong enrolled pool")
+        claims = {p["metadata"]["uid"]: {"namespace": p["metadata"]["namespace"], "name": p["metadata"]["name"],
+                  "phase": p["status"]["phase"], "pv": p["spec"].get("volumeName")}
+                  for p in get("/api/v1/persistentvolumeclaims")["items"]}
+        zvols = {v["metadata"]["name"]: v for v in get("/apis/zfs.openebs.io/v1/namespaces/kube-system/zfsvolumes")["items"]}
+        bindings, bound_claims = [], set()
+        for pv in sorted(get("/api/v1/persistentvolumes")["items"], key=lambda p: p["metadata"]["name"]):
+            name, spec = pv["metadata"]["name"], pv["spec"]
+            ref = spec.get("claimRef") or {}
+            row = {"pv": name, "pvUID": pv["metadata"]["uid"], "phase": pv["status"]["phase"],
+                   "claim": {k: ref[k] for k in ("namespace", "name", "uid") if k in ref}}
+            bound = row["phase"] == "Bound"
+            if bound:
+                claim = claims[ref["uid"]]
+                require((claim["namespace"], claim["name"], claim["pv"], claim["phase"])
+                        == (ref["namespace"], ref["name"], name, "Bound"), "inconsistent bound claim")
+                bound_claims.add(ref["uid"])
+            dataset = None
+            if "csi" in spec:
+                csi = spec["csi"]
+                handle = csi["volumeHandle"]
+                row.update(driver=csi["driver"], handle=handle)
+                if csi["driver"] == "zfs.csi.openebs.io" and spec.get("storageClassName") == "zfs-appdata":
+                    volume = zvols.get(handle)
+                    if bound:
+                        require(volume and volume["spec"]["ownerNodeID"] == "homelab"
+                                and volume["spec"]["poolName"] == "dpool/k8s", "unexpected CSI backend")
+                    if volume:
+                        row["zfsVolumeUID"] = volume["metadata"]["uid"]
+                    dataset = "dpool/k8s/" + handle
+            elif "local" in spec:
+                path = spec["local"]["path"]
+                row["path"] = path
+                if path in ("/var/mnt/dpool/media", "/var/mnt/dpool/restic"):
+                    dataset = path.removeprefix("/var/mnt/")
+            if dataset:
+                guid = native["datasets"].get(dataset)
+                require(guid or not bound, "bound volume missing its native ZFS dataset")
+                row.update(dataset=dataset, datasetGUID=guid)
+            bindings.append(row)
+        require(bound_claims == {uid for uid, p in claims.items() if p["phase"] == "Bound"},
+                "bound claim missing its PV")
+        return {"clusterUID": get("/api/v1/namespaces/kube-system")["metadata"]["uid"],
+                "node": {"name": "homelab", "ip": os.environ["NODE_IP"], "uuid": info["systemUUID"],
+                         "os": info["osImage"], "kubelet": info["kubeletVersion"]},
+                "systemDisk": identity["data"]["system-disk"], "native": native, "claims": claims, "volumes": bindings}
+
+    def package():
+        finished = int(time.time()) + 1
+        snapshot = work / "etcd.snapshot"
+        size = snapshot.stat().st_size
+        require(size > 512 and size % 512 == 32, "missing etcd snapshot checksum")
+        with snapshot.open("rb") as source:
+            digest = hashlib.sha256()
+            remaining = size - 32
+            while remaining:
+                chunk = source.read(min(remaining, 1024 * 1024))
+                require(chunk, "truncated etcd snapshot")
+                digest.update(chunk)
+                remaining -= len(chunk)
+            require(digest.digest() == source.read(32), "etcd snapshot SHA-256 mismatch")
+        manifest = work / "inventory.json"
+        before = json.loads(manifest.read_text())
+        after = inventory(after=finished)
+        def recovery_identity(observation):
+            native = observation["native"]
+            return (observation["clusterUID"], observation["node"], observation["systemDisk"],
+                    native["boot"], native["pool"], native["members"],
+                    [pv for pv in observation["volumes"] if pv["phase"] == "Bound" and "dataset" in pv])
+        require(recovery_identity(before) == recovery_identity(after), "storage or node identity changed during capture")
+        with snapshot.open("rb") as source:
+            before["snapshotSHA256"] = hashlib.file_digest(source, "sha256").hexdigest()
+        manifest.write_text(json.dumps(before, indent=2, sort_keys=True) + "\n")
+        with tarfile.open(work / "control-plane.tar", "w") as archive:
+            for path in (snapshot, manifest):
+                archive.add(path, arcname=path.name, recursive=False)
+        snapshot.unlink()
+        manifest.unlink()
+
+    if __name__ == "__main__":
+        os.umask(0o077)
+        if sys.argv[1] == "before":
+            (work / "inventory.json").write_text(json.dumps(inventory()))
+        else:
+            package()

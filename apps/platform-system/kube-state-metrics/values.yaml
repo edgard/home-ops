@@ -3,11 +3,15 @@ fullnameOverride: kube-state-metrics
 replicas: 1
 updateStrategy: Recreate
 collectors:
+  - cronjobs
   - daemonsets
   - deployments
   - pods
   - statefulsets
 metricAllowlist:
+  - kube_cronjob_created
+  - kube_cronjob_spec_suspend
+  - kube_cronjob_status_last_successful_time
   - kube_daemonset_status_desired_number_scheduled
   - kube_daemonset_status_number_available
   - kube_deployment_spec_replicas

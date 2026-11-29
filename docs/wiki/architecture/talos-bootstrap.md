@@ -143,7 +143,26 @@ records the expected GUID and system SSD by-id for subsequent checks. See
 
 ## Recover the existing control plane
 
-On the healthy node, use the authenticated Talos client to save an etcd
+The [control-plane backup](../apps/platform-system/control-plane-backup.md)
+captures etcd and the matching volume inventory on the homelab node, then sends
+the encrypted archive through the existing Restic and B2 backup path.
+In an owner-only directory on encrypted storage, use the off-node age identity
+and a full verified Restic snapshot ID to recover the two files.
+
+```sh
+umask 077
+restic --no-lock dump "$SNAPSHOT_ID" /control-plane.sops.json > control-plane.sops.json
+SOPS_AGE_KEY_FILE="$AGE_IDENTITY_FILE" sops decrypt --output-type binary --output control-plane.tar control-plane.sops.json
+tar -xf control-plane.tar etcd.snapshot inventory.json
+test "$(shasum -a 256 etcd.snapshot | cut -d' ' -f1)" = "$(jq -r .snapshotSHA256 inventory.json)"
+etcdutl snapshot status etcd.snapshot --write-out=table
+```
+
+Record the snapshot revision, key count and hash from the status report before
+recovery. The inventory records the node, component versions, system disk,
+pool members and volume identities.
+
+For a manual capture, use the authenticated Talos client to save an etcd
 snapshot to a new filename in an owner-only, encrypted directory off-node.
 Keep its reported revision, key count and hash together with the matching
 Talos identity, component versions and PVC-to-dataset inventory.

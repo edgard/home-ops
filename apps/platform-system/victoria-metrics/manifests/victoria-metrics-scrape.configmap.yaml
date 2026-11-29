@@ -26,6 +26,15 @@ data:
       - job_name: kube-state-metrics
         static_configs:
           - targets: ["kube-state-metrics.platform-system.svc:8080"]
+      - job_name: argocd-controller
+        static_configs:
+          - targets: ["argocd-application-controller-metrics.argocd.svc:8082"]
+        metric_relabel_configs:
+          - action: keep
+            source_labels: [__name__]
+            regex: argocd_app_info
+          - action: labelkeep
+            regex: __name__|job|instance|namespace|name|health_status|sync_status|phase
       - job_name: kubelet
         scheme: https
         metrics_path: /metrics/resource

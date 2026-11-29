@@ -26,6 +26,8 @@ applicationSet:
     reloader.stakater.com/auto: "true"
 
 controller:
+  metrics:
+    enabled: true
   statefulsetAnnotations:
     reloader.stakater.com/auto: "true"
 
