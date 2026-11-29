@@ -7,10 +7,6 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "5.25.0"
     }
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = "3.6.0"
-    }
     tailscale = {
       source  = "tailscale/tailscale"
       version = "0.30.0"
@@ -36,10 +32,6 @@ terraform {
 
 provider "cloudflare" {
   api_token = var.cloudflare_api_token
-}
-
-provider "kubernetes" {
-  config_path = "~/.kube/config"
 }
 
 module "cloudflare" {

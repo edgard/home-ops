@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-11-29] revision | Check cached Talos targets and simplify platform configuration
+
+Documented the pre-apply check for all five generated Kubernetes image tags,
+the ApplicationSet's optional ignore rules, and the two providers OpenTofu
+uses for external infrastructure.
+
 ## [2026-11-29] revision | Run Renovate as one scheduled job
 
 Replaced the single-repository operator with a native CronJob and gave
