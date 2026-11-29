@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `8ffc9645` and this revision.
 
 ## Identify the node
 
@@ -144,23 +144,28 @@ records the expected GUID and system SSD by-id for subsequent checks. See
 ## Recover the existing control plane
 
 The [control-plane backup](../apps/platform-system/control-plane-backup.md)
-captures etcd and the matching volume inventory on the homelab node, then sends
-the encrypted archive through the existing Restic and B2 backup path.
-In an owner-only directory on encrypted storage, use the off-node age identity
-and a full verified Restic snapshot ID to recover the two files.
+saves `/etcd.snapshot` and `/inventory.json` together in the shared Restic
+repository. Open the verified local repository or its [B2 copy](../operations/restic-backup-restore.md#offsite-copy-and-retention).
+Use a full snapshot ID from host `homelab` with tag `control-plane`.
+Run the following in a new, empty, owner-only directory on encrypted storage.
 
 ```sh
+set -eu
 umask 077
-restic --no-lock dump "$SNAPSHOT_ID" /control-plane.sops.json > control-plane.sops.json
-SOPS_AGE_KEY_FILE="$AGE_IDENTITY_FILE" sops decrypt --output-type binary --output control-plane.tar control-plane.sops.json
-tar -xf control-plane.tar etcd.snapshot inventory.json
-test "$(shasum -a 256 etcd.snapshot | cut -d' ' -f1)" = "$(jq -r .snapshotSHA256 inventory.json)"
-etcdutl snapshot status etcd.snapshot --write-out=table
+restic --no-lock restore "$SNAPSHOT_ID" --target . --include /etcd.snapshot --include /inventory.json --verify
+expected=$(jq -er '.snapshotSHA256 | select(test("^[0-9a-f]{64}$"))' inventory.json)
+printf '%s  etcd.snapshot\n' "$expected" | shasum -a 256 -c -
+SNAPSHOT="$PWD/etcd.snapshot"
 ```
 
-Record the snapshot revision, key count and hash from the status report before
-recovery. The inventory records the node, component versions, system disk,
-pool members and volume identities.
+The inventory records the node, component versions, system disk, pool
+members and volume identities. If `etcdutl` is available on the recovery
+host, `etcdutl snapshot status "$SNAPSHOT" --write-out=table` also reports
+the snapshot revision, key count and hash.
+
+For an older snapshot containing `/control-plane.sops.json`, retain its
+matching age identity for that snapshot's lifetime and use the
+[archived recovery procedure](https://github.com/edgard/home-ops/blob/8ffc964577614c9410cd8938301450bb032808f6/docs/wiki/architecture/talos-bootstrap.md#recover-the-existing-control-plane).
 
 For a manual capture, use the authenticated Talos client to save an etcd
 snapshot to a new filename in an owner-only, encrypted directory off-node.
@@ -182,8 +187,9 @@ talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" etcd snapshot "$SNAPSHOT"
    node assignment and can start as soon as the API returns.
 2. Check `talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" service etcd`. When
    the verified node's service is in `Preparing`, recover the snapshot with
-   its built-in hash check. Confirm the recovered revision and key count
-   match the backup and the single voting member is healthy.
+   its built-in hash check. Compare the recovered revision and key count with
+   the values recorded for the snapshot when available. Confirm the single
+   voting member is healthy.
 
    ```sh
    talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" bootstrap --recover-from="$SNAPSHOT"

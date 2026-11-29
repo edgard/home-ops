@@ -1,7 +1,7 @@
 # Backup and recovery
 
 Purpose: connect deployed backup resources with the operator restore procedure.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `8ffc9645` and this revision.
 
 The original Restic repository stays on the retained `dpool/restic` dataset
 and serves the Kubernetes cluster and existing workstation clients. Separate
@@ -12,10 +12,10 @@ encrypted B2 destination, then applies local retention on its weekly cadence.
 Verify independent remote restores as described in the [runbook](../operations/restic-backup-restore.md).
 
 The [control-plane backup](../apps/platform-system/control-plane-backup.md)
-adds a daily `control-plane` snapshot containing a separately SOPS-encrypted
-etcd snapshot and its volume inventory. Keep the age identity off-node alongside
-the recovery materials. The weekly retention groups snapshots by host, paths
-and tags, preserving a separate history for this family.
+adds a daily `control-plane` snapshot containing the etcd snapshot and
+its volume inventory. Both files use the shared repository's encryption and
+can be recovered with its read credentials and password. Local retention
+groups snapshots by host, paths and tags.
 
 The ordinary restore role resolves full snapshot IDs and bound OpenEBS
 datasets before stopping consumers. A full restore compares its plan with
