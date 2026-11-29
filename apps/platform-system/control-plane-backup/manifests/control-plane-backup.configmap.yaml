@@ -11,7 +11,6 @@ data:
     import os
     import ssl
     import sys
-    import tarfile
     import time
     from pathlib import Path
     from urllib.request import Request, urlopen
@@ -107,7 +106,7 @@ data:
                          "os": info["osImage"], "kubelet": info["kubeletVersion"]},
                 "systemDisk": identity["data"]["system-disk"], "native": native, "claims": claims, "volumes": bindings}
 
-    def package():
+    def verify():
         finished = int(time.time()) + 1
         snapshot = work / "etcd.snapshot"
         size = snapshot.stat().st_size
@@ -133,15 +132,10 @@ data:
         with snapshot.open("rb") as source:
             before["snapshotSHA256"] = hashlib.file_digest(source, "sha256").hexdigest()
         manifest.write_text(json.dumps(before, indent=2, sort_keys=True) + "\n")
-        with tarfile.open(work / "control-plane.tar", "w") as archive:
-            for path in (snapshot, manifest):
-                archive.add(path, arcname=path.name, recursive=False)
-        snapshot.unlink()
-        manifest.unlink()
 
     if __name__ == "__main__":
         os.umask(0o077)
         if sys.argv[1] == "before":
             (work / "inventory.json").write_text(json.dumps(inventory()))
         else:
-            package()
+            verify()

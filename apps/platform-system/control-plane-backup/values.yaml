@@ -60,30 +60,14 @@ controllers:
           - snapshot
           - /private/etcd.snapshot
         env: *node
-      package:
+      verify:
         dependsOn: snapshot
         image: *python
         command:
           - python
           - /scripts/inventory.py
-          - package
+          - verify
         env: *node
-      encrypt:
-        dependsOn: package
-        image:
-          repository: ghcr.io/getsops/sops
-          tag: v3.13.3@sha256:857f5a151ac0b2bfc55c1e4e5581d66fb8e268e4d106b38e74191f3bac9d58ea
-        args:
-          - encrypt
-          - --input-type
-          - binary
-          - --output-type
-          - json
-          - --age
-          - age1v5jgmsy3r6stfundugdhy0yh79getkux04mwu2m5wt2wch7nf3xsktquze
-          - --output
-          - /encrypted/control-plane.sops.json
-          - /private/control-plane.tar
     containers:
       app:
         image:
@@ -111,9 +95,11 @@ controllers:
             test "${#RESTIC_REPOSITORY_ID}" -eq 64
             actual=$(restic --no-cache --no-lock cat config | sed -n 's/^ *"id": *"\([0-9a-f]*\)"[,]*$/\1/p')
             test "$actual" = "$RESTIC_REPOSITORY_ID"
-            jq -e '(.data | startswith("ENC[AES256_GCM,")) and (.sops.mac | startswith("ENC[")) and (.sops.age | length == 1)' /encrypted/control-plane.sops.json >/dev/null
+            cd /private
+            test -s etcd.snapshot
+            test -s inventory.json
             exec restic --no-cache --retry-lock 10m backup --host homelab --tag control-plane \
-              --stdin --stdin-filename control-plane.sops.json < /encrypted/control-plane.sops.json
+              etcd.snapshot inventory.json
 
 serviceAccount:
   main:
@@ -173,20 +159,9 @@ persistence:
         before: &private
           - path: /private
         snapshot: *private
-        package: *private
-        encrypt:
-          - path: /private
-            readOnly: true
-  encrypted:
-    type: emptyDir
-    medium: Memory
-    sizeLimit: 1Gi
-    advancedMounts:
-      main:
-        encrypt:
-          - path: /encrypted
+        verify: *private
         app:
-          - path: /encrypted
+          - path: /private
             readOnly: true
   talos:
     type: secret
@@ -204,7 +179,7 @@ persistence:
         before: &scripts
           - path: /scripts
             readOnly: true
-        package: *scripts
+        verify: *scripts
   kubernetes:
     type: projected
     sources:
@@ -221,4 +196,4 @@ persistence:
         before: &api
           - path: /run/api
             readOnly: true
-        package: *api
+        verify: *api
