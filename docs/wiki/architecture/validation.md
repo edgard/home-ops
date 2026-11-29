@@ -20,7 +20,7 @@ chart is pulled once per run. Served CRD schemas precede default/catalog fallbac
 Existing CRD strictness, composition, nullable/int-or-string handling, preserved
 unknown fields, conflict rejection, and safe YAML loading are retained. No new
 kubeconform `-strict` flag is implied. Raw and rendered validation skip only
-CRD definitions. The RenovateJob uses the schema from its operator chart.
+CRD definitions.
 Tool failures and unknown schemas fail the gate.
 Download failures still block PRs. Diagnostics omit configuration payloads.
 

@@ -113,10 +113,10 @@
 
     // Deployment and operator-tool majors need review beyond static CI.
     {
-      description: "Require manual review for majors outside the CI allowlist",
+      description: "Review each independent major upgrade separately",
       matchUpdateTypes: ["major"],
       automerge: false,
-      groupName: "dependencies (major)",
+      groupName: null,
       labels: ["renovate/manual-review"],
     },
 
