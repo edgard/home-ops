@@ -19,7 +19,7 @@ dev = [
     "packaging==26.4",
     "ruff==0.17.6",
     "yamllint==1.38.0",
-    "check-jsonschema==0.39.0",
+    "check-jsonschema==0.40.0",
 ]
 
 [tool.uv]
