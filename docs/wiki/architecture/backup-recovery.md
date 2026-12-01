@@ -9,13 +9,8 @@ CronJobs in home-automation, media, platform-system and selfhosted read their co
 claims and publish namespace snapshots that retain the historical claim paths.
 An explicitly approved maintenance job copies the repository to its established
 encrypted B2 destination, then applies local retention on its weekly cadence.
-Verify independent remote restores as described in the [runbook](../operations/restic-backup-restore.md).
-
-The [control-plane backup](../apps/platform-system/control-plane-backup.md)
-adds a daily `control-plane` snapshot containing the etcd snapshot and
-its volume inventory. Both files use the shared repository's encryption and
-can be recovered with its read credentials and password. Local retention
-groups snapshots by host, paths and tags.
+The daily uploader checks destination metadata. An independent restore checks
+readability when recovery is needed. [Restic runbook](../operations/restic-backup-restore.md)
 
 The ordinary restore role resolves full snapshot IDs and bound OpenEBS
 datasets before stopping consumers. A full restore compares its plan with
@@ -25,11 +20,11 @@ first in-place write. The transaction uses per-application Jobs in the
 claim's namespace and restores the previous controller and scheduler state
 after verified completion. Shared media and repository storage have separate
 recovery paths. The [restore decision](../decisions/restic-restore-transaction.md)
-records the transaction boundary. A fresh cluster without etcd prepares new OpenEBS claims before Argo starts.
+records the transaction boundary. After control-plane loss, rebuild Talos and Kubernetes from Git and Bitwarden.
+Prepare fresh OpenEBS claims before Argo starts.
 The cold restore verifies the selected snapshot against each empty new
-filesystem through the read-only foundation repository. Retained data can
-also seed a new claim from a known held snapshot. First handoff verifies
-per-claim destination evidence. [Fresh-cluster recovery](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state)
+filesystem through the read-only foundation repository. First handoff verifies each automatic Restic receipt against the held ZFS
+checkpoint and unchanged destination before starting writers. [Fresh-cluster recovery](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state)
 
 Cluster recovery also requires Bitwarden availability and an operator token;
 see [secret recovery](../operations/secrets-maintenance.md). The existing Talos

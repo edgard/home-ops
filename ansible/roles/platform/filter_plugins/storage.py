@@ -20,8 +20,8 @@ def claim_key(resource):
     return f"{meta['namespace']}/{meta['name']}"
 
 
-def recovery_claims(document, pool_guid, records):
-    """Validate automated and operator evidence before rendering any value into a Pod."""
+def recovery_claims(records, pool_guid):
+    """Validate receipts from verified Restic restores before rendering the observer."""
     rows = []
     for record in records:
         data = record["data"]
@@ -36,18 +36,6 @@ def recovery_claims(document, pool_guid, records):
             "Invalid automatic restore checkpoint",
         )
         rows.append(data)
-    if document is not None:
-        require(document.get("pool_guid") == pool_guid, "Recovery pool GUID differs")
-        manual = document.get("claims")
-        require(
-            isinstance(manual, list) and manual,
-            "Missing operator recovery claim inventory",
-        )
-        require(
-            all(r["verification"] == "retained-checksum" for r in manual),
-            "Manual evidence requires checksum verification of retained data",
-        )
-        rows.extend(manual)
     require(
         rows,
         "No verified appdata. Complete recovery or explicitly request a first-ever empty site.",
@@ -65,10 +53,6 @@ def recovery_claims(document, pool_guid, records):
             and guid(row["dataset_guid"])
             and guid(row["snapshot_guid"]),
             f"Invalid or duplicate recovery identity for {name}",
-        )
-        require(
-            row["verification"] in {"restic-verify", "retained-checksum"},
-            f"Missing verified recovery method for {name}",
         )
         names.add(name)
         uids.add(uid)

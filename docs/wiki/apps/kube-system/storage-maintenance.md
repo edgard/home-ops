@@ -17,12 +17,6 @@ new alert path. A complete node outage requires independent observation.
 Keep an independent backup of any irreplaceable media and the Restic mirror
 off-node. A pool snapshot and its source share the same disks.
 
-The observer also publishes the boot ID, enrolled pool GUID, member partition
-UUIDs and native dataset GUIDs through a dedicated cluster-internal inventory
-Service. Collection and serving continue while a SMART error or overdue scrub
-makes the health Service unready. The [control-plane backup](../platform-system/control-plane-backup.md)
-requires fresh observations to match Kubernetes volume bindings to their storage.
-
 ## Initialize SMART maintenance
 
 On first handoff, the weekly SMART schedule may not have run yet. A missing

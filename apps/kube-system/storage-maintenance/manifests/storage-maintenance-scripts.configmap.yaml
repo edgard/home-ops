@@ -12,22 +12,6 @@ data:
     fs() { chroot /host /usr/local/sbin/zfs "$@"; }
     case "$POOL_GUID" in ""|*[!0-9]*) exit 1 ;; esac
     test "$(zp get -Hp -o value guid dpool)" = "$POOL_GUID"
-    now=$(date -u +%s)
-    if [ "$1" = inventory ]; then
-      topology=$(zp status -LP dpool)
-      members=$(printf '%s\n' "$topology" | awk '$1 ~ /^\/dev\// {print $1}')
-      {
-        printf 'observed\t%s\npool\t%s\nboot\t%s\n' "$now" "$POOL_GUID" "$(cat /proc/sys/kernel/random/boot_id)"
-        for link in /host/dev/disk/by-partuuid/*; do
-          device="/dev/$(basename "$(readlink "$link")")"
-          if printf '%s\n' "$members" | grep -Fxq "$device"; then printf 'member\t%s\n' "$(basename "$link")"; fi
-        done
-        fs list -Hp -t filesystem -o name,guid dpool/media dpool/restic
-        fs list -Hpr -t filesystem,volume -o name,guid dpool/k8s
-      } > /www/.inventory.tmp
-      mv /www/.inventory.tmp /www/inventory.tsv
-      exit 0
-    fi
     test "$(zp list -H -o health dpool)" = ONLINE
     test "$(fs list -H -o type dpool/k8s)" = filesystem
     disks() {
@@ -50,6 +34,7 @@ data:
       echo "/dev/$ssd" >> /tmp/devices
       test "$(sort -u /tmp/devices | wc -l)" -eq 5
     }
+    now=$(date -u +%s)
     case "$1" in
       snapshot)
         stamp="home-ops-hourly-$(date -u +%Y%m%dT%H)"

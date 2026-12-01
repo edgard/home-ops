@@ -36,9 +36,7 @@ these volumes.
 
 - **Rebuild from backups.** Restore each claim and verify its contents.
   The Restic recovery task creates a held checkpoint and records its identity
-  for each verified file restore automatically. Supply `PLATFORM_RECOVERY_FILE`
-  for manually recovered datasets. Handoff matches
-  every receipt to its live PVC,
+  for each verified file restore automatically. Handoff matches that evidence to the live PVC,
   retained PV, OpenEBS record, filesystem and snapshot GUID and checks for
   changes since verification. The [recovery runbook](../operations/restic-backup-restore.md)
   describes the per-claim procedure.

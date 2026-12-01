@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-01] Rebuild from Git and Restic
+
+Documented fresh control-plane bootstrap and verified Restic claim recovery.
+Retired scheduled control-plane capture, manual dataset receipts, and scheduled
+cloud download checks. The daily encrypted mirror retains its upload ordering.
+Local repository integrity checks continue. Reviewed the related storage,
+GitOps and monitoring explanations against the recovery configuration.
+
 ## [2026-11-29] revision | Restore control-plane files directly from Restic
 
 The scheduled control-plane backup now stores the verified etcd snapshot

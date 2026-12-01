@@ -5,7 +5,6 @@ platform_helm_history_max: 5
 platform_bitwarden_access_token: "{{ lookup('env', 'ESO_BWS_ACCESS_TOKEN') }}"
 platform_pool_guid: "{{ lookup('env', 'ZFS_POOL_GUID') }}"
 platform_new_appdata: "{{ lookup('env', 'PLATFORM_NEW_APPDATA') | default('false', true) }}"
-platform_recovery_file: "{{ lookup('env', 'PLATFORM_RECOVERY_FILE') }}"
 # renovate: datasource=docker depName=library/busybox
 platform_check_image: docker.io/library/busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
 platform_handoff_confirm: "{{ lookup('env', 'PLATFORM_HANDOFF_CONFIRM') | default('false', true) }}"

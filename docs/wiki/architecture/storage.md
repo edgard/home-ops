@@ -17,11 +17,12 @@ and mode bits 2770 so kubelet can mount it without recursively changing
 ownership. Keep downloads and the media library on this same filesystem
 for hardlinks. Jellyfin consumes the media library read-only.
 
-Save an off-node etcd snapshot and the matching Talos identity to recover
-existing PVC/PV records. Keep an independent copy of the Restic repository
-for recovery if the pool is lost. On a rebuilt control plane, verify the
-actual bound datasets before starting applications. The [Restic runbook](../operations/restic-backup-restore.md)
-covers recovery of namespace backups and retained appdata.
+Keep the Talos identity in Bitwarden and an independent copy of the Restic
+repository for recovery after pool loss. A rebuilt control plane provisions
+fresh claims. Restore their namespace backups and verify the actual bound
+datasets before starting applications. The [Restic runbook](../operations/restic-backup-restore.md)
+describes the claim restore and checkpoint.
+
 The [Samba service](../apps/selfhosted/samba.md) mounts the media and dump
 filesystems directly from its own namespace. Its startup checks the pool marker
 and each ZFS mount before allowing LAN guests to write. These shared datasets

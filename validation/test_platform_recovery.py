@@ -4,23 +4,33 @@ import pytest
 from ansible.errors import AnsibleFilterError
 
 
-def test_manual_recovery_requires_retained_checksum(module_loader):
+def test_recovery_requires_immutable_restic_receipt(module_loader):
     storage = module_loader("platform/filter_plugins/storage.py")
-    record = {
+    uid = "f75ad2e5-0023-4a7e-8132-49fe8c8e68cf"
+    data = {
         "namespace": "selfhosted",
         "name": "paperless",
-        "uid": "f75ad2e5-0023-4a7e-8132-49fe8c8e68cf",
+        "uid": uid,
+        "pool_guid": "120",
         "dataset_guid": "121",
-        "snapshot": "verified",
+        "snapshot": "recovery-fixture",
         "snapshot_guid": "122",
-        "verification": "retained-checksum",
+        "restic_snapshot": "a" * 64,
+        "verification": "restic-verify",
     }
-    proof = {"pool_guid": "120", "claims": [record]}
-    assert storage.recovery_claims(proof, "120", []) == [record]
-    for method in ("restic-verify", "native-postgresql"):
-        record["verification"] = method
-        with pytest.raises(AnsibleFilterError, match="Manual evidence requires"):
-            storage.recovery_claims(proof, "120", [])
+    receipt = {
+        "metadata": {"namespace": "selfhosted", "name": "platform-recovery-" + uid},
+        "immutable": True,
+        "data": data,
+    }
+    assert storage.recovery_claims([receipt], "120") == [data]
+    for records in (
+        [],
+        [dict(receipt, immutable=False)],
+        [dict(receipt, data=dict(data, verification="unverified"))],
+    ):
+        with pytest.raises(AnsibleFilterError):
+            storage.recovery_claims(records, "120")
 
 
 def test_direct_pool_writer_must_stop_before_restore(module_loader):

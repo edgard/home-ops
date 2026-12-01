@@ -27,7 +27,7 @@ For a backup alert, inspect the named CronJob, its latest Job and its
 `lastSuccessfulTime`. The rule covers missed schedules, deleted jobs and
 jobs that have never succeeded. It grants newly created jobs their first
 schedule window, and skips suspended jobs. Daily backups have a 30-hour
-window and the weekly remote restore drill has eight days. The weekly Restic
+window. The daily mirror job reports successful uploads. The weekly local Restic
 integrity alert uses the completion time recorded after prune and Restic's
 metadata and sampled pack verification.
 When adding or renaming a backup CronJob, update the expected namespace, name

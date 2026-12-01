@@ -4,19 +4,6 @@
     platform_new_site: "{{ not platform_existing_root.resources and platform_new_appdata | bool }}"
     platform_verify_recovery: "{{ not platform_existing_root.resources and not platform_new_appdata | bool }}"
 
-- name: Validate an operator-supplied recovery evidence path
-  when: not platform_existing_root.resources and platform_recovery_file
-  ansible.builtin.assert:
-    that:
-      - not platform_new_site
-      - platform_recovery_file is abs
-    fail_msg: Supply an absolute PLATFORM_RECOVERY_FILE for manually verified data, or select an empty installation.
-
-- name: Read any independently verified native recovery records
-  ansible.builtin.set_fact:
-    platform_recovery_document: >-
-      {{ (lookup('file', platform_recovery_file) | from_json) if platform_verify_recovery and platform_recovery_file else none }}
-
 - name: Read current chart-owned PVC definitions
   ansible.builtin.import_tasks: render_claims.yml
 

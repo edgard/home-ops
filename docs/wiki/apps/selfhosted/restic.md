@@ -16,10 +16,9 @@ Restic Secret in selfhosted.
 
 The server exposes the `dpool/restic` filesystem and checks its
 identity before opening it. The selfhosted backup reads named appdata PVCs.
-Scheduled encrypted B2 copying
-requires independent verification of a cloud snapshot and runtime approval.
-The weekly cloud drill downloads and verifies a known file from fresh media
-and workstation snapshots using B2 and the cluster's recovery credentials.
+The daily encrypted B2 copy checks its approved rclone configuration, repository
+identity and destination object metadata. It uploads new packs and indexes,
+refreshes the repository authentication file, then publishes new snapshots.
 See the [runbook](../../operations/restic-backup-restore.md) for enabling
 the copy and recovering files.
 
@@ -28,7 +27,7 @@ the copy and recovering files.
 The ClusterIP Service supports in-cluster clients. The Multus attachment and
 DNS endpoint give workstation clients a stable repository URL.
 The pre-handoff server is cluster-only and read-only. Check namespace Job
-exit status, repository checks and representative cloud restores.
+exit status, daily offsite copy status and the weekly local integrity result.
 Grafana alerts on overdue backup jobs and the separate weekly integrity
 timestamp that the maintenance job publishes to Node Exporter.
 

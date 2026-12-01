@@ -105,38 +105,6 @@ controllers:
         envFrom:
           - secretRef:
               name: restic-credentials
-  cloud-drill:
-    type: cronjob
-    cronjob:
-      schedule: "0 12 * * 0"
-      timeZone: Europe/Warsaw
-      concurrencyPolicy: Forbid
-      startingDeadlineSeconds: 3600
-      activeDeadlineSeconds: 1800
-      backoffLimit: 0
-    initContainers:
-      rclone:
-        image:
-          repository: rclone/rclone
-          tag: 1.76.0
-        command:
-          - /bin/sh
-          - -ec
-          - "cp \"$(command -v rclone)\" /tools/rclone"
-    containers:
-      app:
-        image:
-          repository: restic/restic
-          tag: 0.20.0
-        command:
-          - /bin/sh
-          - /drill/drill.sh
-        env:
-          PATH: /tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-          RCLONE_CONFIG: /cloud/rclone.conf
-        envFrom:
-          - secretRef:
-              name: restic-credentials
   maintenance:
     type: cronjob
     cronjob:
@@ -174,24 +142,42 @@ controllers:
           - /bin/sh
           - -ec
           - |
-            test -s /approval/snapshot-id || { echo "Waiting for the independent B2 restore drill and restic-cloud-approval"; exit 1; }
+            test -s /approval/snapshot-id || { echo "Missing approval for the offsite destination"; exit 1; }
             snapshot=$(cat /approval/snapshot-id)
             case "$snapshot" in ""|*[!0-9a-f]*) exit 1 ;; esac
-            test "$(printf %s "$snapshot" | wc -c)" -eq 64
-            # Confirm the existing encrypted destination decrypts to the local repository config.
+            test "${#snapshot}" -eq 64
+            size=$(cat /approval/snapshot-size)
+            case "$size" in ""|0*|*[!0-9]*) exit 1 ;; esac
+
+            # A projected Secret can rotate between separate rclone commands.
+            umask 077
+            run_config=$(mktemp)
+            trap 'rm -f "$run_config"' EXIT
+            cat "$RCLONE_CONFIG" > "$run_config"
+            export RCLONE_CONFIG="$run_config"
+
+            # Bind this copy to the independently approved destination, crypt settings and repository.
+            for pair in "rclone-config-sha256:$RCLONE_CONFIG" "repo-config-sha256:/repository/config"; do
+              expected=$(cat "/approval/${pair%%:*}")
+              actual=$(sha256sum "${pair#*:}")
+              test "${actual%% *}" = "$expected"
+            done
             rclone config redacted restic-cloud | awk '
               /^type = crypt$/ {crypt=1}
               /^filename_encryption = off$/ {plain=1}
               END {exit !(crypt && plain)}'
-            rclone cat restic-cloud:config > /tmp/cloud-config
-            cmp -s /tmp/cloud-config /repository/config
-            rclone cat "restic-cloud:snapshots/$snapshot" > /tmp/cloud-snapshot
-            printf '%s  %s\n' "$snapshot" /tmp/cloud-snapshot | sha256sum -c -
-            # Publish only snapshots present before their immutable packs are copied.
+            config_size=$(wc -c < /repository/config | awk '{print $1}')
+            remote_config=$(rclone lsf --files-only --format ps --separator : restic-cloud:config)
+            test "$remote_config" = "config:$config_size"
+            remote_snapshot=$(rclone lsf --files-only --format ps --separator : "restic-cloud:snapshots/$snapshot")
+            test "$remote_snapshot" = "$snapshot:$size"
+
+            # List snapshot IDs before copying immutable data. The authentication file can change in place.
             rclone lsf --files-only /repository/snapshots > /tmp/snapshot-list
             test -s /tmp/snapshot-list
-            rclone copy /repository restic-cloud: --exclude '/locks/**' --exclude '/snapshots/**' --exclude '/.zfs/**'
-            rclone copy /repository/snapshots restic-cloud:snapshots --files-from /tmp/snapshot-list
+            rclone copy /repository restic-cloud: --size-only --exclude '/config' --exclude '/locks/**' --exclude '/snapshots/**' --exclude '/.zfs/**' --exclude '/.htpasswd'
+            rclone copyto --ignore-times /repository/.htpasswd restic-cloud:.htpasswd
+            rclone copy /repository/snapshots restic-cloud:snapshots --size-only --files-from /tmp/snapshot-list
     containers:
       app:
         image:
@@ -268,11 +254,6 @@ persistence:
   tools:
     type: emptyDir
     advancedMounts:
-      cloud-drill:
-        rclone:
-          - {path: /tools}
-        app:
-          - {path: /tools, readOnly: true}
       main:
         check:
           - {path: /tools}
@@ -282,7 +263,7 @@ persistence:
     type: projected
     sources:
       - configMap:
-          name: restic-cloud-approval
+          name: restic-cloud-approval-v2
           optional: true
     advancedMounts:
       maintenance:
@@ -292,19 +273,9 @@ persistence:
     type: secret
     name: restic-cloud-credentials
     advancedMounts:
-      cloud-drill:
-        app:
-          - {path: /cloud, readOnly: true}
       maintenance:
         cloud:
           - {path: /cloud, readOnly: true}
-  drill-script:
-    type: configMap
-    name: restic-cloud-drill
-    advancedMounts:
-      cloud-drill:
-        app:
-          - {path: /drill, readOnly: true}
   atuin:
     type: persistentVolumeClaim
     existingClaim: atuin

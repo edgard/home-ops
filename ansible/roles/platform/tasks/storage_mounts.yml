@@ -44,7 +44,7 @@
 - name: Validate all recovery input before using any value in the observer
   ansible.builtin.set_fact:
     platform_recovery_claims: >-
-      {{ platform_recovery_document | default(none) | platform_recovery_claims(platform_verified_pool_guid, platform_recorded_recoveries.resources)
+      {{ platform_recorded_recoveries.resources | platform_recovery_claims(platform_verified_pool_guid)
          if platform_verify_recovery | default(false) | bool else [] }}
 
 - name: Inspect this boot's storage in a temporary observer

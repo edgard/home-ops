@@ -36,14 +36,40 @@ independent access to these settings and the Restic password for disaster
 recovery. The home-automation reader can fetch only
 `selfhosted/restic-credentials`.
 
-For the first backup to an intentionally new B2 prefix, keep the scheduled
-copy disabled. Verify the decrypted local repository ID and run `restic check`
-plus a representative restore. Use a held, read-only point-in-time copy of
-the entire repository, including its original `.htpasswd`; this keeps pruning
-and clients from changing the source during upload. Confirm the crypt
-configuration points to a dedicated unused bucket prefix and successfully
-lists it as empty. Use an owner-private working directory on the recovery
-machine for both list files. With the verified copy mounted at `$SOURCE`:
+### Enroll the destination
+
+For an **existing approved mirror**, keep its original bucket, prefix, crypt
+keys and filename settings. Before rollout, identify the configuration that
+last passed the old daily job's content checks and the independently verified
+full snapshot ID stored in the old approval. Confirm that these settings,
+the Restic repository ID and the B2 destination still match the recovery
+records. Schedule the cutover between runs of both old cloud jobs. Check the
+CronJobs, Jobs and Pods in `selfhosted` by owner reference. Confirm that no
+`restic-maintenance` or `restic-cloud-drill` Job is active before rollout.
+Suspending a CronJob stops new runs. An existing Job keeps its old commands
+and can still download B2 objects. After Argo reconciles, confirm the drill
+CronJob and its active Pods are gone and the maintenance CronJob projects
+`restic-cloud-approval-v2` before allowing its next run. The new uploader
+runs daily at 04:00 in the CronJob controller's time zone. Missing approval
+stops both copying and Monday's local checks.
+
+On a trusted machine, use a private file with the exact bytes that Bitwarden
+projects as `rclone.conf` and mount the verified local repository or its
+held read-only snapshot at `$SOURCE`. Keep the Restic password in a private
+file. This migration uses object metadata and makes no object-body requests.
+For an old approval, get its already verified ID from the selected cluster:
+
+```sh
+SNAPSHOT_ID=$(kubectl -n selfhosted get configmap restic-cloud-approval -o jsonpath='{.data.snapshot-id}')
+```
+
+For an **intentionally new destination**, keep scheduling disabled and
+confirm that its dedicated prefix is empty. Starting with a verified held,
+read-only repository, run a local `restic check` and restore an application
+file from the selected snapshot into a private temporary directory. Verify
+its contents and record its full snapshot ID as `SNAPSHOT_ID`. Copy packs,
+indexes, keys, config and the original authentication file first. Publish
+snapshot metadata last:
 
 ```sh
 set -eu
@@ -53,101 +79,95 @@ test ! -s "$PRIVATE_DIR/remote-objects"
 test -s "$SOURCE/.htpasswd"
 rclone lsf --files-only "$SOURCE/snapshots" > "$PRIVATE_DIR/snapshot-ids"
 test -s "$PRIVATE_DIR/snapshot-ids"
-rclone copy "$SOURCE" restic-cloud: --exclude '/locks/**' --exclude '/snapshots/**' --exclude '/.zfs/**'
-rclone copy "$SOURCE/snapshots" restic-cloud:snapshots --files-from "$PRIVATE_DIR/snapshot-ids"
+rclone copy "$SOURCE" restic-cloud: --size-only --exclude '/locks/**' --exclude '/snapshots/**' --exclude '/.zfs/**'
+rclone copy "$SOURCE/snapshots" restic-cloud:snapshots --size-only --files-from "$PRIVATE_DIR/snapshot-ids"
 ```
 
-For an already populated destination, retain its credentials and existing
-data. Verify the repository ID and recover its canaries before permitting
-any scheduled copy. If the initial upload stops partway, keep the source
-snapshot and inventory; verify the partially uploaded objects against that
-source before resuming the same ordered copy.
+Preserve the source throughout an interrupted seed. Confirm its identity
+and list the destination metadata before continuing. For a populated mirror
+without a prior approval, establish its account, bucket, prefix and crypt
+keys from trusted recovery records, and select a locally verified snapshot
+present at that destination. If the destination cannot be identified, keep
+copying disabled.
 
-Before enabling the scheduled copy, use a trusted machine and independent copy
-of that configuration to open the B2 repository read-only. For example, set
-`RCLONE_CONFIG` to the private configuration file and `RESTIC_PASSWORD_FILE`
-to the private repository password file. Supply the expected repository ID
-from the independently retained local recovery record. Check a known application
-snapshot and a workstation snapshot and restore a representative file from each into private scratch
-storage. Compare contents to previously recorded hashes.
+For either destination, bind the full rclone configuration and the local
+repository config to an immutable approval. Set `RCLONE_CONFIG` to the exact
+private config file, `RESTIC_PASSWORD_FILE` to the original repository password
+file and `RESTIC_REPOSITORY_ID` to the independently retained ID. Use the
+correct Kubernetes context. The old marker may refer to a snapshot pruned
+from the local repository but still present in the append-only mirror.
+Prefer a snapshot that can be restored and verified locally. If keeping a
+previously approved, locally pruned ID, set `RECORDED_SNAPSHOT_SIZE` from
+its protected recovery record. Without that size, choose a locally verified
+snapshot still listed in the mirror. Enrollment, rotation and recurring
+checks use only remote listings or object headers.
 
 ```sh
-export RESTIC_REPOSITORY=rclone:restic-cloud:
-restic --no-lock cat config
-restic --no-lock snapshots
-restic --no-lock restore "$SNAPSHOT_ID" --target "$PRIVATE_SCRATCH" --include "$KNOWN_FILE" --verify
+set -eu
+case "$SNAPSHOT_ID" in ""|*[!0-9a-f]*) exit 1 ;; esac
+test "${#SNAPSHOT_ID}" -eq 64
+actual_id=$(restic -r "$SOURCE" --no-lock cat config | jq -er .id)
+test "$actual_id" = "$RESTIC_REPOSITORY_ID"
+config_size=$(wc -c < "$SOURCE/config" | awk '{print $1}')
+remote_config=$(rclone lsf --files-only --format ps --separator : restic-cloud:config)
+test "$remote_config" = "config:$config_size"
+if test -f "$SOURCE/snapshots/$SNAPSHOT_ID"; then
+  file_hash=$(sha256sum "$SOURCE/snapshots/$SNAPSHOT_ID")
+  test "${file_hash%% *}" = "$SNAPSHOT_ID"
+  size=$(wc -c < "$SOURCE/snapshots/$SNAPSHOT_ID" | awk '{print $1}')
+else
+  size=${RECORDED_SNAPSHOT_SIZE:?Choose a locally verified snapshot or supply its protected recorded size}
+fi
+case "$size" in ""|0*|*[!0-9]*) exit 1 ;; esac
+remote_snapshot=$(rclone lsf --files-only --format ps --separator : "restic-cloud:snapshots/$SNAPSHOT_ID")
+test "$remote_snapshot" = "$SNAPSHOT_ID:$size"
+cloud_hash=$(sha256sum "$RCLONE_CONFIG")
+repo_hash=$(sha256sum "$SOURCE/config")
+kubectl -n selfhosted create configmap restic-cloud-approval-v2 \
+  --from-literal=snapshot-id="$SNAPSHOT_ID" --from-literal=snapshot-size="$size" \
+  --from-literal=rclone-config-sha256="${cloud_hash%% *}" \
+  --from-literal=repo-config-sha256="${repo_hash%% *}" --dry-run=client -o json |
+  jq '.immutable = true' | kubectl create -f -
 ```
 
-After a successful drill, set `SNAPSHOT_ID` to one full 64-character ID just
-verified from B2. Enable copying once in the recovered cluster.
+The operator creates the approval directly in `selfhosted`. Keep it free of
+Argo tracking metadata and owner references. The CronJob only mounts it, so
+pruning the old drill or replacing a Job leaves both approval ConfigMaps in
+place. The previous approval can coexist with the new one. Rotation of credentials,
+an edit to the rclone config, or a Restic repository config change invalidates
+approval. Pause scheduled maintenance, let active Jobs finish, and keep the
+previous configuration and a verified local copy. For credential rotation,
+separately establish that the account, bucket, prefix and crypt keys still
+match. For an intentional Restic config migration, use the repository's
+documented migration procedure, verify the local repository and restore,
+then update the encrypted mirror's config deliberately from the verified
+source. Compare the resulting remote object metadata with the verified
+local files before authorizing it.
+Replace the immutable approval under the same name only after the new
+identity is verified, then resume scheduling.
+
+### Daily copy and local integrity
+
+The maintenance Job checks the mounted pool, local repository ID and both
+approved fingerprints before copying. It checks the remote config's size
+and the approved snapshot's name and size through the crypt remote.
+These metadata checks consume no object payload and cannot detect same-size
+remote corruption or prove that a file remains recoverable. When recovery is
+needed, verify restored bytes on the recovery machine.
+
+The Job lists the local snapshot IDs, copies new or different-sized encrypted
+packs, indexes and other repository objects, refreshes the small mutable
+`.htpasswd` even if its length and timestamp match, then publishes snapshots.
+It skips locks and leaves remote-only objects in place, including workstation
+history and locally retired snapshots. Monitor B2 storage separately.
+On Mondays after a successful mirror, local retention and a 10% data check
+update `home_ops_restic_integrity_last_success_timestamp_seconds`. Grafana
+monitors the daily backup jobs and the age of this weekly check. An overdue
+alert warrants inspecting the failed Job, its schedule and its last success.
 
 ```sh
-kubectl -n selfhosted create configmap restic-cloud-approval --from-literal=snapshot-id="$SNAPSHOT_ID"
+kubectl get cronjobs -A -o custom-columns='NAMESPACE:.metadata.namespace,JOB:.metadata.name,SCHEDULE:.spec.schedule,ZONE:.spec.timeZone,LAST-SCHEDULE:.status.lastScheduleTime,LAST-SUCCESS:.status.lastSuccessfulTime' | grep -E 'NAMESPACE|home-automation-backup|media-backup|platform-system-backup|restic-(backup|maintenance)'
 ```
-
-The daily `selfhosted/restic-maintenance` CronJob copies the whole local
-repository, including workstation snapshots already received by the server.
-It requires that marker, verifies the existing encrypted
-destination config byte-for-byte against the local repository, and checks the
-approved remote snapshot object's SHA-256 before writing. It copies packs and
-indexes before publishing the snapshot IDs present at the start of the copy.
-It skips locks and performs no remote deletion. The remote accumulates retired
-objects and old snapshot IDs, so monitor B2 storage independently. On Mondays
-the same Job runs local retention and integrity checks after a successful
-copy. Missing approval or a failed pre-copy check stops both operations.
-Storage readiness monitors local ZFS maintenance and SMART. Grafana checks
-the age of each expected backup CronJob's last success, including the B2
-copy. Monday's successful local prune and integrity checks atomically update
-a Node Exporter textfile on the boot disk. Later mirror runs preserve that
-timestamp. A missing first result gets one weekly cycle plus a day from the
-first observation of the maintenance CronJob. Inspect the failed Job logs,
-the status of the maintenance CronJob and the Node Exporter metric
-`home_ops_restic_integrity_last_success_timestamp_seconds` when paged.
-Compare the last scheduled and successful times against each job's schedule and time zone.
-When the time zone field is empty, the controller manager's local time zone
-applies. [Kubernetes CronJob time zones](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#time-zones)
-
-```sh
-kubectl get cronjobs -A -o custom-columns='NAMESPACE:.metadata.namespace,JOB:.metadata.name,SCHEDULE:.spec.schedule,ZONE:.spec.timeZone,LAST-SCHEDULE:.status.lastScheduleTime,LAST-SUCCESS:.status.lastSuccessfulTime' | grep -E 'NAMESPACE|home-automation-backup|media-backup|platform-system-backup|control-plane-backup|restic-(backup|maintenance|cloud-drill)'
-```
-
-The schedules and retention counts live in the namespace values linked below. B2 can allow object listings while rejecting downloads with
-`403 download_cap_exceeded`. Compare actual bytes or a known digest when
-checking recovery. The daily cap also applies to independent restore drills.
-[Backblaze data caps](https://www.backblaze.com/docs/cloud-storage-data-caps-and-alerts)
-
-## Weekly B2 file verification
-
-The `selfhosted/restic-cloud-drill` CronJob reads the B2 repository directly.
-It checks the repository ID and selects the newest media appdata and POSIX
-workstation Documents snapshots in their respective families. The media
-snapshot must be at most two days old, and the workstation snapshot at most
-seven. It downloads the TRaSH Guides license from Recyclarr and the Home Ops
-license from the workstation checkout, then verifies each SHA-256 digest.
-When either source license changes, verify its new digest against the
-authoritative source before updating the [drill script](../../../apps/selfhosted/restic/manifests/restic-cloud-drill.configmap.yaml).
-
-Each run starts with an empty cache and uses `restic --no-lock`. The four
-rclone sessions limit object payloads to 289 MiB in total, plus B2 request
-and listing overhead. Each restored file is limited to 64 KiB. A failed Job
-reports the affected check. Check the last successful run and the B2 download
-cap before repeating it.
-
-To run the same check independently, use Restic, rclone, jq, Bash,
-`sha256sum` and a checkout of this repository on a recovery machine.
-Set `RCLONE_CONFIG`, `RESTIC_PASSWORD_FILE` and `RESTIC_REPOSITORY_ID`
-from the separately retained recovery records. From the checkout, use the
-existing project Python environment to extract and run the checked-in script:
-
-```sh
-set -o pipefail
-.venv/bin/python -c 'import sys,yaml; print(yaml.safe_load(sys.stdin)["data"]["drill.sh"])' \
-  < apps/selfhosted/restic/manifests/restic-cloud-drill.configmap.yaml | bash -eu
-```
-
-The scheduled Job verifies access with cluster-delivered credentials. The
-independent run also verifies that the recovery machine can regain access
-when the cluster is unavailable.
 
 ## Restore one application
 
@@ -265,29 +285,14 @@ own recovery procedures.
 
 ## New cluster or lost etcd state
 
-Keep the Talos identity, current etcd snapshots, the pool and dataset GUIDs,
-the PVC-to-CSI binding map and independent Restic credentials off the node.
-Refresh the map after claim changes. Capture it without reading Kubernetes
-Secrets. Record native ZFS dataset GUIDs beside these handles.
-
-```sh
-kubectl get pv -o json | jq -r '
-  .items[] | select(.spec.csi.driver == "zfs.csi.openebs.io") |
-  [.spec.claimRef.namespace, .spec.claimRef.name, .spec.claimRef.uid,
-   .spec.csi.volumeHandle, .spec.capacity.storage] | @tsv' > "$PRIVATE_DIR/claims.tsv"
-```
-
-When matching etcd state survives, fence writers and recover that state with
-its Talos identity. Verify the recovered node, pool and the live PVC, PV,
-ZFSVolume and native dataset identities against the saved map before allowing
-writers. [Talos recovery procedure](../architecture/talos-bootstrap.md#recover-the-existing-control-plane)
-
-When rebuilding without etcd, keep all original datasets, source snapshots
-and holds. Give the recovery node exclusive access to the pool. Run
-`task platform:foundation` and `task platform:claims` before releasing
-Argo. These steps prepare a private read-only repository endpoint and the
-current chart-owned claims. Each prepared PVC gets its own new CSI handle.
-Size the pool for both retained originals and the new filesystems.
+Rebuild a fresh control plane from Git and Bitwarden. Keep the Talos identity,
+pool identity, and independent Restic credentials available off-node. Fence
+the old node and give the recovery node exclusive access to the pool. Preserve
+original datasets, held snapshots and backups throughout recovery. Allow space
+for new CSI filesystems alongside retained originals. Run
+`task platform:foundation` and `task platform:claims` before releasing Argo.
+These prepare the private read-only repository endpoint and new chart-owned
+claims. [Platform bootstrap and handoff](../architecture/talos-bootstrap.md)
 
 ### Restore a freshly prepared claim
 
@@ -308,48 +313,23 @@ repository without locking through the read-only endpoint and verifies the
 restored subtree. The cluster-wide recovery lock excludes handoff and other
 restore operations. Inspect `restic-recover-<PVC-UID>` in the target namespace
 for the result. A failed execution retains its Job and lock for inspection.
-If its Job failed after starting, preserve the partial contents for inspection
-and prepare a fresh verified destination. If the Job completed and only the
-checkpoint or lock release was interrupted, verify its UID, source annotation,
-successful Restic verification, unchanged destination and absence of writers.
-Keep the exclusive lock while checking an existing automatic proof or taking
-a held destination snapshot and documenting independent manual verification
-for the same PVC. Clear only the inspected lock, using its recorded UID.
-Use native database and application checks before approving recovered data.
+Keep writers stopped and inspect the lock, Job, immutable receipt and matching
+held destination snapshot for the exact PVC UID before releasing a lock. If
+the restore failed or no valid checkpoint was recorded, preserve the partial
+destination for investigation and prepare a fresh empty claim for a new
+verified restore. Never grant handoff on the strength of the Job alone.
 
-If usable data survives only on a retained CSI dataset, select its held
-snapshot by the saved handle and GUID. Access that snapshot read-only on
-a trusted recovery host or recovery Job. Verify the source mount and the
-empty new claim's CSI identity before copying. Preserve numeric owners,
-hardlinks, sparse files, portable xattrs and POSIX ACLs, and leave SELinux
-labels under the target policy. Run the checksum dry-run against the same
-read-only source and require successful execution with empty itemized output.
-These commands assume both roots were independently verified.
+A successful cold restore records its source snapshot and the current PVC,
+dataset and held destination snapshot in an immutable ConfigMap. The first
+`task platform:handoff` checks every current ordinary claim against these
+receipts, its live bindings, native GUIDs, the named recovery hold and zero
+bytes written since the checkpoint. Run application and database checks
+appropriate to the restored dataset. Preserve recovery sources through a
+new backup and a verified restore. [Platform bootstrap and handoff](../architecture/talos-bootstrap.md)
 
-```sh
-rsync -aHAXS --numeric-ids --filter='-x system.*' --filter='-x security.selinux' "$source/" "$target/"
-rsync -aHAXSnic --delete --numeric-ids --filter='-x system.*' --filter='-x security.selinux' "$source/" "$target/"
-```
-
-A successful cold Restic Job for an ordinary claim automatically takes a
-destination snapshot, holds it and records the restored source and current
-volume identity in an immutable ConfigMap. For manual retained-data copies,
-stop all recovery consumers after application checks, take a destination
-snapshot, hold it and record its GUID. Supply manual
-entries in the owner-private `PLATFORM_RECOVERY_FILE` JSON object with
-decimal-string `pool_guid` and a `claims` array.
-Each entry records `namespace`, `name`, new PVC `uid`, `dataset_guid`,
-destination `snapshot` basename, `snapshot_guid` and `verification`. Manual
-entries use `retained-checksum`. The automatic checkpoint uses `restic-verify`.
-Every current claim must have exactly one
-accepted automatic or manual proof. The first `task platform:handoff` checks the
-held snapshot, unchanged destination and complete claim inventory before
-starting writers. Preserve the independent recovery sources through a new
-backup and tested restore. [Platform bootstrap and handoff](../architecture/talos-bootstrap.md)
-
-If the local repository was lost, recover the verified B2 copy into an empty
-filesystem and verify the decrypted repository identity, workstation and
-application snapshots and representative restores. Recover the original HTTP
+If the local repository was lost, download the B2 mirror into an empty
+filesystem for disaster recovery. Verify its decrypted repository identity,
+workstation and application snapshots, and representative restores locally. Recover the original HTTP
 authentication file and decryption credentials before attaching the server.
 Keep the cloud copy and other recovery sources intact throughout selection.
 

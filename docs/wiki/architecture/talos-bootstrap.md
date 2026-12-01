@@ -5,7 +5,7 @@ Status: current. Reviewed against: `8ffc9645` and this revision.
 
 ## Identify the node
 
-Retain the cluster's Bitwarden Talos identity, a current etcd snapshot, the boot
+Retain the cluster's Bitwarden Talos identity, the boot
 SSD's whole-disk by-id path and serial, and the Ethernet port's permanent MAC.
 Also keep the numeric `dpool` GUID and the four data partition UUIDs in the
 operator's recovery inventory. On an enrolled cluster the pool GUID is in
@@ -113,9 +113,7 @@ addresses before an interruption, rerun at the final address.
 fresh etcd. It pauses before platform installation while pool discovery is
 disabled. For an interrupted fresh bootstrap, `task talos:bootstrap` checks
 the local etcd member's health, voting status and advertised endpoints before
-issuing kubeconfig. For recovery of existing PVC bindings, follow the
-[etcd recovery procedure](#recover-the-existing-control-plane) before running
-either fresh bootstrap command.
+issuing kubeconfig. Rebuilds follow this same fresh-control-plane path and recover application files into new claims.
 
 To enroll storage, export the independently recorded `ZFS_POOL_GUID` and
 `ZFS_MEMBER_PARTUUIDS`. The latter is a space-separated list of four lowercase
@@ -141,81 +139,33 @@ first enrollment set `ZFS_POOL_GUID`; the immutable `kube-system/storage-identit
 records the expected GUID and system SSD by-id for subsequent checks. See
 [storage architecture](storage.md) for the restore and GitOps release sequence.
 
-## Recover the existing control plane
+## Rebuild from Git and Restic
 
-The [control-plane backup](../apps/platform-system/control-plane-backup.md)
-saves `/etcd.snapshot` and `/inventory.json` together in the shared Restic
-repository. Open the verified local repository or its [B2 copy](../operations/restic-backup-restore.md#offsite-copy-and-retention).
-Use a full snapshot ID from host `homelab` with tag `control-plane`.
-Run the following in a new, empty, owner-only directory on encrypted storage.
+Use Git and the existing Bitwarden identity to bootstrap the control plane.
+Retain the independent site inventory that identifies the system disk, pool and
+members. Once foundation has verified the pool and repository, prepare the
+new claims, restore each one from its namespace backup, and verify its held
+checkpoint before handoff. See the [claim recovery procedure](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state).
 
-```sh
-set -eu
-umask 077
-restic --no-lock restore "$SNAPSHOT_ID" --target . --include /etcd.snapshot --include /inventory.json --verify
-expected=$(jq -er '.snapshotSHA256 | select(test("^[0-9a-f]{64}$"))' inventory.json)
-printf '%s  etcd.snapshot\n' "$expected" | shasum -a 256 -c -
-SNAPSHOT="$PWD/etcd.snapshot"
-```
+This workflow recovers versioned manifests and backed-up application files.
+Historical Kubernetes objects and uncommitted API state are outside its scope.
+Verification for this change uses generated configuration and local synthetic
+data. Bare-metal bootstrap and live reconciliation require separate operational evidence.
 
-The inventory records the node, component versions, system disk, pool
-members and volume identities. If `etcdutl` is available on the recovery
-host, `etcdutl snapshot status "$SNAPSHOT" --write-out=table` also reports
-the snapshot revision, key count and hash.
+On the existing node, complete the control-plane backup retirement after Argo
+reconciles. Check that the `control-plane-backup` Application, CronJob,
+active Jobs and Pods, its Kubernetes service account and ClusterRole binding
+are gone. In `kube-system`, check the `control-plane-backup-storage` Role
+and RoleBinding and the `storage-maintenance-inventory` Service. In
+`platform-system`, verify the `control-plane-backup-talos` Talos service
+account and its generated Secret have both disappeared. Inspect only object
+metadata. If anything remains, identify its owner before removal.
 
-For an older snapshot containing `/control-plane.sops.json`, retain its
-matching age identity for that snapshot's lifetime and use the
-[archived recovery procedure](https://github.com/edgard/home-ops/blob/8ffc964577614c9410cd8938301450bb032808f6/docs/wiki/architecture/talos-bootstrap.md#recover-the-existing-control-plane).
-
-For a manual capture, use the authenticated Talos client to save an etcd
-snapshot to a new filename in an owner-only, encrypted directory off-node.
-Keep its reported revision, key count and hash together with the matching
-Talos identity, component versions and PVC-to-dataset inventory.
-
-```sh
-umask 077
-talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" etcd snapshot "$SNAPSHOT"
-```
-
-1. Power off the former node. On the replacement boot SSD, generate and
-   apply the matching configuration with `task talos:gen` and
-   `task talos:apply`. Verify that the discovery restriction is active and
-   no pool is imported. Keep that restriction across the etcd restore.
-   Isolate the recovery network from application clients, external services
-   and remote backup destinations. Permit operator access and the infrastructure
-   required to bring up the control plane. A restored Pod can already have a
-   node assignment and can start as soon as the API returns.
-2. Check `talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" service etcd`. When
-   the verified node's service is in `Preparing`, recover the snapshot with
-   its built-in hash check. Compare the recovered revision and key count with
-   the values recorded for the snapshot when available. Confirm the single
-   voting member is healthy.
-
-   ```sh
-   talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" bootstrap --recover-from="$SNAPSHOT"
-   talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" etcd members
-   talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" etcd status
-   ```
-
-3. Use the matching kubeconfig against this node. Before releasing the pool,
-   record the restored workload state, scale the Argo CD application and
-   ApplicationSet controllers to zero, suspend backup and maintenance CronJobs,
-   stop their active Jobs, and scale all application writers to zero. Verify
-   that their Pods have terminated, including existing Pods bound to the node.
-4. Compare the recovered PVC UIDs, PV claim references and CSI handles, and
-   OpenEBS ZFSVolumes against the off-node inventory. If the replacement SSD
-   has a new by-id, save the old immutable `kube-system/storage-identity`.
-   Independently verify the new SSD and the retained pool GUID and four member
-   partitions. Recreate the ConfigMap with the updated system disk while
-   controllers and workloads remain fenced.
-5. Enroll the verified pool, reboot and check its native dataset GUIDs, live
-   mounts, storage identity and bindings against the inventory. Restore the
-   saved replica counts and schedules, GitOps reconciliation and client access
-   after those checks. For missing control-plane state, use the
-   [fresh-claim recovery procedure](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state).
-
-The upstream guide covers the service states, snapshot integrity and official
-recovery command. [Talos 1.14 disaster recovery](https://docs.siderolabs.com/talos/v1.14/build-and-extend-talos/cluster-operations-and-maintenance/disaster-recovery)
+GitOps removes the workload and its credentials. The running Talos API role
+allowlist changes when the operator applies the updated machine configuration
+during node maintenance. After that apply, verify the live allowlist omits
+`os:etcd:backup` and still grants `os:admin` in `platform-system` for Tuppr.
+Existing encrypted repository snapshots follow the normal retention policy.
 
 ## Routine operation
 

@@ -116,11 +116,7 @@ controllers:
         command:
           - "/bin/sh"
           - "-ec"
-          - |
-            while :; do
-              /bin/sh /scripts/run inventory || echo "Storage inventory collection failed" >&2
-              sleep 120
-            done
+          - "while :; do sleep 3600; done"
         probes:
           readiness:
             enabled: true
@@ -159,8 +155,6 @@ persistence:
     type: emptyDir
     advancedMounts:
       health:
-        check:
-          - path: /www
         http:
           - path: /www
   host-root:

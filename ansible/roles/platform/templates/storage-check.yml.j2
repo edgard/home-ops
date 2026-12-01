@@ -59,8 +59,9 @@ spec:
           [ "$(zfs get -Hp -o value guid "$fs")" = '{{ row.dataset_guid }}' ] &&
             [ "$(zfs get -Hp -o value guid "$snap")" = '{{ row.snapshot_guid }}' ] &&
             [ "$(zfs get -Hp -o value 'written@{{ row.snapshot }}' "$fs")" = 0 ] || fail "Recovery checkpoint changed for $fs"
+          [ "$(zfs get -H -o value,source org.home-ops:restic-snapshot "$snap")" = "$(printf '%s\tlocal' '{{ row.restic_snapshot }}')" ] || fail "Wrong Restic source for $fs"
           holds=$(zfs holds -H "$snap")
-          printf '%s\n' "$holds" | awk -F '\t' -v snap="$snap" '$1==snap && length($2) {ok=1} END {exit !ok}' || fail "Recovery hold missing for $fs"
+          printf '%s\n' "$holds" | awk -F '\t' -v snap="$snap" '$1==snap && $2=="home-ops-recovery" {ok=1} END {exit !ok}' || fail "Recovery hold missing for $fs"
 {% endfor %}
       env:
         - name: POOL_GUID

@@ -47,10 +47,10 @@ are removed before merge and evidence is summarized in the PR. Retain only small
 checks for the enumerated risks; do not turn every implementation detail or prior
 outage into a permanent contract. Runtime operator guards remain authoritative.
 Removing lifecycle simulations intentionally removes ongoing bootstrap, restore,
-rollback, and transport regression coverage. The permanent recovery checks
-require checksum evidence for manual retained-data recovery and fence direct
-pool writers during cold recovery. Use an actual restore drill to verify
-services and data.
+rollback, and transport regression coverage. The runtime recovery checks fence direct pool writers during cold recovery and
+require a verified, held Restic checkpoint before the first handoff. Synthetic
+local restores can exercise the file path. They do not prove bare-metal
+bootstrap, live reconciliation, or decryptability of existing cloud objects.
 
 ## Sources
 
