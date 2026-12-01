@@ -49,10 +49,9 @@ The application directory is the complete inventory.
    contradictions and unknowns. Update the index for new or renamed pages, the
    source catalog for new evidence areas, and the log for the ingest or
    substantive revision. Keep current settings linked to their owning files.
-3. Review the page evidence, then run `task test -- validation/test_wiki.py` and `task check` before
-   committing. Make the wiki revision part of the same PR as a substantive
-   source change. A routine version bump needs no wiki edit if no claim changes;
-   state which pages were checked in the PR.
+3. Update affected explanations in the same PR. Routine version bumps need a
+   wiki edit only when an explanation changes. The standard `task check` also
+   checks wiki links.
 
 ## Review
 

@@ -22,11 +22,12 @@ Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [Bitwar
 
 ## Contribute
 
-Read [AGENTS.md](AGENTS.md) for the pull request workflow. After installing the [local tools](docs/wiki/agent-workflow.md#local-setup), use these commands to set up the checkout, list tasks and validate a change.
+Follow the [one-time setup](docs/wiki/agent-workflow.md#local-setup) in a new checkout.
+Run these two commands before committing a change.
 
 ```sh
-task deps
-task --list
 task fmt
 task check
 ```
+
+See the [contributor instructions](AGENTS.md) for the PR workflow.

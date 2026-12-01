@@ -23,11 +23,11 @@ lock. Provider changes update their declarations and lock together, using the
 OpenTofu registry. State, plans, and credentials remain ignored. A successful
 lint does not constitute an applied plan.
 
-The Cloudflare provider pin and Renovate compatibility limit avoid the
-[query-parameter regression](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396)
-that forces updates to unchanged DNS records. Lift the limit only after a real
-zero-change plan verifies a fixed provider. DNS attributes and resource addresses
-remain unchanged; no lifecycle rule suppresses DNS changes.
+The Cloudflare DNS module requires a provider below 5.26.0. OpenTofu checks the
+root pin against this limit during initialization. Renovate filters out releases
+above the supported range. Lift both limits after a zero-change plan verifies
+the upstream fix for updates to unchanged DNS records. OpenTofu continues to
+track DNS attributes at their existing resource addresses. [Cloudflare provider issue](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396)
 
 ## Sources
 
@@ -36,6 +36,7 @@ remain unchanged; no lifecycle rule suppresses DNS changes.
 
 - [Terraform root module](../../../terraform/main.tf)
 - [Provider lock](../../../terraform/.terraform.lock.hcl)
+- [Cloudflare provider constraint](../../../terraform/cloudflare/main.tf)
 - [Dependency compatibility limits](../../../.renovaterc.json5)
 - [Cloudflare module](../../../terraform/cloudflare/dns.tf)
 - [Tailscale resources](../../../terraform/tailscale.tf)

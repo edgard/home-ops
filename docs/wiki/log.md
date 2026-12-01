@@ -9,7 +9,8 @@ Reviewed current app sources, the foundation and operator commands, networking,
 storage and recovery, validation and dependency policies against their linked
 wiki explanations. Updated the chart and probe defaults, Talos installer
 selection, scoped credential use, OpenTofu execution, and CI. Routine app
-entries link to their configuration. The app directories supply the inventory.
+entries link to their configuration. The app directories supply the inventory. The contributor guide now describes one development loop.
+OpenTofu enforces the Cloudflare compatibility limit during provider selection.
 Physical bootstrap and live reconciliation require separate operational evidence.
 
 ## [2026-11-29] revision | Restore control-plane files directly from Restic

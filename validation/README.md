@@ -20,7 +20,8 @@ an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint,
 ShellCheck, Helm, kubeconform, and Pluto. SecretSpec/BWS remain operator prerequisites,
 not test prerequisites. Checks never install dependencies or rewrite locks.
 OpenTofu validation uses temporary provider data, no backend, and the committed
-root provider lock read-only.
+root provider lock read-only. OpenTofu checks the root pin against the Cloudflare
+DNS module's supported versions.
 
 Every PR runs `task check` in the required **Quality Gate** job. It sets up the toolchain once and uploads pytest JUnit results when available. Changes to the Talos upgrade target or installer defaults also check the public Factory image manifest.
 
@@ -30,7 +31,7 @@ Every PR runs `task check` in the required **Quality Gate** job. It sets up the 
 - Kubelet CSR approval credentials cannot approve Kubernetes API client certificates.
 - Production secret-provider rejection/redaction, secret-delivery predicates,
   and Talos identity validation.
-- Cached Talos Kubernetes images and the Cloudflare provider constraint relationship.
+- Cached Talos Kubernetes images.
 - First GitOps handoff requires checksum evidence for manual retained-data
   recovery. Cold recovery also fences writable direct mounts of shared pool
   data in any namespace.

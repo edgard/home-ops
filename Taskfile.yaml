@@ -33,7 +33,6 @@ tasks:
 
   deps:
     desc: Synchronize locked Python dependencies and pinned Ansible collections
-    dir: "{{.TASKFILE_DIR}}"
     env:
       UV_PROJECT_ENVIRONMENT: "{{.VENV_DIR}}"
       UV_PYTHON_DOWNLOADS: never
@@ -44,26 +43,8 @@ tasks:
       - uv sync --locked {{if .PYTHON_BIN}}--python {{.PYTHON_BIN | shellQuote}}{{end}}
       - "\"{{.ANSIBLE_GALAXY}}\" collection install -r ansible/requirements.yml -p \"{{.ANSIBLE_COLLECTIONS_PATH}}\""
 
-  python:check:
-    internal: true
-    preconditions:
-      - sh: test -x "{{.VENV_PYTHON}}"
-        msg: Run `task deps` to synchronize the project environment.
-    cmds:
-      - "true"
-
-  ansible:check:
-    internal: true
-    desc: Verify local Ansible virtualenv exists
-    preconditions:
-      - sh: test -x "{{.ANSIBLE_PLAYBOOK}}"
-        msg: Run `task deps` to create .venv and install Ansible dependencies.
-    cmds:
-      - "true"
-
   secrets:invoke:
     internal: true
-    dir: "{{.TASKFILE_DIR}}"
     vars:
       action: "{{.action | default \"run\"}}"
       scope: "{{.scope | default \"cluster\"}}"
@@ -110,8 +91,6 @@ tasks:
   secrets:login:
     desc: Store the CLI machine token once in Keychain
     interactive: true
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -121,8 +100,6 @@ tasks:
     desc: Check scoped Bitwarden resolution without printing values
     vars:
       scope: "{{.scope | default \"cluster\"}}"
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -131,8 +108,6 @@ tasks:
 
   secrets:sync-cluster-token:
     desc: Replace ESO bootstrap token and verify fresh reconciliation
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -142,9 +117,9 @@ tasks:
   # Quality gate and local development
   fmt:
     desc: Format YAML, Python imports/code, and Terraform
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ruff"
+        msg: Run task deps to install the project tools.
     cmds:
       - yamlfmt "**/*.{yaml,yml}"
       - "\"{{.VENV_DIR}}/bin/ruff\" check --select I --fix ansible/roles validation"
@@ -153,9 +128,6 @@ tasks:
 
   fmt:check:
     desc: Check formatting without modifying files
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     cmds:
       - yamlfmt -lint "**/*.{yaml,yml}"
       - "\"{{.VENV_DIR}}/bin/ruff\" check --select I ansible/roles validation"
@@ -164,7 +136,6 @@ tasks:
 
   lint:
     desc: Run static analysis and backendless configuration validation
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - task: lint:yaml
       - task: lint:python
@@ -176,17 +147,11 @@ tasks:
 
   lint:yaml:
     desc: Lint YAML syntax and conventions
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     cmds:
       - "\"{{.VENV_DIR}}/bin/yamllint\" -c .yamllint ."
 
   lint:python:
     desc: Check Python code and dependency lock freshness
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     env:
       UV_PYTHON_DOWNLOADS: never
     cmds:
@@ -195,18 +160,12 @@ tasks:
 
   lint:config:
     desc: Validate Taskfile and Renovate configuration schemas
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     cmds:
       - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.taskfile Taskfile.yaml"
       - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.renovate --regex-variant nonunicode .renovaterc.json5"
 
   lint:workflows:
     desc: Validate the pull-request workflow and shell commands
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     preconditions:
       - sh: command -v shellcheck
         msg: Install ShellCheck through your machine setup; workflow shell checks are required.
@@ -216,15 +175,11 @@ tasks:
 
   lint:ansible:
     desc: Run production-profile Ansible lint
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - ansible:check
     cmds:
       - "\"{{.ANSIBLE_LINT}}\" ansible"
 
   lint:terraform:
     desc: Validate OpenTofu configuration using locked providers without a backend
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - |
         tf_data_dir=$(mktemp -d)
@@ -235,23 +190,16 @@ tasks:
 
   lint:kubernetes:
     desc: Render all apps and validate raw/rendered Kubernetes manifests
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     cmds:
       - "\"{{.VENV_PYTHON}}\" -m validation.kubernetes"
 
   test:
     desc: Run the small offline pytest suite, or forward arguments after --
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - python:check
     cmds:
       - "\"{{.VENV_PYTHON}}\" -m pytest {{.CLI_ARGS}}"
 
   check:
     desc: Check formatting, native deployment validation, and offline safety tests
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - task: fmt:check
       - task: lint
@@ -260,9 +208,6 @@ tasks:
   # High-level cluster lifecycle
   cluster:create:
     desc: Bootstrap Talos and Kubernetes, then install the foundation once the ZFS member policy is active
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     requires:
       vars:
         - TALOS_NODE
@@ -277,9 +222,6 @@ tasks:
   cluster:destroy:
     desc: Destroy platform and reset Talos node
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     requires:
       vars:
         - TALOS_NODE
@@ -289,9 +231,6 @@ tasks:
   # Talos operations
   talos:gen:
     desc: Generate Talos config using configured client paths
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     requires:
       vars:
         - TALOS_NODE
@@ -305,9 +244,6 @@ tasks:
 
   talos:apply:
     desc: Apply Talos config while preserving the verified ZFS discovery policy
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     requires:
       vars:
         - TALOS_NODE
@@ -316,9 +252,6 @@ tasks:
 
   talos:release-zfs:
     desc: Stage ZFS import restricted to the verified four dpool members for the next reboot
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     requires:
       vars:
         - DEBUG_IMAGE
@@ -331,9 +264,6 @@ tasks:
   talos:bootstrap:
     desc: Bootstrap Talos control plane and kubeconfig
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     requires:
       vars:
         - TALOS_NODE
@@ -346,9 +276,6 @@ tasks:
     aliases:
       - platform:create
     desc: Install storage, networking, secrets, private Restic and Argo with workloads held
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -357,17 +284,11 @@ tasks:
 
   platform:claims:
     desc: Provision appdata claims before starting application writers
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
       - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/platform-claims.yml"
 
   platform:handoff:
     desc: Verify appdata and storage bindings before starting Argo workloads
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -377,9 +298,6 @@ tasks:
   platform:destroy:
     desc: Destroy platform components via Ansible
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
       - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/platform-destroy.yml"
 
@@ -396,9 +314,6 @@ tasks:
   restic:restore:
     desc: Plan or run a restic restore for one Argo CD app
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     vars:
       app: "{{.app | default \"\"}}"
       snapshot: "{{.snapshot | default \"latest\"}}"
@@ -412,9 +327,6 @@ tasks:
   restic:restore-all:
     desc: Plan or restore appdata PVCs that support in-place file recovery
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     vars:
       snapshot: "{{.snapshot | default \"latest\"}}"
       confirm_restore: "{{.confirm_restore | default \"false\"}}"
@@ -428,9 +340,6 @@ tasks:
   restic:recover-claim:
     desc: Preview or recover one appdata claim before starting Argo workloads
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     vars:
       confirm_restore: "{{.confirm_restore | default \"false\"}}"
     requires:
@@ -449,9 +358,6 @@ tasks:
   # Terraform operations
   tf:plan:
     desc: Terraform plan
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -460,9 +366,6 @@ tasks:
 
   tf:apply:
     desc: Terraform apply
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
       - task: secrets:invoke
         vars:

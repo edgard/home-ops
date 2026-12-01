@@ -78,43 +78,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
-      - name: Install yamlfmt
-        shell: bash
+      - name: Install yamlfmt and actionlint
         env:
+          GOBIN: ${{ runner.temp }}/go-bin
           # renovate: datasource=github-releases depName=google/yamlfmt
           YAMLFMT_VERSION: v0.21.0
-        run: |
-          version="${YAMLFMT_VERSION#v}"
-          archive="yamlfmt_${version}_Linux_x86_64.tar.gz"
-          checksum="checksums.txt"
-          tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
-
-          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$archive" "https://github.com/google/yamlfmt/releases/download/${YAMLFMT_VERSION}/${archive}"
-          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$checksum" "https://github.com/google/yamlfmt/releases/download/${YAMLFMT_VERSION}/${checksum}"
-
-          grep "  ${archive}$" "$tmp/$checksum" | (cd "$tmp" && sha256sum --check --status)
-          sudo tar -xzf "$tmp/$archive" -C /usr/local/bin yamlfmt
-          yamlfmt -version
-
-      - name: Install actionlint
-        shell: bash
-        env:
           # renovate: datasource=github-releases depName=rhysd/actionlint
           ACTIONLINT_VERSION: v1.7.12
-        run: |-
-          version="${ACTIONLINT_VERSION#v}"
-          archive="actionlint_${version}_linux_amd64.tar.gz"
-          checksum="actionlint_${version}_checksums.txt"
-          tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
-
-          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$archive" "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${archive}"
-          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$checksum" "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${checksum}"
-
-          grep "  ${archive}$" "$tmp/$checksum" | (cd "$tmp" && sha256sum --check --status)
-          sudo tar -xzf "$tmp/$archive" -C /usr/local/bin actionlint
-          actionlint -version
+        run: |
+          go install "github.com/google/yamlfmt/cmd/yamlfmt@$YAMLFMT_VERSION"
+          go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
+          echo "$GOBIN" >> "$GITHUB_PATH"
 
       - name: Run repository checks
         id: checks
