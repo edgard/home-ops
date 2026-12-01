@@ -12,7 +12,7 @@ here together; pytest does not run Helm or contact a cluster.
 | `task lint` | Native syntax, schema, workflow, Ansible, OpenTofu, and Kubernetes validation |
 | `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, and data guards |
 | `task test` | Run the small serial offline suite |
-| `task test -- validation/test_wiki.py` | Check wiki links and app-page coverage |
+| `task test -- validation/test_wiki.py` | Check wiki links |
 | `task check` | Formatting checks, native validation, and offline tests |
 
 Run `task deps` first. Python must satisfy the project metadata; uv never downloads
@@ -22,11 +22,7 @@ not test prerequisites. Checks never install dependencies or rewrite locks.
 OpenTofu validation uses temporary provider data, no backend, and the committed
 root provider lock read-only.
 
-CI keeps Format, Lint, Tests, and Quality Gate. All profiles synchronize the same
-Python lock; only Lint installs Ansible collections and Kubernetes validators.
-Format also needs OpenTofu for formatting. Tests needs no operator CLI, native
-Kubernetes CLI, collection installation, credentials, or live services. JUnit
-results are retained even on failure; Quality Gate requires every job to succeed.
+Every PR runs `task check` in the required **Quality Gate** job. It sets up the toolchain once and uploads pytest JUnit results when available. Changes to the Talos upgrade target or installer defaults also check the public Factory image manifest.
 
 ## Permanent checks
 
@@ -34,12 +30,11 @@ results are retained even on failure; Quality Gate requires every job to succeed
 - Kubelet CSR approval credentials cannot approve Kubernetes API client certificates.
 - Production secret-provider rejection/redaction, secret-delivery predicates,
   and Talos identity validation.
-- Talos bootstrap installer tag and Tuppr target alignment, interpreter alignment,
-  and the Cloudflare provider constraint relationship.
+- Cached Talos Kubernetes images and the Cloudflare provider constraint relationship.
 - First GitOps handoff requires checksum evidence for manual retained-data
   recovery. Cold recovery also fences writable direct mounts of shared pool
   data in any namespace.
-- CRD schema conversion, wiki local links, and app-page coverage.
+- CRD schema conversion and local wiki links.
 - Raw/rendered populated Secrets; app-template PVC rollout replicas/strategy;
   shared-media group/ownership policy; Paperless GPT persistence, complete OCR,
   original PDFs, existing metadata, and shared data ownership.

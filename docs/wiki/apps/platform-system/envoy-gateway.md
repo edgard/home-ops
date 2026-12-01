@@ -1,10 +1,11 @@
 # Envoy Gateway
 
 Purpose: serve the cluster's HTTPRoutes through the shared LAN gateway.
-Status: current. Reviewed against: `b898924ceaf8be0a1b00e20fed8f57369259f669`.
+Status: current. Reviewed against: `2b9972ee` and this revision.
 
 The controller watches the Envoy GatewayClass and creates the proxy Deployment
-and Service. The Gateway accepts routes from application namespaces. Its HTTPS
+and Service. Each Gateway listener's `allowedRoutes` permits routes from
+application namespaces to attach through their `parentRefs`. Its HTTPS
 listeners use the Secret maintained by cert-manager. The chart's certgen hook
 creates separate credentials for controller-to-proxy communication.
 

@@ -23,11 +23,9 @@ copying versions, schedules, endpoint inventories, or live health. Historical
 reasons need a merged PR or commit citation. External documentation is linked,
 with a short relevance note; do not copy its contents into this public repo.
 
-An app page lives at `apps/<category>/<app>.md` for every
-`apps/<category>/<app>/app.yaml`. Explain purpose, dependencies, storage and
-recovery implications, networking and monitoring, and any special constraint.
-State `Unknown` where the sources do not support a conclusion. An app page is
-not a generated dump of Helm values.
+Use an app page for operational procedures, recovery details, or unusual dependencies.
+For routine apps, link directly to their values or the shared architecture guide.
+The application directory is the complete inventory.
 
 ## Query
 
@@ -71,8 +69,7 @@ same PR and record the review and its findings in the log, including a
 no-change conclusion. Running structural lint alone does not count as a
 semantic review.
 
-The checker covers local links and app-page coverage, not page prose or its structure. PR
-review decides whether the source still supports an explanation.
+The checker verifies local links. Reviewers check that the source still supports each explanation.
 
 Never ingest private chats, agent memory, ignored operator files, decrypted
 Vault contents, credentials, or unsanitized runtime logs. Live checks can

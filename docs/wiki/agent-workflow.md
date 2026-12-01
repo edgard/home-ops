@@ -31,16 +31,16 @@ to discover operator tasks and their descriptions.
 
 - Format: `task fmt`
 - Format check: `task fmt:check`
-- Dependencies: `task deps` uses Python 3.14 by default (`PYTHON_BIN` override) and synchronizes locked Python dependencies into `.venv` and installs pinned Ansible collections; uv never downloads Python
+- Dependencies: `task deps` uses an installed Python matching `pyproject.toml` (`PYTHON_BIN` override) and synchronizes locked Python dependencies into `.venv` and installs pinned Ansible collections; uv never downloads Python
 - Tests: `task test` runs the small serial offline suite in `validation/`
 - Lint: `task lint` runs native YAML/Python/schema/workflow/Ansible/OpenTofu checks only
 - Complete gate: `task check` runs formatting checks, lint, then the small offline suite once
 - Focused native checks: `task lint:yaml`, `task lint:python`, `task lint:config`, `task lint:workflows`, `task lint:ansible`, `task lint:terraform`, `task lint:kubernetes`; focus pytest with `task test -- <path or options>`
 - Local prerequisites include OpenTofu and native Kubernetes CLIs; SecretSpec/BWS are operator-only prerequisites; see the [test guide](../../validation/README.md)
-- Wiki check: `task test -- validation/test_wiki.py` runs pytest checks for local links and app-page coverage
+- Wiki check: `task test -- validation/test_wiki.py` runs pytest checks for local links
 - Native adapters and small `test_*.py` files share `validation/`; pytest never renders charts or simulates lifecycle operations
 - Native validators retain syntax, schema, and deprecation checks; pytest owns the small offline checks
-- CI runs Format, Lint, and the offline Tests job and requires their combined `Quality Gate`
+- CI runs the same `task check` command in one required `Quality Gate` job
 - Before commit: `task fmt` followed by `task check`; neither checking nor testing installs dependencies
 - Sync ArgoCD app: `task argo:sync [app=<name>]` (GitOps: changes must be committed and pushed to repo first)
 
@@ -111,7 +111,7 @@ controllers:
 - Multus LAN IP (media apps): `k8s.v1.cni.cncf.io/networks: [{"name":"multus-lan-bridge","namespace":"kube-system","ips":["192.168.1.X/24"]}]`
 
 ### Monitoring
-- Declare application uptime on the frontend Service. Check its opt-in label,
+- Set `frontend: true` in the app descriptor to use the shared Gateway listener and Service uptime settings. Check its opt-in label,
   `http` port, probe URL and release identity when changing the route.
   Keep Jellyfin `/health`, CrossWatch `/healthz` and the explicit storage readiness probe.
 - Grafana evaluates uptime and scrape health and delivers Telegram notifications.
@@ -123,8 +123,9 @@ controllers:
 - Mount the existing `media` claim for shared media and `restic-repo` for the repository. Verify their mounted ZFS source before writers start.
 - Include each new appdata claim in its namespace backup and verify its restore path.
 
-### ArgoCD Sync Waves
-`-4` CRDs → `-3` Controllers/DNS → `-2` Ingress/PVCs → `-1` k8tz → `0` Apps
+### Argo CD sync waves
+
+Descriptors can set a wave annotation on their generated Application. Foundation explicitly orders bootstrap prerequisites and waits for readiness. ApplicationSet reconciles its children independently.
 
 ### ExternalSecret Pattern
 `refreshInterval → secretStoreRef (name, kind) → target → data`
@@ -144,23 +145,23 @@ Store: `external-secrets-store`
   - Native validators own standard syntax, schema, formatting, and deprecation requirements
   - Python dependencies and tools are declared in `pyproject.toml` and locked in `uv.lock`; the supported Python range is manually managed
   - yamlfmt owns YAML formatting, Ruff owns Python/import formatting, and OpenTofu owns Terraform formatting
-  - `task check` runs formatting checks, native lint, and the small offline suite once; CI uses the same commands in three jobs
+  - `task check` runs formatting checks, native lint, and the small offline suite once locally and in CI
   - Small offline assertions read sources directly or test production secret/schema functions; lifecycle simulations are retired
   - Assert operational invariants and cross-file relationships, not duplicated versions, task names, positions, comments, or equivalent source spelling
   - Preserve runtime assertions for operator inputs and live state; offline tests supplement them
   - The [test guide](../../validation/README.md) defines which permanent checks may remain
-- `sync.wave` is required in every `apps/*/*/app.yaml` and stays within `-4` to `0`
+- `sync.wave` defaults to `0`. Keep explicit wave annotations where apps need them.
 - Kubernetes target version comes from `apps/platform-system/tuppr/manifests/tuppr-kubernetes.kubernetesupgrade.yaml`
 - Talos target version comes from `apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml`; Tuppr applies both upgrade types after GitOps sync
 - The native Kubernetes adapter owns a private temporary workspace and runs Helm,
   kubeconform, and Pluto serially; served CRD schemas retain precedence. No
   pytest rendering fixtures, worker locks, or shared snapshots remain.
 - Ansible roles:
-  - Keep operator orchestration in playbooks and roles. Task may launch native
-    CLIs such as SecretSpec; role-owned adapters/plugins handle focused gaps.
+  - Use playbooks for multi-step cluster operations. Task launches OpenTofu through
+    SecretSpec and uses kubectl to request an Argo hard refresh.
     Do not reintroduce a top-level scripts workflow.
   - Role-owned defaults live in `ansible/roles/*/defaults/main.yml`; inventory vars stay limited to local/site inputs.
-  - Kubernetes operations use `kubernetes.core` modules with `kube_context`; avoid adding `kubectl` tasks.
+  - Kubernetes operations use `kubernetes.core` modules with `kube_context` inside Ansible.
   - Runtime credentials resolve from Bitwarden through scoped SecretSpec Task commands; the CLI machine token lives in Keychain. Keep only nonsecret settings in ignored `.envrc`.
   - Talos generation uses the existing `TALOS_SECRETS_YAML` identity from SecretSpec. Recovery requires Bitwarden access; the retired Vault workflow is preserved only in history.
   - Legacy plaintext Talos secrets at `ansible/roles/talos/files/secrets.yaml` remain git-ignored and must not be reintroduced.
@@ -195,7 +196,7 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 
 - [Taskfile](../../Taskfile.yaml) defines the CLI commands and local gates.
 - [pytest configuration](../../pyproject.toml) defines the serial offline test suite.
-- [Pull request workflow](../../.github/workflows/ci.yml) defines the CI jobs.
+- [Pull request workflow](../../.github/workflows/ci.yml) defines the required job.
 - [Pull request template](../../.github/pull_request_template.md) prompts for wiki impact.
 - [ApplicationSet](../../argocd/appsets/apps.appset.yaml) defines app discovery.
 - [VictoriaMetrics scrapes](../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.yaml) define application Service discovery and explicit infrastructure probes.

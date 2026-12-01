@@ -30,8 +30,7 @@ No routed HTTP endpoint is declared in this app values file; inspect raw manifes
 ## Operational note
 
 Argo CD applies merged target changes and Tuppr starts immediately; there is no
-maintenance window. Renovate groups the Talos target with the bootstrap
-installer image. Patches and minor updates can automerge after CI; major and
+maintenance window. Renovate updates the Talos target. Bootstrap uses that same version for the Factory installer. Patches and minor updates can automerge after CI; major and
 rollback updates require review. Restoring an older Git revision can restore an older
 upgrade target and launch maintenance again.
 

@@ -14,8 +14,7 @@ managed zone-ID attributes, so changing secret delivery does not plan writes
 solely to remove state sensitivity. The input variable remains nonsensitive.
 The [migration runbook](../operations/secrets-maintenance.md)
 requires a protected state backup and removal of only retired data-source entries
-before a zero-change infrastructure plan. Planning and applying
-are Taskfile and Ansible operations, distinct from Argo CD application sync.
+before a zero-change infrastructure plan. The Terraform Task commands invoke native OpenTofu through the Terraform SecretSpec scope. Both initialize and plan in the default workspace. Apply consumes that private saved plan. The commands report whether changes were found and suppress provider output that could contain credentials.
 
 The offline Terraform lint target initializes without a backend in temporary
 provider data and validates with the committed root provider lock read-only.
@@ -40,7 +39,7 @@ remain unchanged; no lifecycle rule suppresses DNS changes.
 - [Dependency compatibility limits](../../../.renovaterc.json5)
 - [Cloudflare module](../../../terraform/cloudflare/dns.tf)
 - [Tailscale resources](../../../terraform/tailscale.tf)
-- [Tofu role](../../../ansible/roles/tofu/tasks)
+- [Scoped OpenTofu operation](../../../terraform/run.sh)
 - [CLI tasks](../../../Taskfile.yaml)
 
 ## Related pages

@@ -1,3 +1,0 @@
----
-argocd_namespace: argocd
-argocd_refresh_annotation: hard

@@ -13,7 +13,7 @@ The values declare app-owned PVC (`data`). Check [restore eligibility](../../arc
 
 ## Networking and monitoring
 
-The [app values](../../../../apps/media/prowlarr/values.yaml) define the Gateway route and declare its Blackbox probe URL on the web Service.
+The [app values](../../../../apps/media/prowlarr/values.yaml) define the route hostname. The [shared frontend values](../../../../apps/frontend-values.yaml) select the Gateway listener and enable uptime probes. App values can override the probe URL.
 
 ## Operational note
 
@@ -29,4 +29,4 @@ Changes to indexer wiring should be verified with the consuming services.
 - [GitOps delivery](../../architecture/gitops-delivery.md)
 - [Storage](../../architecture/storage.md)
 - [Networking](../../architecture/networking.md)
-- [FlareSolverr](flaresolverr.md)
+- [FlareSolverr](../../../../apps/media/flaresolverr/values.yaml)

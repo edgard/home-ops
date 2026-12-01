@@ -2,107 +2,84 @@
 - name: Validate replacement credential before cluster mutation
   ansible.builtin.include_tasks: application_access.yml
 
-- name: Replace ESO token with rollback on ambiguity or failed reconciliation
+- name: Rotate the ESO credential
   no_log: true
+  vars:
+    platform_next_token: "{{ platform_bitwarden_access_token | b64encode }}"
   block:
-    - name: Read the previous ESO credential
-      timeout: 15
-      no_log: true
-      kubernetes.core.k8s_info:
-        kubeconfig: "{{ kubeconfig_path }}"
-        context: "{{ kube_context }}"
-        api_version: v1
-        kind: Secret
-        namespace: platform-system
-        name: bitwarden-credentials
-      register: platform_previous_token_secret
-      failed_when: platform_previous_token_secret.resources is not defined
+    - name: Read the previous credential
+      ansible.builtin.import_tasks: read_token.yml
 
-    - name: Require recoverable previous token before replacement
+    - name: Record token, object identity and reconciliation start
+      ansible.builtin.set_fact:
+        platform_previous_token: "{{ platform_token_read.resources[0].data.token }}"
+        platform_token_uid: "{{ platform_token_read.resources[0].metadata.uid }}"
+        platform_secret_after: "{{ now().timestamp() | float }}"
+
+    - name: Require recoverable previous credentials
       ansible.builtin.assert:
         that:
-          - platform_previous_token_secret.resources | length == 1
-          - platform_previous_token_secret.resources[0].data.token is string
-          - platform_previous_token_secret.resources[0].data.token | length > 0
-          - platform_previous_token_secret.resources[0].data.token | b64decode | length > 0
-          - platform_previous_token_secret.resources[0].data.token | b64decode | b64encode == platform_previous_token_secret.resources[0].data.token
-
-    - name: Record reconciliation start before replacement
-      ansible.builtin.set_fact:
-        platform_secret_after: "{{ now().timestamp() | float }}"
+          - platform_token_uid | length > 0
+          - platform_previous_token is string and platform_previous_token | length > 0
+          - platform_previous_token | b64decode | b64encode == platform_previous_token
 
     - name: Apply replacement and verify fresh reconciliation
       block:
-        - name: Update only the ESO token key
-          timeout: 15
-          no_log: true
-          kubernetes.core.k8s:
-            kubeconfig: "{{ kubeconfig_path }}"
-            context: "{{ kube_context }}"
-            state: patched
-            merge_type: merge
-            definition:
-              apiVersion: v1
-              kind: Secret
-              metadata:
-                name: bitwarden-credentials
-                namespace: platform-system
-              stringData:
-                token: "{{ platform_bitwarden_access_token }}"
+        - name: Patch the expected previous token
+          ansible.builtin.include_tasks: patch_token.yml
+          vars:
+            platform_token_expected: "{{ platform_previous_token }}"
+            platform_token_replacement: "{{ platform_next_token }}"
 
-          register: platform_token_patch
-          failed_when: platform_token_patch.result.kind | default('') != 'Secret' or platform_token_patch.result.data.token | default('') != platform_bitwarden_access_token | b64encode
+        - name: Verify the patch response
+          ansible.builtin.assert:
+            that:
+              - platform_token_patch.result.metadata.uid | default('') == platform_token_uid
+              - platform_token_patch.result.data.token | default('') == platform_next_token
 
         - name: Verify application reconciliation after token replacement
           ansible.builtin.include_tasks: verify_secrets.yml
+
+        - name: Confirm the replacement is still installed
+          ansible.builtin.import_tasks: read_token.yml
+
+        - name: Verify the credential used for reconciliation
+          ansible.builtin.assert:
+            that:
+              - platform_token_read.resources[0].metadata.uid == platform_token_uid
+              - platform_token_read.resources[0].data.token == platform_next_token
+
       rescue:
-        - name: Restore previous token after an ambiguous patch or reconciliation failure
+        - name: Reconcile the current credential after a failed rotation
           block:
-            - name: Restore only the previous ESO token key
-              timeout: 15
-              no_log: true
-              kubernetes.core.k8s:
-                kubeconfig: "{{ kubeconfig_path }}"
-                context: "{{ kube_context }}"
-                state: patched
-                merge_type: merge
-                definition:
-                  apiVersion: v1
-                  kind: Secret
-                  metadata:
-                    name: bitwarden-credentials
-                    namespace: platform-system
-                  data:
-                    token: "{{ platform_previous_token_secret.resources[0].data.token }}"
+            - name: Read the credential after the failure
+              ansible.builtin.import_tasks: read_token.yml
 
-              register: platform_token_restore
-              failed_when: platform_token_restore.result.kind | default('') != 'Secret' or platform_token_restore.result.data.token | default('') != platform_previous_token_secret.resources[0].data.token
+            - name: Restore only the token installed by this rotation
+              when:
+                - platform_token_read.resources[0].metadata.uid == platform_token_uid
+                - platform_token_read.resources[0].data.token == platform_next_token
+                - platform_next_token != platform_previous_token
+              ansible.builtin.include_tasks: patch_token.yml
+              vars:
+                platform_token_expected: "{{ platform_next_token }}"
+                platform_token_replacement: "{{ platform_previous_token }}"
 
-            - name: Read restored ESO token
-              timeout: 15
-              no_log: true
-              kubernetes.core.k8s_info:
-                kubeconfig: "{{ kubeconfig_path }}"
-                context: "{{ kube_context }}"
-                api_version: v1
-                kind: Secret
-                namespace: platform-system
-                name: bitwarden-credentials
-              register: platform_restored_token_secret
-              failed_when: platform_restored_token_secret.resources is not defined
+            - name: Read the final credential even if the rollback response was ambiguous
+              ansible.builtin.import_tasks: read_token.yml
 
-            - name: Require previous token to be restored
+            - name: Verify the previous credential on the original Secret
               ansible.builtin.assert:
                 that:
-                  - platform_restored_token_secret.resources | length == 1
-                  - platform_restored_token_secret.resources[0].data.token == platform_previous_token_secret.resources[0].data.token
+                  - platform_token_read.resources[0].metadata.uid == platform_token_uid
+                  - platform_token_read.resources[0].data.token == platform_previous_token
           rescue:
-            - name: Report unrecoverable token replacement
+            - name: Report an unverified rollback without replacing another rotation
               ansible.builtin.fail:
-                msg: ESO token reconciliation failed; previous token restoration failed.
+                msg: ESO rotation failed. The previous token could not be confirmed on the original Secret. Inspect concurrent changes before retrying.
               no_log: false
 
-        - name: Report successful previous token restoration
+        - name: Report the failed rotation and confirmed previous credential
           ansible.builtin.fail:
-            msg: ESO token reconciliation failed; previous token restored.
+            msg: ESO rotation failed. The previous token is in place.
           no_log: false

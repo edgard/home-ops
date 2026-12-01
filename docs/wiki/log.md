@@ -3,6 +3,15 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-01] Monthly review and repository maintenance
+
+Reviewed current app sources, the foundation and operator commands, networking,
+storage and recovery, validation and dependency policies against their linked
+wiki explanations. Updated the chart and probe defaults, Talos installer
+selection, scoped credential use, OpenTofu execution, and CI. Routine app
+entries link to their configuration. The app directories supply the inventory.
+Physical bootstrap and live reconciliation require separate operational evidence.
+
 ## [2026-11-29] revision | Restore control-plane files directly from Restic
 
 The scheduled control-plane backup now stores the verified etcd snapshot

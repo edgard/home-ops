@@ -1,14 +1,22 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `2b9972ee` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
-the `apps` ApplicationSet. That ApplicationSet reads each `apps/*/*/app.yaml`
-on `master`, combines its chart with the matching values file and optional raw
-manifests, and reconciles the generated Application. Sync waves order
-prerequisites before apps. Changes reach the cluster through a merged PR.
+the `apps` ApplicationSet. Each `apps/*/*/app.yaml` on `master` generates
+one Application. The default chart is the [shared app-template pin](../../../apps/app-template.yaml).
+An app can select another chart with its own `chart` mapping. A descriptor
+containing `{}` selects the shared chart with its ordinary defaults.
+
+For a monitored web frontend, `frontend: true` loads the
+[frontend Helm values](../../../apps/frontend-values.yaml) before the app's
+own `values.yaml`. The app supplies its hostname and ports and can override
+the probe URL. GitOps also includes the app's raw resources in `manifests/`.
+The generated Application carries the app's sync-wave annotation. The
+ApplicationSet reconciles its children independently. Foundation orders
+first-install prerequisites. Changes reach the cluster through a merged PR.
 Apps can declare Argo CD `ignoreDifferences` rules in their `app.yaml`.
 The ApplicationSet copies that list to the generated Application only when
 it contains rules. [Argo CD's app metadata](../../../apps/argocd/argocd/app.yaml)
@@ -54,7 +62,10 @@ handoff recognizes the running root by its repository sources, project and
 destination and checks the current storage owners. If an interrupted handoff
 already created the root, rerun it with the same checkout.
 
-Bootstrap preflight requires a clean checkout matching remote `master`.
+Cluster creation verifies the Bitwarden project, the Argo repository credential,
+and the merged Git revision before applying Talos configuration. Standalone
+foundation repeats that preflight. Claim preparation checks the clean tracked
+checkout against remote `master` using the operator's Git client.
 Handoff verifies that the root synchronized the captured revision, generated
 children belong to the expected ApplicationSet, and External Secrets refreshed.
 The [agent workflow](../agent-workflow.md) covers changes and validation.

@@ -1,26 +1,11 @@
 ---
-- name: Run platform bootstrap preflight
-  ansible.builtin.import_tasks: preflight.yml
-
 - name: Verify the physical node and Kubernetes context
   ansible.builtin.import_tasks: target.yml
 
-- name: Build bootstrap release specs
-  ansible.builtin.set_fact:
-    platform_bootstrap_release_specs: []
-
-- name: Load bootstrap release specs
-  ansible.builtin.include_tasks: build_release.yml
-  loop: "{{ platform_bootstrap_releases }}"
-  loop_control:
-    loop_var: platform_release
-
 - name: Install kubelet certificate approval before reading pod logs
   ansible.builtin.include_tasks: install_release.yml
-  loop: "{{ platform_bootstrap_release_specs | selectattr('phase', 'equalto', 'kubelet-certificates') | list }}"
-  loop_control:
-    loop_var: platform_release_spec
-    label: "{{ platform_release_spec.name }}"
+  vars:
+    platform_release: "{{ platform_bootstrap_releases.certificates_approver }}"
 
 - name: Verify the pool and data mounts before enrolling storage
   ansible.builtin.import_tasks: storage_mounts.yml
@@ -36,17 +21,20 @@
 - name: Warm bootstrap images
   ansible.builtin.import_tasks: k8tz_warmup.yml
 
-- name: Install foundational bootstrap releases
-  ansible.builtin.include_tasks: install_release_with_manifests.yml
-  loop: "{{ platform_bootstrap_release_specs | selectattr('phase', 'in', ['storage', 'networking']) | list }}"
+- name: Install foundational releases and their manifests
+  ansible.builtin.include_tasks: install_release.yml
+  loop:
+    - "{{ platform_bootstrap_releases.storage }}"
+    - "{{ platform_bootstrap_releases.networking }}"
   loop_control:
-    loop_var: platform_release_spec
-    label: "{{ platform_release_spec.name }}"
+    loop_var: platform_release
+  vars:
+    platform_install_manifests: true
 
 - name: Install cert-manager bootstrap release
   ansible.builtin.include_tasks: install_release.yml
   vars:
-    platform_release_spec: "{{ platform_bootstrap_release_specs | selectattr('phase', 'equalto', 'certificates') | first }}"
+    platform_release: "{{ platform_bootstrap_releases.certificates }}"
 
 - name: Wait for cert-manager resources
   ansible.builtin.include_tasks: wait_items.yml

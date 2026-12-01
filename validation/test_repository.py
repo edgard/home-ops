@@ -1,6 +1,5 @@
 """Direct checks for credential exposure and infrastructure compatibility."""
 
-import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -9,7 +8,6 @@ from uuid import UUID
 
 import hcl2
 from hcl2.utils import SerializationOptions
-from packaging.specifiers import SpecifierSet
 from packaging.version import Version as SemanticVersion
 
 from validation.sources import read_json5, read_yaml
@@ -166,22 +164,6 @@ def test_private_artifacts_stay_ignored_and_untracked(repo_root):
     assert not tracked.stdout, "sensitive artifacts must not be tracked"
 
 
-def test_talos_install_and_upgrade_images_match(repo_root):
-    upgrade = read_yaml(
-        repo_root / "apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml"
-    )
-    patches = read_yaml(
-        repo_root / "ansible/roles/talos/files/controlplane-patch.yaml", multiple=True
-    )
-    (install,) = (
-        doc for doc in patches if doc.get("kind") == "UnattendedInstallConfig"
-    )
-    assert (
-        install["installer"]["image"].rsplit(":", 1)[1]
-        == (upgrade["spec"]["talos"]["version"])
-    )
-
-
 def test_cached_talos_config_requires_all_current_kubernetes_images(module_loader):
     matches = module_loader(
         "talos/filter_plugins/generation.py"
@@ -202,26 +184,6 @@ def test_cached_talos_config_requires_all_current_kubernetes_images(module_loade
         stale[index] = {**component, "image": "example/component:v1.37.1"}
         assert not matches(stale, "v1.37.2")
     assert not matches([*components[:-1], components[0]], "v1.37.2")
-
-
-def test_python_interpreter_alignment(repo_root):
-    toolchain = read_yaml(repo_root / ".github/actions/setup-toolchain/action.yml")
-    python = next(
-        step
-        for step in toolchain["runs"]["steps"]
-        if step.get("uses", "").startswith("actions/setup-python@")
-    )
-    assert python["with"]["python-version-file"] == "pyproject.toml"
-    supported = SpecifierSet(
-        read_toml(repo_root / "pyproject.toml")["project"]["requires-python"]
-    )
-    preferred = re.search(
-        r"python([0-9]+\.[0-9]+)",
-        read_yaml(repo_root / "Taskfile.yaml")["vars"]["PYTHON_BIN"],
-    ).group(1)
-    assert preferred in supported, (
-        "Task interpreter must satisfy the supported Python range"
-    )
 
 
 def test_cloudflare_provider_stays_below_renovate_limit(repo_root):

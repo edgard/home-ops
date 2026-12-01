@@ -40,8 +40,7 @@ remain authoritative; verify the running system separately.
 
 ## Applications
 
-The app pages describe dependencies and unusual behavior. Read the linked
-`app.yaml`, `values.yaml`, and manifests for current settings.
+Browse the [application directories](../../apps) for the full inventory. The links below open operator notes or the app’s configuration.
 
 ### Argo CD
 
@@ -67,15 +66,15 @@ The app pages describe dependencies and unusual behavior. Read the linked
 ### Media
 
 - [Namespace backup](apps/media/media-backup.md)
-- [Bazarr](apps/media/bazarr.md)
+- [Bazarr](../../apps/media/bazarr/values.yaml)
 - [CrossWatch](apps/media/crosswatch.md)
-- [FlareSolverr](apps/media/flaresolverr.md)
+- [FlareSolverr](../../apps/media/flaresolverr/values.yaml)
 - [Jellyfin](apps/media/jellyfin.md)
 - [Prowlarr](apps/media/prowlarr.md)
 - [qBittorrent](apps/media/qbittorrent.md)
-- [Radarr](apps/media/radarr.md)
+- [Radarr](../../apps/media/radarr/values.yaml)
 - [Recyclarr](apps/media/recyclarr.md)
-- [Sonarr](apps/media/sonarr.md)
+- [Sonarr](../../apps/media/sonarr/values.yaml)
 - [Unpackerr](apps/media/unpackerr.md)
 
 ### Platform system
@@ -98,10 +97,10 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Self-hosted
 
-- [Atuin](apps/selfhosted/atuin.md)
+- [Atuin](../../apps/selfhosted/atuin/values.yaml)
 - [Bambuddy](apps/selfhosted/bambuddy.md)
 - [Changedetection](apps/selfhosted/changedetection.md)
-- [Echo](apps/selfhosted/echo.md)
+- [Echo](../../apps/selfhosted/echo/values.yaml)
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
 - [Renovate](apps/selfhosted/renovate-operator.md)

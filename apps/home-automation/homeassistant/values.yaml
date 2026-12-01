@@ -46,11 +46,6 @@ controllers:
 
 service:
   main:
-    labels:
-      monitoring.edgard.org/uptime: "true"
-    annotations:
-      monitoring.edgard.org/probe-url: "https://{{ first .Values.route.main.hostnames }}"
-    controller: main
     type: ClusterIP
     ports:
       http:
@@ -61,16 +56,8 @@ service:
 
 route:
   main:
-    parentRefs:
-      - name: gateway
-        namespace: platform-system
-        sectionName: https
     hostnames:
       - homeassistant.edgard.org
-    rules:
-      - backendRefs:
-          - identifier: main
-            port: 8123
 
 persistence:
   data:

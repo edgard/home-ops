@@ -3,6 +3,7 @@ talos_config_dir: "{{ lookup('env', 'TALOS_CONFIG_DIR') | default(home_dir + '/.
 talos_config_path: "{{ lookup('env', 'TALOSCONFIG') | default(talos_config_dir + '/config', true) }}"
 talos_controlplane_config_path: "{{ lookup('env', 'TALOS_CONTROLPLANE_CONFIG_PATH') | default(talos_config_dir + '/controlplane.yaml', true) }}"
 talos_controlplane_patch_file: "{{ role_path }}/files/controlplane-patch.yaml"
+talos_installer_repository: factory.talos.dev/metal-installer/39699a54506a4570606671d813387abadbba0767ec91769b57e993f3387795d9
 talos_secrets_yaml: "{{ lookup('env', 'TALOS_SECRETS_YAML') }}"
 talos_api_wait_retries: 30
 talos_api_wait_delay: 5

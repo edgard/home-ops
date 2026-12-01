@@ -31,16 +31,12 @@ not establish exclusive access across apps or other filesystem writers.
 
 The offline suite covers credential scopes/artifacts, production secret/material
 functions, platform compatibility relationships, schema conversion, and wiki
-links/app-page coverage. It has no fake CLI/API services, worker coordination,
+links. It has no fake CLI/API services, worker coordination,
 snapshots, mutation matrices, or tests of the test harness. Broad workload-security,
 route-coverage, startup/probe, and app feature/API assertions are no longer part
 of the permanent gate; configured safeguards remain in manifests and review.
 
-CI preserves Format, Lint, Tests, and Quality Gate. Lint installs Kubernetes tools
-and Ansible collections. Tests performs locked Python synchronization without
-collections or native/operator CLIs. Format still needs OpenTofu for formatting.
-JUnit results are uploaded on failure; failed, cancelled, or skipped dependencies
-reject Quality Gate.
+CI installs the toolchain once and runs `task check` in the required Quality Gate job. Pytest emits a JUnit report. A change to the Talos target or installer defaults also checks that the public Factory registry serves the resolved image manifest.
 
 Extensive implementation verification is allowed, but temporary tests/fixtures
 are removed before merge and evidence is summarized in the PR. Retain only small
@@ -57,7 +53,6 @@ services and data.
 - [Root contributor rules](../../../AGENTS.md)
 - [Taskfile](../../../Taskfile.yaml)
 - [CI workflow](../../../.github/workflows/ci.yml)
-- [CI toolchain](../../../.github/actions/setup-toolchain/action.yml)
 - [Validation guide](../../../validation/README.md)
 - [Native Kubernetes adapter](../../../validation/kubernetes.py)
 - [Data guards](../../../validation/data.py)

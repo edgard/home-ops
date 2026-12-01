@@ -152,11 +152,6 @@ controllers:
 
 service:
   main:
-    labels:
-      monitoring.edgard.org/uptime: "true"
-    annotations:
-      monitoring.edgard.org/probe-url: "https://{{ first .Values.route.main.hostnames }}"
-    controller: main
     primary: true
     forceRename: karakeep
     ports:
@@ -175,16 +170,8 @@ service:
 
 route:
   main:
-    parentRefs:
-      - name: gateway
-        namespace: platform-system
-        sectionName: https
     hostnames:
       - karakeep.edgard.org
-    rules:
-      - backendRefs:
-          - identifier: main
-            port: 3000
 
 persistence:
   data:

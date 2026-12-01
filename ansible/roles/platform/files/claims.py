@@ -11,11 +11,33 @@ import yaml
 
 def render_claims(root):
     claims = []
+    tracked = {
+        root / path
+        for path in subprocess.check_output(
+            [
+                "git",
+                "-C",
+                root,
+                "ls-files",
+                "-z",
+                "--",
+                ":(glob)apps/*/*/app.yaml",
+                ":(glob)apps/*/*/values.yaml",
+            ],
+            text=True,
+        ).split("\0")
+        if path
+    }
+    default_chart = yaml.safe_load((root / "apps/app-template.yaml").read_text())[
+        "appTemplate"
+    ]
     with tempfile.TemporaryDirectory(prefix="home-ops-claims-") as cache:
         charts = {}
-        for metadata in sorted(root.glob("apps/*/*/app.yaml")):
-            app = metadata.parent
+        for descriptor in sorted(path for path in tracked if path.name == "app.yaml"):
+            app = descriptor.parent
             values_file = app / "values.yaml"
+            if values_file not in tracked:
+                raise ValueError(f"untracked values file: {values_file}")
             values = yaml.safe_load(values_file.read_text())
             persistence = values.get("persistence") or {}
             if not any(
@@ -26,7 +48,11 @@ def render_claims(root):
                 for volume in persistence.values()
             ):
                 continue
-            chart = yaml.safe_load(metadata.read_text())["chart"]
+            metadata = yaml.safe_load(descriptor.read_text())
+            chart = metadata.get("chart", default_chart)
+            value_files = [values_file]
+            if metadata.get("frontend"):
+                value_files.insert(0, root / "apps/frontend-values.yaml")
             namespace = app.parent.name
             url, version = chart["repo"], str(chart["version"])
             if not url.startswith("oci://") or not url.endswith("/app-template"):
@@ -58,8 +84,7 @@ def render_claims(root):
                     str(charts[url, version]),
                     "--namespace",
                     namespace,
-                    "--values",
-                    str(values_file),
+                    *(arg for path in value_files for arg in ("--values", path)),
                 ],
                 text=True,
             )

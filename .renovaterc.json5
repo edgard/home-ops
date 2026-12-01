@@ -20,18 +20,13 @@
     ],
   },
 
-  // The Talos bootstrap patch contains a literal installer image reference.
-  ansible: {
-    managerFilePatterns: ["ansible/roles/talos/files/controlplane-patch.{yml,yaml}"],
-  },
-
   // === Custom Managers ===
   customManagers: [
     // Helm charts in app metadata files (OCI and HTTP repositories)
     {
       customType: "regex",
       description: "Helm charts in app config files",
-      managerFilePatterns: ["apps/*/*/app.{yml,yaml}"],
+      managerFilePatterns: ["apps/app-template.yaml", "apps/*/*/app.{yml,yaml}"],
       matchStrings: [
         "repo:\\s*oci://(?<packageName>[^\\s]+)\\s+path:\\s*[\"']?\\.[\"']?\\s+version:\\s*(?<currentValue>\\S+)",
         "repo:\\s*(?<registryUrl>https://[^\\s]+)\\s+name:\\s*(?<depName>\\S+)\\s+version:\\s*(?<currentValue>\\S+)",
@@ -44,7 +39,7 @@
       customType: "regex",
       description: "Annotated versions and operational images",
       managerFilePatterns: [
-        ".github/actions/setup-toolchain/action.yml",
+        ".github/workflows/ci.yml",
         "apps/platform-system/tuppr/manifests/**/*.{kubernetesupgrade,talosupgrade}.{yml,yaml}",
         "ansible/roles/{cli_secrets,restic,platform}/defaults/main.{yml,yaml}",
       ],
@@ -93,16 +88,6 @@
       allowedVersions: "<5.26.0",
     },
 
-    // Resolve Talos updates from upstream installer tags while keeping factory path in file
-    {
-      description: "Override Talos installer package name",
-      matchDatasources: ["docker"],
-      matchDepNames: ["/factory\\.talos\\.dev\\/metal-installer\\//"],
-      matchPackageNames: ["/factory\\.talos\\.dev\\/metal-installer\\//"],
-      overridePackageName: "ghcr.io/siderolabs/installer-base",
-      allowedVersions: "/^v?[0-9]+\\.[0-9]+\\.[0-9]+$/",
-    },
-
     // LinuxServer retains historic base-image tags such as 20.04.1 alongside qBittorrent releases.
     {
       description: "Ignore legacy LinuxServer qBittorrent base-image tags",
@@ -123,7 +108,7 @@
     {
       description: "Auto-merge majors of actions exercised by the PR gate",
       matchManagers: ["github-actions"],
-      matchFileNames: [".github/workflows/ci.yml", ".github/actions/setup-toolchain/action.yml"],
+      matchFileNames: [".github/workflows/ci.yml"],
       matchUpdateTypes: ["major"],
       groupName: "CI and validation tools (major)",
       automerge: true,
@@ -132,7 +117,7 @@
 
     {
       description: "Auto-merge majors of tools used only for CI and validation",
-      matchFileNames: [".github/actions/setup-toolchain/action.yml", "pyproject.toml"],
+      matchFileNames: [".github/workflows/ci.yml", "pyproject.toml"],
       matchPackageNames: [
         "ansible-compat",
         "ansible-lint",
@@ -206,27 +191,14 @@
     },
 
     {
-      description: "Update the Talos target together with the factory installer",
-      matchFileNames: [
-        "apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml",
-        "ansible/roles/talos/files/controlplane-patch.yaml",
-      ],
-      matchPackageNames: [
-        "siderolabs/talos",
-        "ghcr.io/siderolabs/installer-base",
-        "/^factory\\.talos\\.dev\\/metal-installer\\//",
-      ],
+      description: "Give Talos releases their own PR",
+      matchPackageNames: ["siderolabs/talos"],
       groupName: "Talos release",
-      minimumGroupSize: 2,
     },
 
     {
       description: "Review Talos major upgrades and downgrades before Tuppr applies them",
-      matchPackageNames: [
-        "siderolabs/talos",
-        "ghcr.io/siderolabs/installer-base",
-        "/^factory\\.talos\\.dev\\/metal-installer\\//",
-      ],
+      matchPackageNames: ["siderolabs/talos"],
       matchUpdateTypes: ["major", "rollback"],
       automerge: false,
       labels: ["renovate/manual-review"],

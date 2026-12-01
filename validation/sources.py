@@ -41,7 +41,8 @@ def read_json5(path):
 @dataclass(frozen=True)
 class Application:
     path: Path
-    metadata: dict
+    chart: dict
+    value_files: list[Path]
     values: dict
 
     @property
@@ -54,7 +55,9 @@ class Application:
 
 
 def applications(root):
-    paths = sorted(path for path in (Path(root) / "apps").glob("*/*") if path.is_dir())
+    root = Path(root)
+    default_chart = read_yaml(root / "apps/app-template.yaml")["appTemplate"]
+    paths = sorted(path for path in (root / "apps").glob("*/*") if path.is_dir())
     assert paths, f"no applications discovered: {root}"
     result = []
     for path in paths:
@@ -66,7 +69,13 @@ def applications(root):
         assert isinstance(metadata, dict) and isinstance(values, dict), (
             f"invalid application: {path}"
         )
-        result.append(Application(path, metadata, values))
+        value_files = []
+        if metadata.get("frontend"):
+            value_files.append(root / "apps/frontend-values.yaml")
+        value_files.append(path / "values.yaml")
+        result.append(
+            Application(path, metadata.get("chart", default_chart), value_files, values)
+        )
     return result
 
 

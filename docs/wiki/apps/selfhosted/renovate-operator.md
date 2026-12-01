@@ -45,11 +45,9 @@ The built-in Helm values manager reads both parts and updates them together.
 A separate `image.digest` is invisible to that manager; a tag-only update then
 leaves Kubernetes pulling the old digest.
 
-Talos updates cover both the machine-config installer and the TalosUpgrade
-target in one dedicated release PR, including patches. The group requires both
-dependencies, and the [installer contract](../../decisions/talos-image-factory.md)
-keeps their versions aligned. Tuppr handles the rollout after a target merges.
-See the [Tuppr runbook](../platform-system/tuppr.md) for its timing.
+Talos updates change the Tuppr target in a dedicated release PR. The
+[installer contract](../../decisions/talos-image-factory.md) derives the bootstrap
+image from that target. See the [Tuppr runbook](../platform-system/tuppr.md) for rollout timing.
 Envoy Gateway controller and CRD chart upgrades share a manually reviewed PR.
 The CRD chart also carries the standard Gateway API schemas and their admission policy.
 
@@ -91,7 +89,7 @@ defines the upstream compatibility boundary.
 ## Sources
 
 - [Repository Renovate configuration](../../../../.renovaterc.json5)
-- [CI toolchain](../../../../.github/actions/setup-toolchain/action.yml)
+- [CI toolchain](../../../../.github/workflows/ci.yml)
 - [Taskfile interpreter default](../../../../Taskfile.yaml)
 - [Python project metadata](../../../../pyproject.toml)
 - [Python lock](../../../../uv.lock)

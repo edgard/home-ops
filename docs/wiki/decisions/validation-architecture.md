@@ -23,8 +23,7 @@ ordinary temporary directories and subprocesses; no file locks, workers, shared
 snapshots, fake services, or custom process-runner framework remain. External
 chart/schema availability can still block a PR.
 
-Local and CI commands retain the same gate. CI Tests synchronizes locked Python
-without operator tools or collections, while Lint owns native deployment checks.
+Local and CI use the same `task check` gate. The offline unit tests can also run independently through `task test`.
 No coverage target or permanent code-size enforcement is introduced. Runtime
 and live acceptance evidence remain separate from offline validation.
 

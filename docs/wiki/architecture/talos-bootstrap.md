@@ -233,8 +233,8 @@ targets. Talos uses native single-node handling with no custom backup or
 storage checks; its reboot takes the whole homelab offline. The
 [Tuppr procedure](../apps/platform-system/tuppr.md#operational-note) covers
 progress, retry and suspension for emergency intervention. Configuration
-generation reads the same target versions and the bootstrap patch's Factory
-installer, requiring its image tag to match the Talos target.
+generation combines the Factory installer repository in the Talos role defaults
+with the version from the Tuppr target.
 Before contacting the node, `task talos:apply` checks the cached machine
 configuration's installer and all five Kubernetes component image tags against
 the current targets. Run `task talos:gen` to refresh a stale configuration.

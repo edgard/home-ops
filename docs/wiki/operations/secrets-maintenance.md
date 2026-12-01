@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision and operate the unified Bitwarden delivery paths.
-Status: current. Reviewed against: `e0ffdb032870a9272c7abd691788e9b4e4b48ee1` and this revision.
+Status: current. Reviewed against: `2b9972ee` and this revision.
 
 ## Setup without cluster access
 
@@ -17,10 +17,10 @@ They must match. The configured SecretSpec provider reads the existing
 `home-ops/_provider/access_token` Keychain credential; renaming or consolidating
 Bitwarden projects does not change that credential address.
 
-Install uv, Python 3.14 (the default `task deps` interpreter; `PYTHON_BIN` can
-select an interpreter within the supported project range), and the normal
-repository tools. `task deps` synchronizes locked Python dependencies and pinned
-collections without downloading Python, then use:
+Install uv, a Python version supported by [pyproject.toml](../../../pyproject.toml),
+and the normal repository tools. For `task deps`, uv selects an installed Python
+that meets the project requirement and honors `PYTHON_BIN` when supplied.
+The task synchronizes locked Python dependencies and pinned collections.
 
 ```bash
 task deps
@@ -64,9 +64,9 @@ never CLI arguments. Scopes minimize delivery; machine-account project
 permissions are the access boundary. Bootstrap and token replacement validate
 access to exactly the shared project, rejecting unconfigured project access.
 
-Task launches the native SecretSpec CLI and then the selected Ansible playbook.
-Ansible roles own version checks, bootstrap preflight,
-Talos generation, GitOps handoff, and token replacement. The role-owned BWS
+For scoped commands, Task launches SecretSpec and then the selected Ansible
+playbook or OpenTofu command. Ansible roles own version checks, bootstrap
+preflight, Talos generation, GitOps handoff, and token replacement. The role-owned BWS
 adapter remains a small read-only CLI boundary required by SecretSpec's provider;
 it does not orchestrate workflows or maintain values.
 
@@ -86,10 +86,12 @@ the current token until verification passes. Update `eso_bws_access_token` in
 the `home-ops` project through the Bitwarden UI, then run `task secrets:login`
 with the replacement token to update the single Keychain credential. Run both
 scope checks and `task secrets:sync-cluster-token`, then verify the consumers.
-Revoke the old token only after success. The synchronization command retains and
-restores the previous cluster token if reconciliation fails; restore the old
-Bitwarden item value and Keychain credential too when rolling back the whole
-rotation. Project permissions remain the same.
+Revoke the old token only after success. Synchronization checks the Secret UID
+and current token on every write. If reconciliation fails, it restores the
+previous token only while the original Secret still holds this attempt's token.
+If another rotation or a recreated Secret intervenes, inspect the reported
+state before retrying. Restore the Bitwarden item and Keychain credential too
+when rolling back the whole rotation.
 
 ## Project consolidation
 
@@ -134,7 +136,13 @@ Secrets remain ESO delivery artifacts; maintain their values in Bitwarden.
 Use the [Talos bootstrap procedure](../architecture/talos-bootstrap.md) to
 identify the physical SSD and pool members and configure the node network.
 Bootstrap preflight authenticates to Bitwarden and Git and requires
-a clean checkout matching remote `master` before node mutation. ESO readiness
+a clean tracked checkout matching remote `master` before node mutation.
+When `cluster:create` continues directly to foundation, it uses the cached Git
+credential to confirm the checkout is still clean and both revisions still match
+the preflight commit.
+Standalone foundation runs the same application and Git checks. Claim preparation
+uses the operator's Git access to verify the merged revision and uses existing
+Talos and Kubernetes clients for the physical target and storage checks. ESO readiness
 and storage checks must pass before Argo starts workloads. Handoff checks the captured revision and
 ApplicationSet children, followed by fresh ExternalSecret reconciliation.
 

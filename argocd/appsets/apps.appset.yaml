@@ -10,14 +10,22 @@ spec:
     - missingkey=error
 
   generators:
-    - git:
-        repoURL: https://github.com/edgard/home-ops.git
-        revision: master
-        files:
-          - path: "apps/*/*/app.yaml"
-        values:
-          repoURL: https://github.com/edgard/home-ops.git
-          revision: master
+    - matrix:
+        generators:
+          - git:
+              repoURL: &repo https://github.com/edgard/home-ops.git
+              revision: &revision master
+              pathParamPrefix: shared
+              files:
+                - path: apps/app-template.yaml
+          - git:
+              repoURL: *repo
+              revision: *revision
+              files:
+                - path: "apps/*/*/app.yaml"
+              values:
+                repoURL: *repo
+                revision: *revision
 
   template:
     metadata:
@@ -36,26 +44,6 @@ spec:
         server: https://kubernetes.default.svc
         namespace: "{{ index .path.segments 1 }}"
 
-      sources:
-        - repoURL: "{{ .chart.repo }}"
-          chart: "{{ dig \"chart\" \"name\" \"\" . }}"
-          path: "{{ dig \"chart\" \"path\" \"\" . }}"
-          targetRevision: "{{ .chart.version }}"
-          helm:
-            valueFiles:
-              - $values/{{ .path.path }}/values.yaml
-
-        - repoURL: "{{ .values.repoURL }}"
-          targetRevision: "{{ .values.revision }}"
-          ref: values
-
-        - repoURL: "{{ .values.repoURL }}"
-          targetRevision: "{{ .values.revision }}"
-          path: "{{ .path.path }}"
-          directory:
-            recurse: true
-            include: "{manifests/*.yaml,manifests/*.yml}"
-
       syncPolicy:
         automated:
           prune: true
@@ -73,7 +61,28 @@ spec:
             factor: 2
 
   templatePatch: |-
-    {{- with dig "ignoreDifferences" (list) . }}
+    {{- $chart := dig "chart" .appTemplate . }}
     spec:
+      sources:
+        - repoURL: {{ $chart.repo | toJson }}
+          chart: {{ get $chart "name" | toJson }}
+          path: {{ get $chart "path" | toJson }}
+          targetRevision: {{ $chart.version | toJson }}
+          helm:
+            valueFiles:
+              {{- if dig "frontend" false . }}
+              - $values/apps/frontend-values.yaml
+              {{- end }}
+              - $values/{{ .path.path }}/values.yaml
+        - repoURL: {{ .values.repoURL | toJson }}
+          targetRevision: {{ .values.revision | toJson }}
+          ref: values
+        - repoURL: {{ .values.repoURL | toJson }}
+          targetRevision: {{ .values.revision | toJson }}
+          path: {{ .path.path | toJson }}
+          directory:
+            recurse: true
+            include: "{manifests/*.yaml,manifests/*.yml}"
+      {{- with dig "ignoreDifferences" (list) . }}
       ignoreDifferences: {{ . | toJson }}
-    {{- end }}
+      {{- end }}

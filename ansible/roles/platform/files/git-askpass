@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$1" in
+  *[Uu]sername*) printf '%s\n' "$HOME_OPS_GIT_USERNAME" ;;
+  *[Pp]assword*) printf '%s\n' "$HOME_OPS_GIT_PASSWORD" ;;
+  *) exit 1 ;;
+esac

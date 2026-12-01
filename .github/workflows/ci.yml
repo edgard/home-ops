@@ -16,52 +16,129 @@ defaults:
     shell: bash
 
 jobs:
-  format:
-    name: Format
+  quality-gate:
+    name: Quality Gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set Up Toolchain
-        uses: ./.github/actions/setup-toolchain
         with:
-          profile: format
+          fetch-depth: 2
 
-      - name: Run Format
-        run: task fmt:check
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check Out Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set Up Toolchain
-        uses: ./.github/actions/setup-toolchain
+      - name: Set Up Task
+        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
-          profile: lint
+          # renovate: datasource=github-releases depName=go-task/task
+          version: 3.54.0
+          max-retries: 5
 
-      - name: Run Lint
-        run: task lint
-
-  tests:
-    name: Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check Out Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set Up Toolchain
-        uses: ./.github/actions/setup-toolchain
+      - name: Set Up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          profile: test
+          python-version-file: pyproject.toml
 
-      - name: Run Tests
+      - name: Set Up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set Up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2
+
+      - name: Set Up OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: v1.13.10
+          tofu_wrapper: false
+
+      - name: Set Up Project Dependencies
+        shell: bash
+        run: task deps
+
+      - name: Set Up pluto
+        uses: FairwindsOps/pluto/github-action@436c77cea5a73e95a1a1d8a64e5177f0b3942fc0 # v5.24.6
+        with:
+          # renovate: datasource=docker depName=us-docker.pkg.dev/fairwinds-ops/oss/pluto
+          IMAGE_TAG: v5.23
+
+      - name: Set Up kubeconform
+        uses: bmuschko/setup-kubeconform@e5d264ec1eafe2314e750c429a9da7639dd5a003 # v1.1.0
+        with:
+          # renovate: datasource=github-releases depName=yannh/kubeconform
+          kubeconform-version: "0.8.0"
+
+      - name: Install APT Tools
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Install yamlfmt
+        shell: bash
+        env:
+          # renovate: datasource=github-releases depName=google/yamlfmt
+          YAMLFMT_VERSION: v0.21.0
+        run: |
+          version="${YAMLFMT_VERSION#v}"
+          archive="yamlfmt_${version}_Linux_x86_64.tar.gz"
+          checksum="checksums.txt"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$archive" "https://github.com/google/yamlfmt/releases/download/${YAMLFMT_VERSION}/${archive}"
+          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$checksum" "https://github.com/google/yamlfmt/releases/download/${YAMLFMT_VERSION}/${checksum}"
+
+          grep "  ${archive}$" "$tmp/$checksum" | (cd "$tmp" && sha256sum --check --status)
+          sudo tar -xzf "$tmp/$archive" -C /usr/local/bin yamlfmt
+          yamlfmt -version
+
+      - name: Install actionlint
+        shell: bash
+        env:
+          # renovate: datasource=github-releases depName=rhysd/actionlint
+          ACTIONLINT_VERSION: v1.7.12
+        run: |-
+          version="${ACTIONLINT_VERSION#v}"
+          archive="actionlint_${version}_linux_amd64.tar.gz"
+          checksum="actionlint_${version}_checksums.txt"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$archive" "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${archive}"
+          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$checksum" "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${checksum}"
+
+          grep "  ${archive}$" "$tmp/$checksum" | (cd "$tmp" && sha256sum --check --status)
+          sudo tar -xzf "$tmp/$archive" -C /usr/local/bin actionlint
+          actionlint -version
+
+      - name: Run repository checks
+        id: checks
+        env:
+          PYTEST_ADDOPTS: --junitxml=.pytest_cache/junit.xml
+        run: task check
+
+      - name: Check the published Talos installer when its inputs change
+        run: |
+          defaults=ansible/roles/talos/defaults/main.yml
+          target=apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml
+          if git diff --quiet HEAD^1 HEAD -- "$defaults" "$target"; then exit 0; fi
+          image=$(.venv/bin/python - "$defaults" "$target" <<'PYTHON'
+          import sys
+          from pathlib import Path
+          import yaml
+          defaults, target = (yaml.safe_load(Path(path).read_text()) for path in sys.argv[1:])
+          print(f"{defaults['talos_installer_repository']}:{target['spec']['talos']['version']}")
+          PYTHON
+          )
+          docker manifest inspect "$image" >/dev/null
+
+      - name: Collect unit-test results if an earlier check failed
+        if: ${{ failure() && steps.checks.outcome == 'failure' && hashFiles('.pytest_cache/junit.xml') == '' }}
         run: task test -- --junitxml=.pytest_cache/junit.xml
 
       - name: Upload Test Results
@@ -72,18 +149,3 @@ jobs:
           path: .pytest_cache/junit.xml
           include-hidden-files: true
           if-no-files-found: ignore
-
-  quality-gate:
-    name: Quality Gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    needs:
-      - format
-      - lint
-      - tests
-    if: ${{ always() }}
-    steps:
-      - name: Check Job Results
-        env:
-          JOB_RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$JOB_RESULTS"

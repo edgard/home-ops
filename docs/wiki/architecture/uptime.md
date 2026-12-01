@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `2b9972ee` and this revision.
 
 Grafana owns Telegram notifications and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -40,9 +40,10 @@ so Blackbox exercises DNS, TLS and the Gateway from inside the cluster.
 The `monitoring.edgard.org/uptime` label opts the Service in. VictoriaMetrics
 uses list/watch access to Services in `argocd`, `home-automation`, `media` and
 `selfhosted`. Place the `monitoring.edgard.org/probe-url` annotation on the
-frontend Service with a port named `http`. In app-template values reference
-the route hostname and append the health path when needed.
-[CrossWatch](../../../apps/media/crosswatch/values.yaml) shows the pattern.
+frontend Service with a port named `http`. For an app-template web frontend,
+set `frontend: true` in its app descriptor. The [shared values](../../../apps/frontend-values.yaml)
+set the Service label and derive its probe URL from the route hostname.
+[CrossWatch](../../../apps/media/crosswatch/values.yaml) overrides the URL to append its health path.
 Use a unique, stable release label. Confirm that the rendered URL matches
 the HTTPRoute and that the application appears once in the collector's
 `/api/v1/targets` under the `uptime-apps` scrape pool, with `job="uptime"`.

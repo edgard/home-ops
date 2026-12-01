@@ -39,5 +39,5 @@ Review the Radarr and Sonarr targets, especially naming conventions, when changi
 - [Storage](../../architecture/storage.md)
 - [Secrets maintenance](../../operations/secrets-maintenance.md)
 - [Jellyfin](jellyfin.md)
-- [Sonarr](sonarr.md)
-- [Radarr](radarr.md)
+- [Sonarr](../../../../apps/media/sonarr/values.yaml)
+- [Radarr](../../../../apps/media/radarr/values.yaml)

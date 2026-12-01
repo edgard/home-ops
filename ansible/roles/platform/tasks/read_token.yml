@@ -1,0 +1,13 @@
+---
+- name: Read the current ESO credential
+  timeout: 15
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ kube_context }}"
+    api_version: v1
+    kind: Secret
+    namespace: platform-system
+    name: bitwarden-credentials
+  register: platform_token_read
+  failed_when: platform_token_read.resources | default([]) | length != 1
+  no_log: true

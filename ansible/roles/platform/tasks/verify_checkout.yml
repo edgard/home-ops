@@ -1,0 +1,31 @@
+---
+- name: Match the clean tracked checkout to the merged GitOps revision
+  block:
+    - name: Compare local Git sources to the configured remote master
+      timeout: 30
+      ansible.builtin.shell: |
+        set -eu
+        status=$(git status --porcelain --untracked-files=no)
+        test -z "$status"
+        head=$(git rev-parse --verify 'HEAD^{commit}')
+        if [ -n "$EXPECTED_REVISION" ]; then test "$head" = "$EXPECTED_REVISION"; fi
+        remote=$(git ls-remote --exit-code "$GITOPS_REPO" refs/heads/master)
+        test "${remote%%[[:space:]]*}" = "$head"
+        printf '%s\n' "$head"
+      args:
+        chdir: "{{ repo_root }}"
+      environment: >-
+        {{ {'GIT_TERMINAL_PROMPT': '0', 'EXPECTED_REVISION': platform_expected_revision | default(''),
+            'GITOPS_REPO': (lookup('file', repo_root ~ '/' ~ platform_argocd_root_application_manifest) | from_yaml).spec.sources[0].repoURL}
+           | combine(platform_git_environment | default({})) }}
+      register: platform_repository_head
+      changed_when: false
+      no_log: true
+  rescue:
+    - name: Reject a dirty checkout or unverifiable revision
+      ansible.builtin.fail:
+        msg: The tracked checkout must be clean and match remote master and any revision captured before Talos startup.
+
+- name: Record verified deployment revision
+  ansible.builtin.set_fact:
+    platform_bootstrap_revision: "{{ platform_repository_head.stdout }}"

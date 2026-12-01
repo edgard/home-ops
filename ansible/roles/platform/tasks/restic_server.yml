@@ -1,4 +1,9 @@
 ---
+- name: Require a private recovery server without frontend defaults
+  ansible.builtin.assert:
+    that: not (lookup('file', platform_restic_dir ~ '/app.yaml') | from_yaml).frontend | default(false)
+    fail_msg: The Restic recovery server must use private service and pod settings.
+
 - name: Apply the prebound repository volume and recovery credentials
   kubernetes.core.k8s:
     kubeconfig: "{{ kubeconfig_path }}"
@@ -23,7 +28,7 @@
 
 - name: Render the committed Restic release with a private read-only server
   vars:
-    platform_restic_chart: "{{ (lookup('file', platform_restic_dir ~ '/app.yaml') | from_yaml).chart }}"
+    platform_restic_chart: "{{ (lookup('file', platform_restic_dir ~ '/app.yaml') | from_yaml).chart | default((lookup('file', repo_root ~ '/apps/app-template.yaml') | from_yaml).appTemplate) }}"
     platform_restic_values: "{{ lookup('file', platform_restic_dir ~ '/values.yaml') | from_yaml }}"
     platform_restic_main: "{{ platform_restic_values.controllers.main }}"
     platform_restic_annotations: >-

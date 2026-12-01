@@ -23,7 +23,7 @@ snapshot count from 64 to 14 per feature, with up to 30 days of retention.
 
 ## Networking and monitoring
 
-The [app values](../../../../apps/media/crosswatch/values.yaml) define the Gateway route and declare its Blackbox probe URL on the web Service.
+The [app values](../../../../apps/media/crosswatch/values.yaml) define the route hostname. The [shared frontend values](../../../../apps/frontend-values.yaml) select the Gateway listener and enable uptime probes. App values can override the probe URL.
 
 ## Operational note
 

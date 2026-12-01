@@ -1,17 +1,32 @@
 ---
-- name: Install Helm release {{ platform_release_spec.name }}
+- name: Install Helm release {{ platform_release }}
+  vars:
+    platform_app_dir: "{{ repo_root }}/apps/{{ platform_release }}"
+    platform_app: "{{ lookup('file', platform_app_dir ~ '/app.yaml') | from_yaml }}"
+    platform_chart: "{{ platform_app.chart | default((lookup('file', repo_root ~ '/apps/app-template.yaml') | from_yaml).appTemplate) }}"
   kubernetes.core.helm:
     kubeconfig: "{{ kubeconfig_path }}"
     context: "{{ kube_context }}"
-    release_name: "{{ platform_release_spec.name }}"
-    release_namespace: "{{ platform_release_spec.namespace }}"
-    chart_ref: "{{ platform_release_spec.chart_ref }}"
-    chart_repo_url: "{{ platform_release_spec.chart_repo_url | default(None) or omit }}"
-    chart_version: "{{ platform_release_spec.chart_version }}"
-    values_files:
-      - "{{ platform_release_spec.values_file }}"
+    release_name: "{{ platform_release | basename }}"
+    release_namespace: "{{ platform_release | dirname }}"
+    chart_ref: "{{ platform_chart.name | default(platform_chart.repo) }}"
+    chart_repo_url: "{{ platform_chart.repo if platform_chart.name is defined else omit }}"
+    chart_version: "{{ platform_chart.version | string }}"
+    values_files: >-
+      {{ ([repo_root ~ '/apps/frontend-values.yaml'] if platform_app.frontend | default(false) else [])
+         + [platform_app_dir ~ '/values.yaml'] }}
     create_namespace: true
     atomic: true
     wait: true
     timeout: "{{ platform_helm_timeout }}"
     history_max: "{{ platform_helm_history_max }}"
+
+- name: Apply the tracked manifests for {{ platform_release }}
+  when: platform_install_manifests | default(false) | bool
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ kube_context }}"
+    state: present
+    apply: true
+    src: "{{ repo_root }}/{{ item }}"
+  loop: "{{ platform_tracked_paths.stdout_lines | select('match', '^apps/' ~ platform_release ~ '/manifests/[^/]+[.]ya?ml$') }}"

@@ -1,6 +1,6 @@
 ---
-- name: Verify the merged repository and scoped credentials
-  ansible.builtin.import_tasks: preflight.yml
+- name: Verify the merged repository with the operator Git client
+  ansible.builtin.import_tasks: verify_checkout.yml
 
 - name: Verify the physical node and Kubernetes context
   ansible.builtin.import_tasks: target.yml

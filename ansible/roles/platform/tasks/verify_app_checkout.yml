@@ -1,0 +1,14 @@
+---
+- name: Authenticate Git using the preflight application credential
+  ansible.builtin.import_tasks: verify_checkout.yml
+  vars:
+    platform_git_environment:
+      LC_ALL: C
+      GIT_CONFIG_COUNT: "2"
+      GIT_CONFIG_KEY_0: credential.helper
+      GIT_CONFIG_VALUE_0: ""
+      GIT_CONFIG_KEY_1: http.extraHeader
+      GIT_CONFIG_VALUE_1: ""
+      GIT_ASKPASS: "{{ role_path }}/files/git-askpass"
+      HOME_OPS_GIT_USERNAME: "{{ platform_application_values.argocd_repo_username }}"
+      HOME_OPS_GIT_PASSWORD: "{{ platform_application_values.argocd_repo_password }}"

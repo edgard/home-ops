@@ -96,7 +96,7 @@ def validate(root):
         for app in apps:
             label = f"{app.category}/{app.name}"
             print(f"Validating {label}", flush=True)
-            chart = app.metadata["chart"]
+            chart = app.chart
             repo, pin = chart["repo"], chart["version"]
             assert isinstance(repo, str) and isinstance(pin, str) and repo and pin, (
                 f"{label}: missing chart repository/version"
@@ -132,8 +132,7 @@ def validate(root):
                     "--namespace",
                     app.category,
                     "--include-crds",
-                    "--values",
-                    app.path / "values.yaml",
+                    *(arg for path in app.value_files for arg in ("--values", path)),
                     "--kube-version",
                     version.removeprefix("v"),
                     "--api-versions",

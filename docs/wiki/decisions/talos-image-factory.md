@@ -7,7 +7,7 @@ Status: current. Reviewed against: `46c0ab2a` and this revision.
 upgrade path to use the installer specified by the committed machine
 configuration. The bare-metal schematic includes the OpenZFS tooling, AMD microcode and
 Realtek firmware. Submit the schematic to the Factory with this command and
-compare the returned ID with the control-plane patch and live installer image.
+compare the returned ID with the repository in the [Talos role defaults](../../../ansible/roles/talos/defaults/main.yml).
 
 ```sh
 curl --fail-with-body --silent --show-error \
@@ -20,19 +20,12 @@ For a disk-image installation, use the Factory artifact
 `image/<id>/<version>/metal-amd64.raw.zst` for the verified system SSD.
 Select the `metal-installer/<id>:<version>` image from the same schematic
 for the machine configuration and upgrades. Tuppr preserves the node's Factory
-installer path and schematic when changing the version. Generation verifies
-that the bootstrap image tag matches the TalosUpgrade target. The [Talos bootstrap procedure](../architecture/talos-bootstrap.md)
-describes disk identification, network setup and pool enrollment.
+installer path and schematic when changing the version. Bootstrap derives the installer
+tag from the Tuppr target. Applying a cached configuration verifies its exact image.
 
-Renovate's Ansible manager reads the image from the bootstrap patch. The
-package lookup uses stable `ghcr.io/siderolabs/installer-base` tags published
-with [Talos releases](https://github.com/siderolabs/talos/releases/tag/v1.14.6), preserving the
-factory schematic path in the patch. The custom regex manager reads the
-annotated TalosUpgrade version. Both dependencies share a Talos release PR,
-including patch updates; patches and minors automerge after CI, while major
-and rollback updates require review. Moving either input requires updating its
-manager's file pattern. Repository validation and generation reject a version
-mismatch between those inputs.
+Renovate opens a dedicated Talos release PR. The Quality Gate checks the exact
+Factory image manifest when either input changes. Patch and minor updates can
+automerge after CI. Majors and rollbacks require review.
 
 ## Sources
 
@@ -40,7 +33,7 @@ mismatch between those inputs.
 - [Committed physical schematic](../../../ansible/roles/talos/files/metal-schematic.yaml)
 - [Talos upgrade target](../../../apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml)
 - [Control-plane patch](../../../ansible/roles/talos/files/controlplane-patch.yaml)
-- [Target compatibility checks](../../../validation/test_repository.py)
+- [Factory availability check](../../../.github/workflows/ci.yml)
 - [Generation target checks](../../../ansible/roles/talos/tasks/validate_generation.yml)
 - [Native installer resolution](https://github.com/home-operations/tuppr/blob/0.5.14/docs/src/content/docs/talos-upgrades.md#how-the-upgrade-image-is-resolved) explains preserving the node's configured image and extensions.
 - [Renovate configuration](../../../.renovaterc.json5)

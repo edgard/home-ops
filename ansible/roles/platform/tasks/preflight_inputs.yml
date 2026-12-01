@@ -44,10 +44,10 @@
 - name: Record required bootstrap input paths
   ansible.builtin.set_fact:
     platform_required_yaml_paths: >-
-      {{ platform_bootstrap_releases | map(attribute='app_metadata') | list
-         + platform_bootstrap_releases | map(attribute='values_file') | list
+      {{ platform_bootstrap_releases.values() | product(['app.yaml', 'values.yaml'])
+         | map('join', '/') | map('regex_replace', '^', 'apps/') | list
          + platform_external_secrets_bootstrap_manifests
-         + [platform_k8tz_app_metadata, platform_external_secrets_store_manifest,
+         + ['apps/app-template.yaml', 'apps/frontend-values.yaml', platform_k8tz_app_metadata, platform_external_secrets_store_manifest,
             platform_gateway_crds_dir ~ '/app.yaml', platform_gateway_crds_dir ~ '/values.yaml',
             platform_argocd_repo_credentials_manifest, platform_argocd_root_application_manifest,
             'apps/selfhosted/restic/app.yaml', 'apps/selfhosted/restic/values.yaml',
@@ -75,8 +75,8 @@
 
 - name: Require bootstrap manifest directories
   ansible.builtin.assert:
-    that: (repo_root ~ '/' ~ item.manifests_dir) is directory
+    that: (repo_root ~ '/apps/' ~ item ~ '/manifests') is directory
     fail_msg: Required bootstrap manifest directory is missing.
-  loop: "{{ platform_bootstrap_releases | selectattr('manifests_dir', 'defined') | list }}"
-  loop_control:
-    label: "{{ item.manifests_dir }}"
+  loop:
+    - "{{ platform_bootstrap_releases.storage }}"
+    - "{{ platform_bootstrap_releases.networking }}"
