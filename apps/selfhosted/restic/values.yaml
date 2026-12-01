@@ -146,8 +146,6 @@ controllers:
             snapshot=$(cat /approval/snapshot-id)
             case "$snapshot" in ""|*[!0-9a-f]*) exit 1 ;; esac
             test "${#snapshot}" -eq 64
-            size=$(cat /approval/snapshot-size)
-            case "$size" in ""|0*|*[!0-9]*) exit 1 ;; esac
 
             # A projected Secret can rotate between separate rclone commands.
             umask 077
@@ -156,21 +154,21 @@ controllers:
             cat "$RCLONE_CONFIG" > "$run_config"
             export RCLONE_CONFIG="$run_config"
 
-            # Bind this copy to the independently approved destination, crypt settings and repository.
-            for pair in "rclone-config-sha256:$RCLONE_CONFIG" "repo-config-sha256:/repository/config"; do
-              expected=$(cat "/approval/${pair%%:*}")
-              actual=$(sha256sum "${pair#*:}")
-              test "${actual%% *}" = "$expected"
-            done
             rclone config redacted restic-cloud | awk '
               /^type = crypt$/ {crypt=1}
               /^filename_encryption = off$/ {plain=1}
-              END {exit !(crypt && plain)}'
+              /^no_data_encryption = / && $0 != "no_data_encryption = false" {unsafe=1}
+              END {exit !(crypt && plain && !unsafe)}'
             config_size=$(wc -c < /repository/config | awk '{print $1}')
             remote_config=$(rclone lsf --files-only --format ps --separator : restic-cloud:config)
             test "$remote_config" = "config:$config_size"
             remote_snapshot=$(rclone lsf --files-only --format ps --separator : "restic-cloud:snapshots/$snapshot")
+            size=${remote_snapshot#*:}
             test "$remote_snapshot" = "$snapshot:$size"
+            case "$size" in ""|0*|*[!0-9]*) exit 1 ;; esac
+            if [ -f "/repository/snapshots/$snapshot" ]; then
+              test "$size" -eq "$(wc -c < "/repository/snapshots/$snapshot")"
+            fi
 
             # List snapshot IDs before copying immutable data. The authentication file can change in place.
             rclone lsf --files-only /repository/snapshots > /tmp/snapshot-list
@@ -263,7 +261,7 @@ persistence:
     type: projected
     sources:
       - configMap:
-          name: restic-cloud-approval-v2
+          name: restic-cloud-approval
           optional: true
     advancedMounts:
       maintenance:

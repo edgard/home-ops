@@ -7,7 +7,8 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 Documented fresh control-plane bootstrap and verified Restic claim recovery.
 Retired scheduled control-plane capture, manual dataset receipts, and scheduled
-cloud download checks. The daily encrypted mirror retains its upload ordering.
+cloud download checks. The daily encrypted mirror uses the existing approval
+and retains its upload ordering.
 Local repository integrity checks continue. Reviewed the related storage,
 GitOps and monitoring explanations against the recovery configuration.
 

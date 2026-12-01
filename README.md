@@ -11,7 +11,7 @@ Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [Bitwar
 | Starting point | Procedure |
 | --- | --- |
 | First installation with empty appdata | Follow [first boot and pool enrollment](docs/wiki/architecture/talos-bootstrap.md#first-boot-and-pool-enrollment), then the [first-installation handoff](docs/wiki/architecture/gitops-delivery.md#first-installation-and-recovery). |
-| Rebuilding the control plane with existing appdata backups | [Bootstrap fresh etcd and enroll the pool](docs/wiki/architecture/talos-bootstrap.md#first-boot-and-pool-enrollment), then [restore and verify the fresh claims](docs/wiki/operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state) before starting workloads. |
+| Rebuilding the control plane with existing appdata backups | [Bootstrap fresh etcd and enroll the pool](docs/wiki/architecture/talos-bootstrap.md#first-boot-and-pool-enrollment), run `task platform:foundation` to prepare new claims, then [restore and verify each claim](docs/wiki/operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state) before starting workloads. |
 
 ## Operate the homelab
 

@@ -28,48 +28,35 @@ writer-quiesced copy for database-consistent recovery points.
 
 ## Offsite copy and retention
 
-Keep the established B2 bucket, prefix, encryption password/salt, and crypt
-settings in the scoped Bitwarden item `restic_b2_rclone_config`. The supplied
-rclone configuration must define the `restic-cloud` crypt remote with
-`filename_encryption = off` over the existing B2 destination. Preserve
-independent access to these settings and the Restic password for disaster
-recovery. The home-automation reader can fetch only
-`selfhosted/restic-credentials`.
+The daily `selfhosted/restic-maintenance` job uses the original
+`restic-cloud-approval` ConfigMap. An existing approved mirror continues
+without operator action, including after its approved snapshot is pruned
+locally. Old Jobs keep their original commands during rollout. To stop
+download checks immediately, switch between runs and confirm the old
+`restic-cloud-drill` and maintenance Jobs have finished.
 
-### Enroll the destination
+The job verifies the local repository ID, freezes its rclone configuration for
+that run, and requires the `restic-cloud` crypt remote with filename encryption
+off and content encryption on. Before writing, it checks that the remote
+config has the local config's size and that the approved snapshot's full ID
+names a nonempty object. If its local copy survives, its size must match too.
+A missing marker or a different repository lacking these objects stops the job.
 
-For an **existing approved mirror**, keep its original bucket, prefix, crypt
-keys and filename settings. Before rollout, identify the configuration that
-last passed the old daily job's content checks and the independently verified
-full snapshot ID stored in the old approval. Confirm that these settings,
-the Restic repository ID and the B2 destination still match the recovery
-records. Schedule the cutover between runs of both old cloud jobs. Check the
-CronJobs, Jobs and Pods in `selfhosted` by owner reference. Confirm that no
-`restic-maintenance` or `restic-cloud-drill` Job is active before rollout.
-Suspending a CronJob stops new runs. An existing Job keeps its old commands
-and can still download B2 objects. After Argo reconciles, confirm the drill
-CronJob and its active Pods are gone and the maintenance CronJob projects
-`restic-cloud-approval-v2` before allowing its next run. The new uploader
-runs daily at 04:00 in the CronJob controller's time zone. Missing approval
-stops both copying and Monday's local checks.
+Keep the established B2 account, bucket, prefix, crypt password and salt in
+Bitwarden's `restic_b2_rclone_config`. A B2 access-key rotation for the same
+destination needs no approval change. Metadata cannot authenticate the crypt
+password or salt, distinguish a complete cloned mirror or detect same-size
+corruption. Save the original crypt settings independently. If the crypt key
+is lost or must change, stop copying to that prefix. Seed a separate prefix
+from verified local data using the replacement key.
 
-On a trusted machine, use a private file with the exact bytes that Bitwarden
-projects as `rclone.conf` and mount the verified local repository or its
-held read-only snapshot at `$SOURCE`. Keep the Restic password in a private
-file. This migration uses object metadata and makes no object-body requests.
-For an old approval, get its already verified ID from the selected cluster:
+### Enable a new mirror
 
-```sh
-SNAPSHOT_ID=$(kubectl -n selfhosted get configmap restic-cloud-approval -o jsonpath='{.data.snapshot-id}')
-```
-
-For an **intentionally new destination**, keep scheduling disabled and
-confirm that its dedicated prefix is empty. Starting with a verified held,
-read-only repository, run a local `restic check` and restore an application
-file from the selected snapshot into a private temporary directory. Verify
-its contents and record its full snapshot ID as `SNAPSHOT_ID`. Copy packs,
-indexes, keys, config and the original authentication file first. Publish
-snapshot metadata last:
+Keep the maintenance job disabled until the dedicated B2 prefix is seeded.
+On a trusted machine, verify the decrypted local repository ID and restore
+a representative file from your chosen full `SNAPSHOT_ID`. Mount a held,
+read-only copy of that repository at `$SOURCE` and use the intended private
+`RCLONE_CONFIG`. Confirm the prefix is empty and publish snapshots last:
 
 ```sh
 set -eu
@@ -77,97 +64,28 @@ umask 077
 rclone lsf restic-cloud: --recursive > "$PRIVATE_DIR/remote-objects"
 test ! -s "$PRIVATE_DIR/remote-objects"
 test -s "$SOURCE/.htpasswd"
-rclone lsf --files-only "$SOURCE/snapshots" > "$PRIVATE_DIR/snapshot-ids"
-test -s "$PRIVATE_DIR/snapshot-ids"
+test -s "$SOURCE/snapshots/$SNAPSHOT_ID"
 rclone copy "$SOURCE" restic-cloud: --size-only --exclude '/locks/**' --exclude '/snapshots/**' --exclude '/.zfs/**'
-rclone copy "$SOURCE/snapshots" restic-cloud:snapshots --size-only --files-from "$PRIVATE_DIR/snapshot-ids"
+rclone copy "$SOURCE/snapshots" restic-cloud:snapshots --size-only
+kubectl -n selfhosted create configmap restic-cloud-approval --from-literal=snapshot-id="$SNAPSHOT_ID"
 ```
 
-Preserve the source throughout an interrupted seed. Confirm its identity
-and list the destination metadata before continuing. For a populated mirror
-without a prior approval, establish its account, bucket, prefix and crypt
-keys from trusted recovery records, and select a locally verified snapshot
-present at that destination. If the destination cannot be identified, keep
-copying disabled.
-
-For either destination, bind the full rclone configuration and the local
-repository config to an immutable approval. Set `RCLONE_CONFIG` to the exact
-private config file, `RESTIC_PASSWORD_FILE` to the original repository password
-file and `RESTIC_REPOSITORY_ID` to the independently retained ID. Use the
-correct Kubernetes context. The old marker may refer to a snapshot pruned
-from the local repository but still present in the append-only mirror.
-Prefer a snapshot that can be restored and verified locally. If keeping a
-previously approved, locally pruned ID, set `RECORDED_SNAPSHOT_SIZE` from
-its protected recovery record. Without that size, choose a locally verified
-snapshot still listed in the mirror. Enrollment, rotation and recurring
-checks use only remote listings or object headers.
-
-```sh
-set -eu
-case "$SNAPSHOT_ID" in ""|*[!0-9a-f]*) exit 1 ;; esac
-test "${#SNAPSHOT_ID}" -eq 64
-actual_id=$(restic -r "$SOURCE" --no-lock cat config | jq -er .id)
-test "$actual_id" = "$RESTIC_REPOSITORY_ID"
-config_size=$(wc -c < "$SOURCE/config" | awk '{print $1}')
-remote_config=$(rclone lsf --files-only --format ps --separator : restic-cloud:config)
-test "$remote_config" = "config:$config_size"
-if test -f "$SOURCE/snapshots/$SNAPSHOT_ID"; then
-  file_hash=$(sha256sum "$SOURCE/snapshots/$SNAPSHOT_ID")
-  test "${file_hash%% *}" = "$SNAPSHOT_ID"
-  size=$(wc -c < "$SOURCE/snapshots/$SNAPSHOT_ID" | awk '{print $1}')
-else
-  size=${RECORDED_SNAPSHOT_SIZE:?Choose a locally verified snapshot or supply its protected recorded size}
-fi
-case "$size" in ""|0*|*[!0-9]*) exit 1 ;; esac
-remote_snapshot=$(rclone lsf --files-only --format ps --separator : "restic-cloud:snapshots/$SNAPSHOT_ID")
-test "$remote_snapshot" = "$SNAPSHOT_ID:$size"
-cloud_hash=$(sha256sum "$RCLONE_CONFIG")
-repo_hash=$(sha256sum "$SOURCE/config")
-kubectl -n selfhosted create configmap restic-cloud-approval-v2 \
-  --from-literal=snapshot-id="$SNAPSHOT_ID" --from-literal=snapshot-size="$size" \
-  --from-literal=rclone-config-sha256="${cloud_hash%% *}" \
-  --from-literal=repo-config-sha256="${repo_hash%% *}" --dry-run=client -o json |
-  jq '.immutable = true' | kubectl create -f -
-```
-
-The operator creates the approval directly in `selfhosted`. Keep it free of
-Argo tracking metadata and owner references. The CronJob only mounts it, so
-pruning the old drill or replacing a Job leaves both approval ConfigMaps in
-place. The previous approval can coexist with the new one. Rotation of credentials,
-an edit to the rclone config, or a Restic repository config change invalidates
-approval. Pause scheduled maintenance, let active Jobs finish, and keep the
-previous configuration and a verified local copy. For credential rotation,
-separately establish that the account, bucket, prefix and crypt keys still
-match. For an intentional Restic config migration, use the repository's
-documented migration procedure, verify the local repository and restore,
-then update the encrypted mirror's config deliberately from the verified
-source. Compare the resulting remote object metadata with the verified
-local files before authorizing it.
-Replace the immutable approval under the same name only after the new
-identity is verified, then resume scheduling.
+For a populated mirror, verify its location and crypt settings from trusted
+records and choose a locally verified snapshot present there before creating
+a missing approval. Keep the operator-owned ConfigMap outside Argo tracking.
+A deliberate Restic config migration requires updating the mirror config
+from the verified local repository before resuming the job.
 
 ### Daily copy and local integrity
 
-The maintenance Job checks the mounted pool, local repository ID and both
-approved fingerprints before copying. It checks the remote config's size
-and the approved snapshot's name and size through the crypt remote.
-These metadata checks consume no object payload and cannot detect same-size
-remote corruption or prove that a file remains recoverable. When recovery is
-needed, verify restored bytes on the recovery machine.
-
-The Job lists the local snapshot IDs, copies new or different-sized encrypted
-packs, indexes and other repository objects, refreshes the small mutable
-`.htpasswd` even if its length and timestamp match, then publishes snapshots.
-It skips locks and leaves remote-only objects in place, including workstation
-history and locally retired snapshots. Monitor B2 storage separately.
-On Mondays after a successful mirror, local retention and a 10% data check
-update `home_ops_restic_integrity_last_success_timestamp_seconds`. Grafana
-monitors the daily backup jobs and the age of this weekly check. An overdue
-alert warrants inspecting the failed Job, its schedule and its last success.
-
-```sh
-kubectl get cronjobs -A -o custom-columns='NAMESPACE:.metadata.namespace,JOB:.metadata.name,SCHEDULE:.spec.schedule,ZONE:.spec.timeZone,LAST-SCHEDULE:.status.lastScheduleTime,LAST-SUCCESS:.status.lastSuccessfulTime' | grep -E 'NAMESPACE|home-automation-backup|media-backup|platform-system-backup|restic-(backup|maintenance)'
-```
+The uploader checks destination metadata without downloading object bodies.
+It lists local snapshot IDs, copies new or different-sized packs, indexes
+and keys, refreshes the mutable `.htpasswd`, then publishes snapshots. Remote
+objects remain in place when local retention removes their source. A failed
+upload stops the job before retention. On Mondays a successful local prune
+and 10% data check update `home_ops_restic_integrity_last_success_timestamp_seconds`.
+Grafana tracks that weekly timestamp and the daily backup jobs. Verify file
+contents locally during checks or after an actual recovery.
 
 ## Restore one application
 
@@ -289,19 +207,26 @@ Rebuild a fresh control plane from Git and Bitwarden. Keep the Talos identity,
 pool identity, and independent Restic credentials available off-node. Fence
 the old node and give the recovery node exclusive access to the pool. Preserve
 original datasets, held snapshots and backups throughout recovery. Allow space
-for new CSI filesystems alongside retained originals. Run
-`task platform:foundation` and `task platform:claims` before releasing Argo.
-These prepare the private read-only repository endpoint and new chart-owned
-claims. [Platform bootstrap and handoff](../architecture/talos-bootstrap.md)
+for new CSI filesystems alongside retained originals. Run `task platform:foundation`.
+It starts the private read-only repository and binds the fresh chart-owned
+claims before releasing its storage lock. If preparation was interrupted,
+`task platform:claims` retries that step. [Platform bootstrap and handoff](../architecture/talos-bootstrap.md)
 
 ### Restore a freshly prepared claim
 
-Choose the complete 64-character snapshot ID that covers the namespace. Read
-the PVC UID from that cluster. Use the same ID and UID for preview and execution.
+Run one command per claim. It shows the current PVC UID, dataset and newest
+appdata snapshot covering its namespace. Review the plan and type `RESTORE`
+to use those exact identities. Enter cancels. For example:
 
 ```sh
-claim_uid=$(kubectl -n "$namespace" get pvc "$claim" -o jsonpath='{.metadata.uid}')
-task restic:recover-claim namespace="$namespace" claim="$claim" uid="$claim_uid" snapshot="$snapshot"
+task restic:recover-claim namespace=media claim=bazarr
+```
+
+For a read-only preview, add `confirm_restore=false`. Supply `snapshot=<full-ID>`
+to select an older backup. For unattended execution, use the UID and full snapshot
+ID from a reviewed plan. Supplying both without confirmation previews it.
+
+```sh
 task restic:recover-claim namespace="$namespace" claim="$claim" uid="$claim_uid" snapshot="$snapshot" confirm_restore=true
 ```
 

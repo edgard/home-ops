@@ -28,11 +28,11 @@ existing encrypted Restic repository, its authentication file and matching
 Bitwarden credentials are prerequisites. The foundation exposes the repository
 read-only inside the cluster while application writers are held.
 
-With no GitOps owners or application storage consumers, `task platform:claims`
-creates the app-owned PVCs rendered from the current charts. Temporary
-read-only Pods trigger OpenEBS first-consumer binding. The platform and restore
-tasks share an exclusive Kubernetes lock while preparing, restoring or releasing
-these volumes.
+Before the first handoff, foundation creates the chart-owned claims under the
+storage lock on the writer-free cluster. Temporary read-only Pods trigger
+OpenEBS first-consumer binding. If claim preparation was interrupted, rerun
+`task platform:claims`. Foundation skips provisioning on an existing GitOps
+installation. Restores and handoff use the same lock.
 
 - **Rebuild from backups.** Restore each claim and verify its contents.
   The Restic recovery task creates a held checkpoint and records its identity

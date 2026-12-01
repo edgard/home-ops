@@ -16,8 +16,8 @@ Restic Secret in selfhosted.
 
 The server exposes the `dpool/restic` filesystem and checks its
 identity before opening it. The selfhosted backup reads named appdata PVCs.
-The daily encrypted B2 copy checks its approved rclone configuration, repository
-identity and destination object metadata. It uploads new packs and indexes,
+The daily encrypted B2 copy checks the local repository identity and looks up
+the approved snapshot on the destination using object metadata. It uploads new packs and indexes,
 refreshes the repository authentication file, then publishes new snapshots.
 See the [runbook](../../operations/restic-backup-restore.md) for enabling
 the copy and recovering files.

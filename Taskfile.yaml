@@ -426,25 +426,25 @@ tasks:
         "restic_restore_confirm" .confirm_restore | toJson | shellQuote}}
 
   restic:recover-claim:
-    desc: Preview or recover one appdata claim before starting Argo workloads
+    desc: Preview a fresh claim and confirm its restore from a local snapshot
     interactive: true
     dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     vars:
-      confirm_restore: "{{.confirm_restore | default \"false\"}}"
+      uid: "{{.uid | default \"\"}}"
+      snapshot: "{{.snapshot | default \"latest\"}}"
     requires:
       vars:
         - namespace
         - claim
-        - uid
-        - snapshot
     cmds:
       - >-
         "{{.ANSIBLE_PLAYBOOK}}" ansible/playbooks/restic-restore.yml --extra-vars
         {{dict "restic_restore_mode" "cold" "restic_recovery_namespace" .namespace
         "restic_recovery_claim" .claim "restic_recovery_uid" .uid
-        "restic_restore_snapshot" .snapshot "restic_restore_confirm" .confirm_restore | toJson | shellQuote}}
+        "restic_restore_snapshot" .snapshot "restic_restore_confirm" (.confirm_restore | default "false")
+        "restic_recovery_prompt" (and (empty .confirm_restore) (or (empty .uid) (eq .snapshot "latest"))) | toJson | shellQuote}}
 
   # Terraform operations
   tf:plan:

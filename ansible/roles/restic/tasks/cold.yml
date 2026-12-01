@@ -1,18 +1,33 @@
 ---
-- name: Require a concrete source and exact new destination
+- name: Validate the requested claim and require explicit pins for unattended writes
   ansible.builtin.assert:
     that:
       - restic_recovery_namespace | default('') in ['home-automation', 'media', 'platform-system', 'selfhosted']
       - restic_recovery_claim | default('') is match('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
-      - restic_recovery_uid | default('') is match('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
-      - restic_restore_snapshot is match('^[0-9a-f]{64}$')
+      - not restic_recovery_uid | default('') or restic_recovery_uid is match('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+      - restic_restore_snapshot == 'latest' or restic_restore_snapshot is match('^[0-9a-f]{64}$')
+      - ansible_check_mode or not restic_restore_confirm | bool or (restic_recovery_uid | default('') | length > 0 and restic_restore_snapshot != 'latest')
+    fail_msg: Supply a namespace and claim. Unattended confirmation also requires the exact PVC UID and full snapshot ID.
 
 - name: Refuse a running GitOps instance or application writers
   ansible.builtin.include_role:
     name: platform
     tasks_from: writers_absent
 
-- name: Read the claim, PV, volume and foundation namespace identities
+- name: Read the selected claim
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ kube_context }}"
+    api_version: v1
+    kind: PersistentVolumeClaim
+    namespace: "{{ restic_recovery_namespace }}"
+    name: "{{ restic_recovery_claim }}"
+  register: restic_recovery_pvc
+  failed_when: restic_recovery_pvc.resources | default([]) | length != 1
+
+- name: Read the PV, volume and foundation namespace identities
+  vars:
+    restic_recovery_handle: "pvc-{{ restic_recovery_pvc.resources[0].metadata.uid }}"
   kubernetes.core.k8s_info:
     kubeconfig: "{{ kubeconfig_path }}"
     context: "{{ kube_context }}"
@@ -22,19 +37,18 @@
     name: "{{ item.name }}"
   loop:
     - {version: v1, kind: Namespace, name: kube-system}
-    - {version: v1, kind: PersistentVolumeClaim, namespace: "{{ restic_recovery_namespace }}", name: "{{ restic_recovery_claim }}"}
-    - {version: v1, kind: PersistentVolume, name: "pvc-{{ restic_recovery_uid }}"}
-    - {version: zfs.openebs.io/v1, kind: ZFSVolume, namespace: kube-system, name: "pvc-{{ restic_recovery_uid }}"}
+    - {version: v1, kind: PersistentVolume, name: "{{ restic_recovery_handle }}"}
+    - {version: zfs.openebs.io/v1, kind: ZFSVolume, namespace: kube-system, name: "{{ restic_recovery_handle }}"}
   register: restic_recovery_objects
 
 - name: Require fresh ownership on this prepared cluster
   vars:
-    pvc: "{{ restic_recovery_objects.results[1].resources[0] }}"
-    volume: "{{ restic_recovery_objects.results[3].resources[0] }}"
+    pvc: "{{ restic_recovery_pvc.resources[0] }}"
+    volume: "{{ restic_recovery_objects.results[2].resources[0] }}"
   ansible.builtin.assert:
     that:
-      - restic_recovery_objects.results | map(attribute='resources') | map('length') | list == [1, 1, 1, 1]
-      - pvc.metadata.uid == restic_recovery_uid
+      - restic_recovery_objects.results | map(attribute='resources') | map('length') | list == [1, 1, 1]
+      - not restic_recovery_uid | default('') or pvc.metadata.uid == restic_recovery_uid
       - pvc.metadata.annotations['home-ops.edgard.org/recovery-claim'] == restic_recovery_objects.results[0].resources[0].metadata.uid
       - pvc.spec.accessModes == ['ReadWriteOnce']
       - pvc.spec.dataSource is undefined and pvc.spec.dataSourceRef is undefined
@@ -64,7 +78,7 @@
       app: "{{ restic_recovery_claim }}"
       namespace: "{{ restic_recovery_namespace }}"
       claims:
-        - "{{ restic_recovery_objects.results[1].resources[0] | restic_claim_binding(restic_recovery_objects.results[2].resources[0], restic_restore_snapshot_root) }}"
+        - "{{ restic_recovery_pvc.resources[0] | restic_claim_binding(restic_recovery_objects.results[1].resources[0], restic_restore_snapshot_root) }}"
       snapshot: "{{ restic_restore_snapshot_catalog.stdout | from_json | restic_select_snapshot(restic_restore_snapshot, restic_restore_snapshot_root, restic_recovery_namespace) }}"
       workloads: []
 
@@ -75,8 +89,19 @@
   ansible.builtin.debug:
     var: restic_restore_app_plan
 
+- name: Confirm the displayed snapshot and destination
+  when: restic_recovery_prompt | default(false) | bool and not ansible_check_mode
+  ansible.builtin.pause:
+    prompt: >-
+      Type RESTORE to copy snapshot {{ restic_restore_app_plan.snapshot.id }} to
+      {{ restic_recovery_namespace }}/{{ restic_recovery_claim }}
+      (PVC {{ restic_restore_app_plan.claims[0].uid }}). Press Enter to cancel
+  register: restic_recovery_answer
+
 - name: Seed and verify the empty claim
-  when: restic_restore_confirm | bool and not ansible_check_mode
+  when:
+    - not ansible_check_mode
+    - restic_restore_confirm | bool or restic_recovery_answer.user_input | default('') == 'RESTORE'
   block:
     - name: Exclude concurrent handoff and storage recovery
       ansible.builtin.command:
@@ -110,10 +135,24 @@
         name: platform
         tasks_from: writers_absent
 
+    - name: Require the reviewed PVC to still exist under the lock
+      kubernetes.core.k8s_info:
+        kubeconfig: "{{ kubeconfig_path }}"
+        context: "{{ kube_context }}"
+        api_version: v1
+        kind: PersistentVolumeClaim
+        namespace: "{{ restic_recovery_namespace }}"
+        name: "{{ restic_recovery_claim }}"
+      register: restic_current_pvc
+      failed_when: >-
+        restic_current_pvc.resources | default([]) | length != 1
+        or restic_current_pvc.resources[0].metadata.uid != restic_restore_app_plan.claims[0].uid
+        or restic_current_pvc.resources[0].metadata.deletionTimestamp is defined
+
     - name: Restore with the normal Job into the empty new volume
       ansible.builtin.include_tasks: execute_restore_app.yml
       vars:
-        restic_job_name: "restic-recover-{{ restic_recovery_uid }}"
+        restic_job_name: "restic-recover-{{ restic_restore_app_plan.claims[0].uid }}"
 
     - name: Record a held destination checkpoint for ordinary restored files
       ansible.builtin.include_role:
@@ -122,8 +161,8 @@
       vars:
         platform_recovered_namespace: "{{ restic_recovery_namespace }}"
         platform_recovered_name: "{{ restic_recovery_claim }}"
-        platform_recovered_uid: "{{ restic_recovery_uid }}"
-        platform_restic_snapshot_id: "{{ restic_restore_snapshot }}"
+        platform_recovered_uid: "{{ restic_restore_app_plan.claims[0].uid }}"
+        platform_restic_snapshot_id: "{{ restic_restore_app_plan.snapshot.id }}"
 
     - name: Release this successful recovery transaction
       kubernetes.core.k8s:

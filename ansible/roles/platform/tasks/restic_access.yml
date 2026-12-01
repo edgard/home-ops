@@ -2,7 +2,7 @@
 - name: Check for a GitOps owner under the storage lock
   ansible.builtin.import_tasks: read_root.yml
 
-- name: Expose the recovery repository only on a writer-free foundation
+- name: Prepare the private repository and claims only before the first handoff
   when: not platform_existing_root.resources
   block:
     - name: Check for orphaned applications and storage consumers
@@ -12,3 +12,6 @@
       ansible.builtin.include_tasks: restic_server.yml
       vars:
         platform_restic_dir: "{{ repo_root }}/apps/selfhosted/restic"
+
+    - name: Bind the fresh app-owned claims before handoff
+      ansible.builtin.import_tasks: create_claims.yml

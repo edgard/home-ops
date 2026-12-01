@@ -143,8 +143,8 @@ records the expected GUID and system SSD by-id for subsequent checks. See
 
 Use Git and the existing Bitwarden identity to bootstrap the control plane.
 Retain the independent site inventory that identifies the system disk, pool and
-members. Once foundation has verified the pool and repository, prepare the
-new claims, restore each one from its namespace backup, and verify its held
+members. Foundation verifies the pool and repository and prepares the new
+claims. Restore each one from its namespace backup and verify its held
 checkpoint before handoff. See the [claim recovery procedure](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state).
 
 This workflow recovers versioned manifests and backed-up application files.

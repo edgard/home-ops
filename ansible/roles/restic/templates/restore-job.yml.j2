@@ -7,7 +7,7 @@ metadata:
 {% if restic_restore_mode == 'cold' %}
   annotations:
     home-ops.edgard.org/recovery-source: {{ restic_restore_app_plan.snapshot.id | to_json }}
-    home-ops.edgard.org/recovery-claim-uid: {{ restic_recovery_uid | to_json }}
+    home-ops.edgard.org/recovery-claim-uid: {{ restic_restore_app_plan.claims[0].uid | to_json }}
     home-ops.edgard.org/recovery-claim-name: {{ restic_recovery_claim | to_json }}
 {% endif %}
 spec:

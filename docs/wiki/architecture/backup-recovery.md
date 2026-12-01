@@ -21,7 +21,7 @@ claim's namespace and restores the previous controller and scheduler state
 after verified completion. Shared media and repository storage have separate
 recovery paths. The [restore decision](../decisions/restic-restore-transaction.md)
 records the transaction boundary. After control-plane loss, rebuild Talos and Kubernetes from Git and Bitwarden.
-Prepare fresh OpenEBS claims before Argo starts.
+Foundation prepares fresh OpenEBS claims before Argo starts.
 The cold restore verifies the selected snapshot against each empty new
 filesystem through the read-only foundation repository. First handoff verifies each automatic Restic receipt against the held ZFS
 checkpoint and unchanged destination before starting writers. [Fresh-cluster recovery](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state)

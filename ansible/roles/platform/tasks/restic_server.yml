@@ -76,6 +76,3 @@
     definition: "{{ platform_restic_objects }}"
     wait: true
     wait_timeout: 300
-
-- name: Check the private repository service
-  ansible.builtin.import_tasks: restic_repository.yml
