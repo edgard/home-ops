@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: a self-hosted Renovate CronJob creates dependency updates for this repository.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `2b9972ee` and this revision.
 
 ## Dependencies
 
@@ -16,6 +16,8 @@ Europe/Warsaw and prevents overlapping scheduled Jobs.
 Each Pod uses an `emptyDir` for Renovate's working directory and cache.
 Kubernetes discards both when the Pod is removed. GitHub holds dependency
 branches and PRs. The next Job can recreate its local state.
+Track updates in GitHub pull requests. The [repository configuration](../../../../.renovaterc.json5)
+disables the Dependency Dashboard issue.
 
 ## Networking and monitoring
 
