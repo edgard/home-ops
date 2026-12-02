@@ -3,14 +3,6 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
-## [2026-12-02] review | December review and Renovate Dependency Dashboard
-
-Reviewed GitOps delivery, upgrades, networking, storage and recovery, credentials,
-and validation against `2b9972ee`. Clarified that the foundation playbook orders
-bootstrap prerequisites and Argo CD syncs each generated Application independently.
-The [Renovate page](apps/selfhosted/renovate-operator.md) now directs operators
-to dependency pull requests because the dashboard issue is disabled.
-
 ## [2026-11-29] revision | Restore control-plane files directly from Restic
 
 The scheduled control-plane backup now stores the verified etcd snapshot
