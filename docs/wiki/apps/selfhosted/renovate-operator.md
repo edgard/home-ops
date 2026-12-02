@@ -31,6 +31,7 @@ built-in managers for Actions, Python project metadata/uv locks, Ansible
 collections and the Talos bootstrap image, Terraform/provider locks, and
 Kubernetes and Helm values images. The Actions manager also reads the uv,
 Helm, and OpenTofu inputs in the CI toolchain.
+The Dependency Dashboard is disabled. Track updates in GitHub pull requests.
 
 Two custom managers read the Helm chart pins from ApplicationSet inputs and
 the annotated versions and image tags elsewhere. Put a `# renovate:` comment

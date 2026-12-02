@@ -4,6 +4,7 @@
   // === Presets ===
   extends: [
     "config:recommended",
+    ":disableDependencyDashboard",
     ":configMigration",
     ":semanticCommits",
     ":timezone(Europe/Warsaw)",
