@@ -28,7 +28,7 @@ runs:
       uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
       with:
         # renovate: datasource=github-releases depName=go-task/task
-        version: 3.54.0
+        version: 3.55.0
         max-retries: 5
 
     - name: Set Up Python
@@ -37,9 +37,9 @@ runs:
         python-version-file: pyproject.toml
 
     - name: Set Up uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
-        version: "0.13.10"
+        version: "0.13.12"
         enable-cache: true
         cache-dependency-glob: uv.lock
 
