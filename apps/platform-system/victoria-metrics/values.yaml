@@ -28,7 +28,7 @@ controllers:
           - -retentionPeriod=1y
           - -promscrape.config=/config/scrape.yaml
           - -deleteAuthKey=file:///run/vm-admin/key
-          - -snapshotAuthKey=file:///run/vm-snapshot/key
+          - -snapshotAuthKey=file:///run/vm-admin/snapshot-key
           - -snapshotsMaxAge=1d
           - -memory.allowedBytes=192MiB
           - -storage.minFreeDiskSpaceBytes=1GiB
@@ -110,25 +110,17 @@ persistence:
     globalMounts:
       - path: /tls/node-exporter
         readOnly: true
-  delete-key:
+  admin-keys:
     type: projected
     sources:
       - serviceAccountToken:
           audience: victoria-metrics-delete
           expirationSeconds: 3600
           path: key
+      - serviceAccountToken:
+          audience: victoria-metrics-snapshot
+          expirationSeconds: 3600
+          path: snapshot-key
     globalMounts:
       - path: /run/vm-admin
         readOnly: true
-
-  snapshot-key:
-    type: secret
-    name: restic-credentials
-    items:
-      - key: VM_SNAPSHOT_KEY
-        path: key
-    advancedMounts:
-      main:
-        app:
-          - path: /run/vm-snapshot
-            readOnly: true

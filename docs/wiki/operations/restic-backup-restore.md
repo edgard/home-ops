@@ -1,7 +1,7 @@
 # Kubernetes Restic restore runbook
 
 Purpose: recover existing Kubernetes appdata and verify the independent copy of the shared Restic repository.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `c42ddffa` and this revision.
 
 ## Repository and backups
 
@@ -23,8 +23,9 @@ repository identity, and backs up `/data/appdata/<namespace>` with host
 older aggregate snapshots use `/data/appdata/<namespace>/<actual-pvc-name>`.
 The shared media and dump filesystems are outside this backup. When adding a persistent application,
 add its actual claim to the namespace job and verify a snapshot containing it.
-The [platform-system job](../apps/platform-system/platform-system-backup.md) captures SQLite and VictoriaMetrics with their online snapshot mechanisms. Other namespace jobs read live files. Use native application backups or a
-writer-quiesced copy for database-consistent recovery points.
+All namespace jobs read live files, including the [Grafana and VictoriaMetrics backup](../apps/platform-system/platform-system-backup.md).
+For a database-consistent recovery point, use a native application backup or
+stop the writers before copying.
 
 ## Offsite copy and retention
 
