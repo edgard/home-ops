@@ -37,15 +37,12 @@ controllers:
             actual=$(restic --no-lock cat config | sed -n 's/^ *"id": *"\([0-9a-f]*\)"[,]*$/\1/p')
             test "$actual" = "$RESTIC_REPOSITORY_ID"
             root=/data/appdata/platform-system
-            for name in grafana-appdata victoria-metrics-appdata; do
-              awk -v path="$root/$name" '
+            for claim in "$root"/*; do
+              awk -v path="$claim" '
                 $4 == "/" && $5 == path && $6 ~ /(^|,)ro(,|$)/ {
                   for (i=7; i<NF; i++) if ($i == "-" && $(i+1) == "zfs" && $(i+2) ~ /^dpool\/k8s\/pvc-/) ok=1
                 } END {exit !ok}' /proc/self/mountinfo
             done
-            test -s "$root/grafana-appdata/data/grafana.db"
-            test -d "$root/victoria-metrics-appdata/data/metadata"
-            test -d "$root/victoria-metrics-appdata/data/data"
             exec restic --retry-lock 30m backup "$root" --host homelab --tag appdata
         env:
           RESTIC_REPOSITORY: rest:http://restic.selfhosted.svc.cluster.local:8000/

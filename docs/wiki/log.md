@@ -7,6 +7,7 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 The [platform backup](apps/platform-system/platform-system-backup.md) now
 copies live Grafana and VictoriaMetrics files at their existing restore paths.
+It uses the same source-mount checks as the other namespace jobs.
 VictoriaMetrics uses its own projected credential for snapshot administration.
 
 ## [2026-11-29] revision | Restore control-plane files directly from Restic
