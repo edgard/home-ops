@@ -29,7 +29,6 @@ controllers:
           - -promscrape.config=/config/scrape.yaml
           - -deleteAuthKey=file:///run/vm-admin/key
           - -snapshotAuthKey=file:///run/vm-admin/snapshot-key
-          - -snapshotsMaxAge=1d
           - -memory.allowedBytes=192MiB
           - -storage.minFreeDiskSpaceBytes=1GiB
         env:

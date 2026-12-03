@@ -1,10 +1,10 @@
 # Platform namespace backup
 
 Purpose: protect the Grafana database and VictoriaMetrics history in the namespace Restic snapshot.
-Status: current. Reviewed against: `c42ddffa` and this revision.
+Status: current. Reviewed against: `9d6b1801` and this revision.
 
-The daily Restic job mounts both appdata claims read-only and copies their
-live files. Grafana can write to SQLite and VictoriaMetrics can merge or
+The daily Restic job verifies each claim is mounted read-only from ZFS and
+copies its live files. Grafana can write to SQLite and VictoriaMetrics can merge or
 replace files during the scan, so a backup can capture files from different
 moments. Both applications restore from `data/` under their usual claim
 paths. Use the full snapshot ID in the [restore runbook](../../operations/restic-backup-restore.md).
