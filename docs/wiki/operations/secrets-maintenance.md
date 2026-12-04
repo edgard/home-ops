@@ -53,13 +53,14 @@ Grafana's persisted administrator account also requires the
 ## Stage the Bitwarden migration
 
 1. **Inventory the source.** Select the homelab organization in Bitwarden Secrets
-   Manager and obtain the organization-wide owner/admin export. Reconcile every
-   project's records and unassigned records against it. The `home-ops` project
+   Manager as an owner or admin. Reconcile the UUIDs in the organization-wide
+   Secrets list, including unassigned records, with the projects being copied.
+   An owner/admin Secrets Manager export can also provide that inventory. The `home-ops` project
    has 44 known records. These comprise 29 workload inputs, six additional
    operator inputs, the former ESO token, and eight records with no current
    repository reference.
    A project token sees only its grants. Inspect Secrets Manager Trash separately
-   and record the disposition of deleted entries before retiring any access.
+   and preserve the existing recovery window for records already in Trash.
    The scope is this organization's Secrets Manager data. Personal Password
    Manager items and other organizations are outside the migration.
    [Bitwarden export scope](https://bitwarden.com/help/export-secrets-data/)
@@ -102,7 +103,9 @@ Grafana's persisted administrator account also requires the
    Repeat the organization inventory immediately before retirement and verify every
    source ID against its destination. Revoke the homelab machine tokens and
    verify fresh authentication fails. Remove the dedicated machine account,
-   migrated Secrets Manager records and project. Archive the migrated copy of
+   migrated Secrets Manager records. Keep any project and organization access
+   needed to recover prior Trash entries until their normal window expires.
+   Remove the empty project when that window has passed. Archive the migrated copy of
    the revoked token. Remove its old Keychain entry, BWS session state and
    homelab-only CLI, then repeat the operator checks and cluster refresh.
 
