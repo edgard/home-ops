@@ -11,12 +11,12 @@ client secret has a single item for both Terraform and the router.
 | Consumer | How it gets its inputs |
 | --- | --- |
 | Talos and OpenTofu | The operator signs in to the native 1Password CLI. Task uses `op run` with the Talos, platform or Terraform references required for that playbook. Cluster creation uses the Talos and platform scopes together. |
-| Platform bootstrap and token rotation | The platform scope reads `ESO_OP_SERVICE_ACCOUNT_TOKEN` from `op://Private/home-ops-eso/token`. Ansible provisions the token in `platform-system/onepassword-credentials`. |
+| Platform bootstrap and token rotation | The platform scope reads `ESO_OP_SERVICE_ACCOUNT_TOKEN` from `op://Personal/_home-ops-eso/token`. Ansible provisions the token in `platform-system/onepassword-credentials`. |
 | Kubernetes workloads | ESO uses its read-only service account and the `onepasswordSDK` provider in `onepassword-store`. Direct ExternalSecrets address `<item>/value` in Homelab. |
 | Home automation backups | A namespace-restricted Kubernetes store relays two fields from `selfhosted/restic-credentials` after the upstream Secret refreshes. |
 
 The service account can read every item in Homelab, including operator and
-unreferenced records. Its token lives in the operator's Private vault outside
+unreferenced records. Its token lives in the operator's Personal vault outside
 that grant. The 1Password store restricts which namespaces can use it. Every
 namespace admitted to that store can request fields from the same vault.
 

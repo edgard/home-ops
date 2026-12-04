@@ -91,7 +91,7 @@ def test_secret_scopes_and_shared_vault(repo_root, module_loader):
         "TF_VAR_tailscale_client_secret": f"op://{vault}/{shared['key']}",
     }
     talos = {"TALOS_SECRETS_YAML": f"op://{vault}/talos_secrets_yaml/value"}
-    platform = {"ESO_OP_SERVICE_ACCOUNT_TOKEN": "op://Private/home-ops-eso/token"}
+    platform = {"ESO_OP_SERVICE_ACCOUNT_TOKEN": "op://Personal/_home-ops-eso/token"}
     scopes = {
         "talos": talos,
         "platform": platform,

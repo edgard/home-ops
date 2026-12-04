@@ -7,7 +7,7 @@ Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 Install the native 1Password CLI v2 (`brew install --cask 1password-cli`) and the [operator tools](../agent-workflow.md#local-setup).
 Use a human account with access to the `Homelab` vault and to the ESO token
-item in its existing `Private` vault. On a new machine, run `op account add`
+item in its existing `Personal` vault. On a new machine, run `op account add`
 once. Enter the sign-in address, account email, Secret Key and password at the
 terminal prompts. [Manual CLI sign-in](https://developer.1password.com/docs/cli/sign-in-manually/)
 
@@ -33,7 +33,7 @@ startup files, `.envrc`, commands saved to history, and Git.
 | Scope | Inputs and consumers |
 | --- | --- |
 | `talos` | `task talos:gen` reads the existing cluster identity. |
-| `platform` | Foundation, claim preparation, handoff and token rotation read the ESO bootstrap token from `op://Private/home-ops-eso/token`. |
+| `platform` | Foundation, claim preparation, handoff and token rotation read the ESO bootstrap token from `op://Personal/_home-ops-eso/token`. |
 | `cluster` | `task cluster:create` needs the Talos identity and the bootstrap token. |
 | `terraform` | `task tf:plan` and `task tf:apply` read the OpenTofu backend and provider inputs. |
 
@@ -75,7 +75,7 @@ Grafana's persisted administrator account also requires the
    results in a PR.
 3. **Provision the cluster identity.** Create an ESO service account with read
    access to Homelab only. Verify the grant in 1Password and save its token as
-   the concealed `token` field of `Private/home-ops-eso`. The migrated
+   the concealed `token` field of `Personal/_home-ops-eso`. The migrated
    `eso_bws_access_token` record holds the old provider's token. Keep the
    original machine account and token active for rollback. Bitwarden exports
    omit machine account and access-token configuration.
@@ -117,7 +117,7 @@ preserves the operator commands for the restored revision.
 
 In 1Password, rotate the ESO token with an overlap that keeps the previous
 token valid through verification. Save the replacement in the same field of
-`Private/home-ops-eso`. Verify and apply the replacement from the signed-in operator shell.
+`Personal/_home-ops-eso`. Verify and apply the replacement from the signed-in operator shell.
 
 ```sh
 task secrets:check scope=platform
@@ -128,7 +128,7 @@ The sync task validates provider access before changing the cluster Secret and
 renews the store's SDK client before checking fresh delivery. On a failed
 replacement it attempts to restore the previous Kubernetes token, renews the
 client and verifies delivery again. Check the reported outcome and restore the
-prior token in the Private item if the previous credential is back in use. Keep
+prior token in the Personal item if the previous credential is back in use. Keep
 the overlap until target and consumer checks pass. [1Password token rotation](https://developer.1password.com/docs/service-accounts/manage-service-accounts/)
 
 ## Recover an operator machine
