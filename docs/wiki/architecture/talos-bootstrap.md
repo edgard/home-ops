@@ -1,11 +1,11 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `8ffc9645` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 ## Identify the node
 
-Retain the cluster's Bitwarden Talos identity, a current etcd snapshot, the boot
+Retain the cluster's Talos identity in the 1Password Homelab vault, a current etcd snapshot, the boot
 SSD's whole-disk by-id path and serial, and the Ethernet port's permanent MAC.
 Also keep the numeric `dpool` GUID and the four data partition UUIDs in the
 operator's recovery inventory. On an enrolled cluster the pool GUID is in
@@ -251,7 +251,7 @@ the Kubernetes collection's Helm `wait_timeout` parameter.
 
 ## Sources
 
-- [Operator tasks](../../../Taskfile.yaml) and [CLI secret contract](../../../secretspec.toml)
+- [Operator tasks](../../../Taskfile.yaml) and [Talos secret reference](../../../ansible/roles/cli_secrets/files/talos.env)
 - [Talos defaults](../../../ansible/roles/talos/defaults/main.yml) and [machine configuration generation](../../../ansible/roles/talos/tasks/generate.yml)
 - [Physical target checks](../../../ansible/roles/talos/tasks/target.yml)
 - [First-boot ZFS restriction](../../../ansible/roles/talos/tasks/preseed_zfs.yml) and [four-member release](../../../ansible/roles/talos/tasks/release_zfs.yml)

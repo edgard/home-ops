@@ -4,8 +4,6 @@ import re
 import subprocess
 import tomllib
 from pathlib import Path
-from urllib.parse import urlsplit
-from uuid import UUID
 
 import hcl2
 from hcl2.utils import SerializationOptions
@@ -17,46 +15,6 @@ from validation.sources import read_json5, read_yaml
 
 def read_toml(path):
     return tomllib.loads(Path(path).read_text())
-
-
-def assert_secrets(config, tailscale_item, project_id):
-    providers = config["providers"]
-    assert set(providers) == {"bitwarden"}, "one Bitwarden provider"
-    provider = providers["bitwarden"]
-    uri = urlsplit(provider["uri"])
-    project = UUID(uri.netloc)
-    assert uri.scheme == "bws" and not uri.path and project.int, "Bitwarden project URI"
-    assert project == UUID(project_id), "shared Bitwarden project for CLI and ESO"
-    assert provider["credentials"] == {"access_token": "keyring"}, "Keychain credential"
-    assert "cache" not in provider, "no credential cache"
-    declarations = config["profiles"]["default"]
-    assert declarations, "required secret declarations"
-    for name, declaration in declarations.items():
-        assert declaration["required"] is True, f"required secret: {name}"
-        assert declaration["providers"] == ["bitwarden"], f"one provider: {name}"
-        assert (
-            isinstance(declaration["ref"]["item"], str) and declaration["ref"]["item"]
-        ), f"item reference: {name}"
-        assert "as_path" not in declaration, f"environment delivery: {name}"
-    for scope, expected in {
-        "talos": {"TALOS_SECRETS_YAML"},
-        "cluster": {"TALOS_SECRETS_YAML", "ESO_BWS_ACCESS_TOKEN"},
-        "platform": {"ESO_BWS_ACCESS_TOKEN"},
-        "terraform": {
-            name for name in declarations if name.startswith(("AWS_", "TF_VAR_"))
-        },
-    }.items():
-        actual = config["scopes"][scope]["secrets"]
-        assert set(actual) == expected and len(actual) == len(expected), (
-            f"scope inputs: {scope}"
-        )
-        assert expected <= declarations.keys(), f"declared scope inputs: {scope}"
-    assert (
-        declarations["TF_VAR_tailscale_client_id"]["ref"]["item"]
-        == "tailscale_oauth_client_id"
-    )
-    shared = declarations["TF_VAR_tailscale_client_secret"]
-    assert shared["ref"]["item"] == tailscale_item, "shared Tailscale application item"
 
 
 def terraform_sources(root):
@@ -107,25 +65,52 @@ def assert_terraform(root):
     )
 
 
-def test_secret_scope_and_project_alignment(repo_root):
+def test_secret_scopes_and_shared_vault(repo_root, module_loader):
+    cli = module_loader("cli_secrets/files/scoped.py")
     store = read_yaml(
         repo_root
-        / "apps/platform-system/external-secrets/manifests/external-secrets-store.clustersecretstore.yaml"
+        / "apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml"
     )
+    vault = store["spec"]["provider"]["onepasswordSDK"]["vault"]
+    assert vault == "Homelab"
     tailscale = read_yaml(
         repo_root
         / "apps/platform-system/tailscale-router/manifests/tailscale-router-credentials.externalsecret.yaml"
     )
-    item = next(
-        row["remoteRef"]["key"]
+    shared = next(
+        row["remoteRef"]
         for row in tailscale["spec"]["data"]
         if row["secretKey"] == "client_secret"
     )
-    assert_secrets(
-        read_toml(repo_root / "secretspec.toml"),
-        item,
-        store["spec"]["provider"]["bitwardensecretsmanager"]["projectID"],
-    )
+    terraform = {
+        "AWS_ACCESS_KEY_ID": f"op://{vault}/terraform_backend_access_key_id/value",
+        "AWS_SECRET_ACCESS_KEY": f"op://{vault}/terraform_backend_secret_access_key/value",
+        "TF_VAR_cloudflare_api_token": f"op://{vault}/cloudflare_token/value",
+        "TF_VAR_cloudflare_zone_id": f"op://{vault}/cloudflare_zone_id/value",
+        "TF_VAR_tailscale_client_id": f"op://{vault}/tailscale_oauth_client_id/value",
+        "TF_VAR_tailscale_client_secret": f"op://{vault}/{shared['key']}",
+    }
+    talos = {"TALOS_SECRETS_YAML": f"op://{vault}/talos_secrets_yaml/value"}
+    platform = {"ESO_OP_SERVICE_ACCOUNT_TOKEN": "op://Personal/_home-ops-eso/token"}
+    scopes = {
+        "talos": talos,
+        "platform": platform,
+        "cluster": talos | platform,
+        "terraform": terraform,
+    }
+    assert cli.SCOPE_FILES.keys() == scopes.keys()
+    for scope, expected in scopes.items():
+        entries = [
+            line
+            for path in cli.SCOPE_FILES[scope]
+            for line in path.read_text().splitlines()
+        ]
+        # Every entry is an approved reference. Reject literals and duplicate overrides.
+        matches = (
+            len(entries) == len(expected)
+            and dict(line.split("=", 1) for line in entries) == expected
+        )
+        assert matches, f"Unexpected secret declaration for {scope}"
 
 
 def test_private_artifacts_stay_ignored_and_untracked(repo_root):

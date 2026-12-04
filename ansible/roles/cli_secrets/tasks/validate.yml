@@ -1,36 +1,17 @@
 ---
-- name: Check local CLI versions
+- name: Check installed 1Password CLI version
   ansible.builtin.command:
     argv:
-      - "{{ item }}"
+      - op
       - --version
-  loop:
-    - secretspec
-    - bws
-  register: cli_secrets_cli_versions
+  register: cli_secrets_op_version
   changed_when: false
   failed_when: false
-  no_log: true
   timeout: 10
 
-- name: Require pinned SecretSpec and supported official BWS
+- name: Require 1Password CLI version 2
   ansible.builtin.assert:
     that:
-      - cli_secrets_cli_versions.results | selectattr('rc', 'ne', 0) | list | length == 0
-      - cli_secrets_cli_versions.results[0].stdout | trim == 'secretspec ' ~ cli_secrets_secretspec_version
-      - (cli_secrets_cli_versions.results[1].stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+')) is version('0.3.0', '>=')
-    fail_msg: Provision SecretSpec and BWS through your machine's package setup. See ansible/roles/cli_secrets/defaults/main.yml for the required SecretSpec version.
-
-- name: Read the authoritative secret contract
-  ansible.builtin.set_fact:
-    cli_secrets_manifest: "{{ lookup('ansible.builtin.file', repo_root + '/secretspec.toml') | from_toml }}"
-    cli_secrets_store: "{{ lookup('ansible.builtin.file', repo_root + '/apps/platform-system/external-secrets/manifests/external-secrets-store.clustersecretstore.yaml') | from_yaml }}"
-
-- name: Require one shared Bitwarden project and a declared scope
-  ansible.builtin.assert:
-    that:
-      - cli_secrets_manifest.providers.keys() | list == ['bitwarden']
-      - cli_secrets_manifest.providers.bitwarden.uri == 'bws://' ~ cli_secrets_store.spec.provider.bitwardensecretsmanager.projectID
-      - "'00000000-0000-0000-0000-000000000000' not in (cli_secrets_manifest.providers | to_json)"
-      - lookup('ansible.builtin.env', 'HOME_OPS_SECRET_SCOPE') | default('cluster', true) in cli_secrets_manifest.scopes
-    fail_msg: Configure one Bitwarden provider using the same project as ESO and use a declared SecretSpec scope.
+      - cli_secrets_op_version.rc == 0
+      - cli_secrets_op_version.stdout | trim is match('^2[.]')
+    fail_msg: Install 1Password CLI v2 through your machine's package setup.

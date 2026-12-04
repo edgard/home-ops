@@ -1,101 +1,56 @@
-import json
-import subprocess
-from unittest.mock import patch
+"""The native CLI may only resolve committed references for the chosen command."""
 
 import pytest
 
 
 @pytest.fixture
-def guard(module_loader):
-    return module_loader("cli_secrets/files/bws_readonly.py")
+def cli(module_loader):
+    return module_loader("cli_secrets/files/scoped.py")
 
 
-PROJECT = "12345678-1234-1234-1234-123456789abc"
-ARGS = [
-    "--color",
-    "no",
-    "--server-url",
-    "https://vault.bitwarden.com",
-    "secret",
-    "list",
-    PROJECT,
-    "--output",
-    "json",
-]
+def test_provider_receives_only_local_session_and_settings(cli):
+    host = {
+        "HOME": "/home/operator",
+        "KUBECONFIG": "/tmp/config",
+        "OP_ACCOUNT": "personal",
+        "OP_SESSION_personal": "local-session",
+        "OP_SERVICE_ACCOUNT_TOKEN": "bypass",
+        "OP_CONNECT_HOST": "alternate-provider",
+        "OP_CONNECT_TOKEN": "bypass",
+        "OP_RUN_NO_MASKING": "true",
+        "UNRELATED": "op://Private/unrelated/password",
+        "AWS_ACCESS_KEY_ID": "wrong-scope",
+        "TF_VAR_cloudflare_api_token": "wrong-scope",
+        "ESO_OP_SERVICE_ACCOUNT_TOKEN": "stale",
+        "ANSIBLE_VAULT_PASSWORD_FILE": "/tmp/untrusted",
+    }
+    env = cli.provider_environment(host)
+    assert env["OP_SESSION_personal"] == "local-session"
+    assert env["KUBECONFIG"] == "/tmp/config"
+    assert (
+        not (set(host) - {"HOME", "KUBECONFIG", "OP_ACCOUNT", "OP_SESSION_personal"})
+        & env.keys()
+    )
+    host["KUBECONFIG"] = "op://Private/unrelated/password"
+    with pytest.raises(SystemExit, match="secret reference"):
+        cli.provider_environment(host)
 
 
-def test_round_trip_multiline_special_characters(guard):
+def test_child_receives_only_requested_material_verbatim(cli):
     value = 'line one\n$(command) `literal` \\"\n'
-    data = [{"id": "id", "key": "talos_secrets_yaml", "value": value}]
-    with patch.object(
-        guard.subprocess,
-        "run",
-        return_value=subprocess.CompletedProcess([], 0, json.dumps(data), ""),
-    ):
-        assert guard.read_project(ARGS) == data
-
-
-def test_duplicate_names_rejected(guard):
-    data = [
-        {"id": "1", "key": "same", "value": "PRIVATE"},
-        {"id": "2", "key": "same", "value": "PRIVATE"},
-    ]
-    with patch.object(
-        guard.subprocess,
-        "run",
-        return_value=subprocess.CompletedProcess([], 0, json.dumps(data), ""),
-    ):
-        with pytest.raises(guard.ProviderError, match="^duplicate-names$"):
-            guard.read_project(ARGS)
-
-
-def test_refuse_write_and_argument_injection(guard):
-    for args in (
-        ["secret", "create", "key", "PRIVATE"],
-        ARGS + ["--access-token", "PRIVATE"],
-        ARGS[:-1],
-    ):
-        with patch.object(guard.subprocess, "run") as run:
-            with pytest.raises(
-                guard.ProviderError, match="^read-only-command-required$"
-            ):
-                guard.read_project(args)
-            run.assert_not_called()
-
-
-def test_provider_error_redacted(guard):
-    with patch.object(
-        guard.subprocess,
-        "run",
-        return_value=subprocess.CompletedProcess([], 1, "PRIVATE", "PRIVATE"),
-    ):
-        with pytest.raises(guard.ProviderError, match="^provider-access-failed$"):
-            guard.read_project(ARGS)
-
-
-def test_malformed_and_wrong_shape_rejected(guard):
-    for value in (
-        "PRIVATE",
-        "{}",
-        '[{"key":"x","value":123}]',
-        '[{"id":"x","key":"","value":"x"}]',
-    ):
-        with patch.object(
-            guard.subprocess,
-            "run",
-            return_value=subprocess.CompletedProcess([], 0, value, ""),
-        ):
-            with pytest.raises(
-                guard.ProviderError, match="^invalid-provider-response$"
-            ):
-                guard.read_project(ARGS)
-
-
-def test_timeout_and_missing_binary_safe(guard):
-    for error, category in (
-        (subprocess.TimeoutExpired("bws", 30, "PRIVATE"), "provider-timeout"),
-        (FileNotFoundError("PRIVATE"), "bws-not-installed"),
-    ):
-        with patch.object(guard.subprocess, "run", side_effect=error):
-            with pytest.raises(guard.ProviderError, match=f"^{category}$"):
-                guard.read_project(ARGS)
+    host = {
+        "TALOS_SECRETS_YAML": value,
+        "TALOS_NODE": "node",
+        "OP_SESSION_personal": "local-session",
+        "OP_SERVICE_ACCOUNT_TOKEN": "bypass",
+        "ESO_OP_SERVICE_ACCOUNT_TOKEN": "wrong-scope",
+        "AWS_ACCESS_KEY_ID": "wrong-scope",
+    }
+    assert cli.command_environment(host, "talos") == {
+        "TALOS_NODE": "node",
+        "TALOS_SECRETS_YAML": value,
+    }
+    host["ESO_OP_SERVICE_ACCOUNT_TOKEN"] = ""
+    for scope in ("cluster", "terraform"):
+        with pytest.raises(SystemExit, match="empty or missing"):
+            cli.command_environment(host, scope)

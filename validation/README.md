@@ -17,8 +17,9 @@ here together; pytest does not run Helm or contact a cluster.
 
 Run `task deps` first. Python must satisfy the project metadata; uv never downloads
 an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint,
-ShellCheck, Helm, kubeconform, and Pluto. SecretSpec/BWS remain operator prerequisites,
-not test prerequisites. Checks never install dependencies or rewrite locks.
+ShellCheck, Helm, kubeconform, and Pluto. Operator tasks also need the 1Password
+CLI. Offline credential checks use synthetic inputs. Checks never install
+dependencies or rewrite locks.
 OpenTofu validation uses temporary provider data, no backend, and the committed
 root provider lock read-only.
 
@@ -30,10 +31,9 @@ results are retained even on failure; Quality Gate requires every job to succeed
 
 ## Permanent checks
 
-- Secret scopes/project alignment and ignored/untracked sensitive artifacts.
+- Scoped credential references, access boundaries and ignored/untracked sensitive artifacts.
 - Kubelet CSR approval credentials cannot approve Kubernetes API client certificates.
-- Production secret-provider rejection/redaction, secret-delivery predicates,
-  and Talos identity validation.
+- Production secret delivery, reconciliation predicates and Talos identity validation.
 - Talos bootstrap installer tag and Tuppr target alignment, interpreter alignment,
   and the Cloudflare provider constraint relationship.
 - First GitOps handoff requires checksum evidence for manual retained-data

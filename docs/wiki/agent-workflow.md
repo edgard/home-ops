@@ -1,11 +1,11 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `f4eb64d2ff3fe6a97a5685871f137e7661c7e131`.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
-**Tech**: Talos • K8s • Argo CD • Envoy Gateway • External Secrets (Bitwarden) •
+**Tech**: Talos • K8s • Argo CD • Envoy Gateway • External Secrets (1Password SDK) •
 Grafana • VictoriaMetrics • Helm • Ansible • Terraform
 
 ## Local setup
@@ -21,7 +21,7 @@ When changing Python dependencies in `pyproject.toml`, update `uv.lock`
 with `uv lock`.
 
 For cluster operations, install the clients with `brew install kubernetes-cli talosctl`
-and follow the [SecretSpec and BWS setup](operations/secrets-maintenance.md#setup-without-cluster-access).
+and follow the [1Password CLI setup](operations/secrets-maintenance.md#setup-without-cluster-access).
 The [Talos bootstrap procedure](architecture/talos-bootstrap.md#identify-the-node)
 lists the node and disk inputs. The [inventory defaults](../../ansible/inventory/group_vars/all.yml)
 select the `homelab` cluster and `admin@homelab` context. Use `task --list`
@@ -36,7 +36,7 @@ to discover operator tasks and their descriptions.
 - Lint: `task lint` runs native YAML/Python/schema/workflow/Ansible/OpenTofu checks only
 - Complete gate: `task check` runs formatting checks, lint, then the small offline suite once
 - Focused native checks: `task lint:yaml`, `task lint:python`, `task lint:config`, `task lint:workflows`, `task lint:ansible`, `task lint:terraform`, `task lint:kubernetes`; focus pytest with `task test -- <path or options>`
-- Local prerequisites include OpenTofu and native Kubernetes CLIs; SecretSpec/BWS are operator-only prerequisites; see the [test guide](../../validation/README.md)
+- Local prerequisites include OpenTofu and native Kubernetes CLIs. Operators also need the 1Password CLI. See the [test guide](../../validation/README.md)
 - Wiki check: `task test -- validation/test_wiki.py` runs pytest checks for local links and app-page coverage
 - Native adapters and small `test_*.py` files share `validation/`; pytest never renders charts or simulates lifecycle operations
 - Native validators retain syntax, schema, and deprecation checks; pytest owns the small offline checks
@@ -128,7 +128,8 @@ controllers:
 
 ### ExternalSecret Pattern
 `refreshInterval → secretStoreRef (name, kind) → target → data`
-Store: `external-secrets-store`
+Direct reads use `onepassword-store` and a remote key of `<item>/value`.
+Home automation reads the Restic Kubernetes Secret through its restricted relay.
 
 ### Resource Naming
 - Manifest: `{app}-{descriptor}.{kind}.yaml`
@@ -157,12 +158,12 @@ Store: `external-secrets-store`
   pytest rendering fixtures, worker locks, or shared snapshots remain.
 - Ansible roles:
   - Keep operator orchestration in playbooks and roles. Task may launch native
-    CLIs such as SecretSpec; role-owned adapters/plugins handle focused gaps.
+    CLIs such as `op run` to resolve the required credential scope.
     Do not reintroduce a top-level scripts workflow.
   - Role-owned defaults live in `ansible/roles/*/defaults/main.yml`; inventory vars stay limited to local/site inputs.
   - Kubernetes operations use `kubernetes.core` modules with `kube_context`; avoid adding `kubectl` tasks.
-  - Runtime credentials resolve from Bitwarden through scoped SecretSpec Task commands; the CLI machine token lives in Keychain. Keep only nonsecret settings in ignored `.envrc`.
-  - Talos generation uses the existing `TALOS_SECRETS_YAML` identity from SecretSpec. Recovery requires Bitwarden access; the retired Vault workflow is preserved only in history.
+  - Operator commands resolve their scoped 1Password references with the signed-in human CLI session. Keep only nonsecret settings in ignored `.envrc`.
+  - Talos generation and recovery use the existing `TALOS_SECRETS_YAML` identity from the Homelab vault.
   - Legacy plaintext Talos secrets at `ansible/roles/talos/files/secrets.yaml` remain git-ignored and must not be reintroduced.
 
 ## Architecture Overview
@@ -171,8 +172,8 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 
 ## External Services
 
-- Bitwarden: one `home-ops` project with one shared read-only machine account for ESO and CLI commands; scoped SecretSpec supplies bootstrap and Terraform commands.
-- Backblaze B2 S3-compatible backend: credentials supplied through the SecretSpec Terraform scope.
+- 1Password stores values in the Homelab vault. ESO uses a read-only service account. Operators sign in to the CLI to resolve bootstrap and Terraform inputs.
+- The Backblaze B2 S3-compatible backend receives credentials through the Terraform scope.
 - Cloudflare: DNS management
 - Tailscale: VPN networking (192.168.1.0/24)
 

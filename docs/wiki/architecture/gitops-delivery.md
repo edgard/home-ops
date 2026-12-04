@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -25,7 +25,7 @@ pool's four enrolled members, the actual shared filesystems and media root
 permissions, then records the boot disk and pool GUID in the immutable
 `kube-system/storage-identity` ConfigMap before starting the CSI driver. The
 existing encrypted Restic repository, its authentication file and matching
-Bitwarden credentials are prerequisites. The foundation exposes the repository
+1Password credentials are prerequisites. The foundation exposes the repository
 read-only inside the cluster while application writers are held.
 
 With no GitOps owners or application storage consumers, `task platform:claims`

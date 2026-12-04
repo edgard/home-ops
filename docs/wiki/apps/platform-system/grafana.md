@@ -1,7 +1,7 @@
 # Grafana
 
 Purpose: serve host, workload and uptime dashboards and evaluate alerts against VictoriaMetrics.
-Status: current. Reviewed against: `7fad7f2565192a6b198cf345b155063f0c898afd` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 Use the private Gateway route for Grafana. Git provisions the dashboards, data source and alerting configuration. The appdata volume holds SQLite and UI state across pod replacements. The platform-system Restic backup preserves it for pool recovery. Grafana routes confirmed incidents and recoveries to Telegram. Open [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) directly and sign in. Anonymous access and public dashboard sharing are disabled.
 
@@ -16,12 +16,12 @@ provisions the rules, Telegram contact point and message format. See the
 
 ## Credentials and access
 
-The ExternalSecret requires the Bitwarden items `grafana_admin_user`,
+The ExternalSecret requires the 1Password items `grafana_admin_user`,
 `grafana_admin_password`, `telegram_bot_token` and `telegram_chat_id`.
 Grafana reads the admin settings when it initializes SQLite. For rotation,
-change the persisted admin account in Grafana and update its matching Bitwarden
-items in the same maintenance window. Wait for the ExternalSecret to refresh
-and verify the rotated login. Create named operator accounts in Grafana.
+change the persisted admin account in Grafana and update its matching items in
+the Homelab vault during the same window. Run `task secrets:refresh` and verify
+the rotated login. Create named operator accounts in Grafana.
 Their roles and credentials are stored in the Grafana database and included
 in its Restic backup.
 

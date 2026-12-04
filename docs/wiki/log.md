@@ -3,6 +3,20 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-04] review | December semantic review and staged 1Password migration
+
+Reviewed the wiki's linked source changes through `bcbbe16f` and this revision.
+Checked the 48 app definitions against the catalog and checked incoming links
+to the wiki pages. Compared the December platform backup jobs, VictoriaMetrics
+credentials and Renovate dashboard setting with their app pages. Those pages
+already describe the live-volume copy, separate snapshot administration
+credential and disabled Dependency Dashboard.
+
+Updated the [secret architecture](architecture/secrets.md), [operator runbook](operations/secrets-maintenance.md)
+and their bootstrap, recovery and application references for the 1Password SDK
+and native CLI. The cutover keeps the original provider available pending live
+verification and a separate retirement change.
+
 ## [2026-12-03] revision | Read monitoring volumes directly in Restic
 
 The [platform backup](apps/platform-system/platform-system-backup.md) now

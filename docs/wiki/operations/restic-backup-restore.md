@@ -1,7 +1,7 @@
 # Kubernetes Restic restore runbook
 
 Purpose: recover existing Kubernetes appdata and verify the independent copy of the shared Restic repository.
-Status: current. Reviewed against: `c42ddffa` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 ## Repository and backups
 
@@ -9,7 +9,7 @@ The server uses the retained local `selfhosted/restic-repo` claim at
 `/var/mnt/dpool/restic`. Its startup checks the pool verification marker for
 the current boot, the mounted ZFS filesystem `dpool/restic`, the original
 `.htpasswd`, and the decrypted repository ID. Supply the existing
-`restic_server_password` and `restic_repository_id` from Bitwarden. Keep the
+`restic_server_password` and `restic_repository_id` from the 1Password Homelab vault. Keep the
 original repository, HTTP credentials and workstation endpoint during recovery.
 
 Kubernetes clients use `rest:http://restic.selfhosted.svc.cluster.local:8000/`.
@@ -30,7 +30,7 @@ stop the writers before copying.
 ## Offsite copy and retention
 
 Keep the established B2 bucket, prefix, encryption password/salt, and crypt
-settings in the scoped Bitwarden item `restic_b2_rclone_config`. The supplied
+settings in the 1Password Homelab item `restic_b2_rclone_config`. The supplied
 rclone configuration must define the `restic-cloud` crypt remote with
 `filename_encryption = off` over the existing B2 destination. Preserve
 independent access to these settings and the Restic password for disaster

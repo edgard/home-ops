@@ -1,7 +1,7 @@
 # Recyclarr
 
 Purpose: Recyclarr synchronizes declarative quality and naming configuration into media managers.
-Status: current. Reviewed against: `4e54fc81ff2e422f7fee1ba8313ee1d99dfe0d8e` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 ## Dependencies
 
@@ -9,9 +9,10 @@ The [ConfigMap](../../../../apps/media/recyclarr/manifests/recyclarr-config.conf
 supplies the Radarr and Sonarr sync rules in `recyclarr.yml` and the daily
 server schedule in `settings.yml`. The
 [ExternalSecret](../../../../apps/media/recyclarr/manifests/recyclarr-credentials.externalsecret.yaml)
-supplies the two client credentials and a separate server API key from Bitwarden.
-Create the `recyclarr_api_key` item in the `home-ops` project with a random value
-of at least 32 characters before deploying or restoring the app.
+supplies the two client credentials and a separate server API key from the
+1Password Homelab vault. A first installation needs a random `recyclarr_api_key`
+of at least 32 characters in the item’s `value` field. Restore the existing key
+when recovering the app.
 
 ## Data and recovery
 

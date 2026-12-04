@@ -20,7 +20,7 @@ remain authoritative; verify the running system separately.
 - [GitOps delivery](architecture/gitops-delivery.md) — bootstrap, ApplicationSet, and reconciliation.
 - [Talos and platform bootstrap](architecture/talos-bootstrap.md) — node and foundational services.
 - [Networking and ingress](architecture/networking.md) — Gateway, DNS, Tailscale, and Multus.
-- [Secrets and credentials](architecture/secrets.md) — Bitwarden, External Secrets, and scoped CLI inputs.
+- [Secrets and credentials](architecture/secrets.md) — 1Password, External Secrets, and scoped CLI inputs.
 - [Storage and shared media](architecture/storage.md) — OpenEBS appdata and shared ZFS filesystems.
 - [Backup and recovery](architecture/backup-recovery.md) — Restic and restore transaction.
 - [Uptime monitoring](architecture/uptime.md) — Grafana dashboards, alerts and probe checks.

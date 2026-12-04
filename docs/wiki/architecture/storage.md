@@ -1,7 +1,7 @@
 # Storage and shared media
 
 Purpose: explain appdata provisioning and the two shared filesystem mounts.
-Status: current. Reviewed against: `f3d70c440454c49341d0606d47bdf502f87e3c4a` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
@@ -65,7 +65,7 @@ the pool for Talos. [OpenZFS dataset creation](https://openzfs.github.io/openzfs
 
 At a **new site with an empty backup dataset**, initialize the repository on
 the mounted `dpool/restic` with `restic init --repo /var/mnt/dpool/restic`.
-Store the password as `restic_server_password` in Bitwarden. Use
+Store the password as `restic_server_password` in the 1Password Homelab vault. Use
 `restic -r /var/mnt/dpool/restic cat config` to obtain the full ID for
 `restic_repository_id`, and create a bcrypt `.htpasswd` for user `restic`
 with that password on the same dataset. During recovery, attach the known

@@ -1,35 +1,42 @@
 # External Secrets
 
-Purpose: External Secrets turns Bitwarden references into Kubernetes Secrets.
-Status: current. Reviewed against: `6aed89365a1ea1eaca88216fdf9bac132a1e18e5`.
+Purpose: deliver 1Password values as Kubernetes Secrets consumed by the homelab.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 ## Dependencies
 
-Platform bootstrap establishes its SDK server, TLS, and ClusterSecretStore before app credentials are consumed.
+During foundation bootstrap Ansible provisions `platform-system/onepassword-credentials`
+and installs ESO. The controller reads the token to connect to the 1Password
+service through the SDK. Bootstrap waits for the `onepassword-store` readiness
+condition before handing workloads to Argo CD.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+1Password holds the original values and the operator's copy of the service
+account token. Recreate the store and refresh its targets after recovery. Keep
+the previous Bitwarden credentials, store, SDK server, and its TLS resources
+available on the existing cluster throughout the migration rollback window.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+The controller needs outbound access to 1Password. The chart values declare no
+routed application endpoint. On a stale target, check store readiness, the
+ExternalSecret refresh time and the service account's rate-limit usage.
 
 ## Operational note
 
-ESO and CLI commands share the existing read-only machine account. The store
-and SecretSpec reference the same `home-ops` project; the machine account has
-read access to exactly that project. SecretSpec scopes control command injection, not account permissions.
-The shared store restricts consumers to the namespaces in its conditions; those
-namespaces are not isolated from each other. Bootstrap waits for store readiness
-before Argo handoff. [Token replacement](../../operations/secrets-maintenance.md)
-validates access and waits for fresh reconciliation with rollback on failure.
+The shared store allows the namespaces in its conditions to read Homelab.
+The home-automation Restic job gets a Kubernetes copy through its restricted
+reader. `task secrets:refresh` forces the direct ExternalSecrets to reconcile,
+checks their targets, then refreshes the relay. The
+[runbook](../../operations/secrets-maintenance.md) covers token replacement and rollback.
 
 ## Sources
 
 - [App metadata](../../../../apps/platform-system/external-secrets/app.yaml)
 - [Helm values](../../../../apps/platform-system/external-secrets/values.yaml)
-- [Raw manifests](../../../../apps/platform-system/external-secrets/manifests)
+- [1Password store](../../../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml)
+- [Reconciliation tasks](../../../../ansible/roles/platform/tasks/verify_secrets.yml)
 
 ## Related pages
 
