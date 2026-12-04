@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
-Purpose: operate the 1Password delivery paths and verify the transition from Bitwarden.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Purpose: provision, rotate and recover credentials delivered through 1Password.
+Status: current. Reviewed against: `5d790431` and this revision.
 
 ## Setup without cluster access
 
@@ -50,71 +50,18 @@ Restic relay. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
 
-## Stage the Bitwarden migration
+## Provision ESO access
 
-1. **Inventory the source.** Select the homelab organization in Bitwarden Secrets
-   Manager as an owner or admin. Reconcile the UUIDs in the organization-wide
-   Secrets list, including unassigned records, with the projects being copied.
-   An owner/admin Secrets Manager export can also provide that inventory. The `home-ops` project
-   has 44 known records. These comprise 29 workload inputs, six additional
-   operator inputs, the former ESO token, and eight records with no current
-   repository reference.
-   A project token sees only its grants. Inspect Secrets Manager Trash separately
-   and preserve the existing recovery window for records already in Trash.
-   The scope is this organization's Secrets Manager data. Personal Password
-   Manager items and other organizations are outside the migration.
-   [Bitwarden export scope](https://bitwarden.com/help/export-secrets-data/)
-2. **Copy and verify.** Create the `Homelab` vault. For each active source
-   record, create one item with the original title, notes and an exact concealed
-   `value` field. Keep a private mapping from source project and record ID to
-   destination item ID, including unassigned records. Compare titles, notes and
-   values byte-for-byte, including multiline and trailing characters. Reconcile
-   counts and resolve duplicate titles or conflicting existing items before
-   enabling consumers. Preserve records with equal values as distinct items.
-   Handle plaintext exports in an owner-only temporary location outside the
-   checkout and remove them after verification. Save only counts and pass/fail
-   results in a PR.
-3. **Provision the cluster identity.** Create an ESO service account with read
-   access to Homelab only. Verify the grant in 1Password and save its token as
-   the concealed `token` field of `Personal/_home-ops-eso`. The migrated
-   `eso_bws_access_token` record holds the old provider's token. Keep the
-   original machine account and token active for rollback. Bitwarden exports
-   omit machine account and access-token configuration.
-4. **Canary before switching.** Use the operator session to stage
-   `platform-system/onepassword-credentials` with its `token` key over private
-   input, then apply the new store manifest beside `external-secrets-store`.
-   Confirm the service account can read the expected vault, the store is Ready,
-   and temporary ExternalSecrets can read the proposed mappings into separate
-   targets. Compare the canary data privately with the existing targets. Remove
-   the canaries and their targets after verification. Argo switches the
-   production credentials after the consumer change merges.
-5. **Verify the cutover.** Before merge, check the `cluster` and `terraform` scopes and run
-   `task tf:plan` for a zero-change result. After Argo syncs the merged revision,
-   run `task secrets:refresh`. Compare the previous and current target data
-   privately, including templated Argo credentials and the Restic relay. Check
-   repository access, application health and the operations that consume the
-   credentials. Inspect the ESO service account's actual hourly and daily usage
-   in 1Password. Observe at least 24 hours of normal scheduled reads and confirm
-   fresh Ready conditions, stable consumers and adequate headroom for refreshes
-   and retries. [1Password service account rate limits](https://developer.1password.com/docs/service-accounts/rate-limits/)
-6. **Retire the old provider separately.** After acceptance, remove the
-   Bitwarden store, SDK server, TLS resources and old bootstrap Secret through
-   the follow-up cleanup. Verify the new store, direct targets and relay again.
-   Repeat the organization inventory immediately before retirement and verify every
-   source ID against its destination. Revoke the homelab machine tokens and
-   verify fresh authentication fails. Remove the dedicated machine account,
-   migrated Secrets Manager records. Keep any project and organization access
-   needed to recover prior Trash entries until their normal window expires.
-   Remove the empty project when that window has passed. Archive the migrated copy of
-   the revoked token. Remove its old Keychain entry, BWS session state and
-   homelab-only CLI, then repeat the operator checks and cluster refresh.
+Create a service account with `read_items` access to the `Homelab` vault alone.
+Save its token in the concealed `token` field of `Personal/_home-ops-eso`.
+The platform scope supplies this recovery copy to foundation bootstrap. Preflight
+checks the vault grant and reads every required application field before it
+changes the cluster. Verify the store reaches Ready and run `task secrets:refresh`
+after restoring a cluster.
 
-For rollback during observation, revert the consumer cutover through GitOps.
-Check the old store, SDK, TLS and token are ready, reconcile the original
-ExternalSecrets, then verify every target and consumer. If a credential changed
-after cutover, reconcile its current valid value with the rollback source before
-switching that consumer. The [pre-cutover runbook](https://github.com/edgard/home-ops/blob/bcbbe16f31dad3a79f8213b711f990faa72e7d48/docs/wiki/operations/secrets-maintenance.md)
-preserves the operator commands for the restored revision.
+Check the service account's actual hourly and daily usage in 1Password when
+adding consumers or changing refresh intervals. Allow headroom for forced
+refreshes and retries. [1Password service account rate limits](https://developer.1password.com/docs/service-accounts/rate-limits/)
 
 ## Rotate the ESO service account token
 
@@ -155,6 +102,15 @@ recovery from a state containing retired Bitwarden data sources, follow the
 [historical state migration](https://github.com/edgard/home-ops/blob/8a41b43d2b9ec1d0eaa815500132e42ef9b5abe1/docs/wiki/operations/secrets-maintenance.md)
 and protect newer state from overwrite. Credential, state, plan, crash and
 backup artifacts belong outside Git.
+
+## Historical Secrets Manager recovery
+
+Preserve the normal recovery window for records already in Secrets Manager
+Trash. Keep the project and organization access required for restoration until
+that window expires. Remove the empty project only after the window has closed.
+The [migration inventory and retirement procedure](https://github.com/edgard/home-ops/blob/5d79043117397834ab2324f241d6af7d15b025c0/docs/wiki/operations/secrets-maintenance.md#stage-the-bitwarden-migration)
+records the owner/admin inventory, including unassigned records, and how to
+verify source IDs against the migrated items before retiring access.
 
 ## Sources
 

@@ -117,6 +117,8 @@ def test_private_artifacts_stay_ignored_and_untracked(repo_root):
     artifacts = [
         ".envrc.backup",
         ".vault-password.backup",
+        ".secrets-migration/export.json",
+        "terraform/.bw-provider-state",
         "ansible/roles/talos/files/secrets.yaml",
         "ansible/roles/talos/files/secrets.yaml.backup",
         "terraform/crash.123.log",
@@ -135,6 +137,9 @@ def test_private_artifacts_stay_ignored_and_untracked(repo_root):
     patterns = [
         ".envrc*",
         ".vault-password*",
+        ".secrets-migration/",
+        ":(glob)terraform/**/.bw-provider-state",
+        ":(glob)terraform/**/.bw-provider-state/**",
         "ansible/roles/talos/files/secrets.*",
         "terraform/**/terraform.tfstate*",
         "terraform/**/*.tfplan*",

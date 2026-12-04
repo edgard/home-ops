@@ -79,24 +79,6 @@ platform_cert_manager_waits:
     condition_type: Available
     retries: 12
 
-platform_bitwarden_manifests:
-  - apps/platform-system/external-secrets/manifests/external-secrets-sdk-server-issuer.issuer.yaml
-  - apps/platform-system/external-secrets/manifests/external-secrets-sdk-server-tls.certificate.yaml
-
-platform_bitwarden_waits:
-  - api_version: cert-manager.io/v1
-    kind: Certificate
-    name: external-secrets-sdk-server-tls
-    namespace: platform-system
-    condition_type: Ready
-    retries: 24
-  - api_version: apps/v1
-    kind: Deployment
-    name: bitwarden-sdk-server
-    namespace: platform-system
-    condition_type: Available
-    retries: 24
-
 platform_external_secrets_waits:
   - api_version: apps/v1
     kind: Deployment

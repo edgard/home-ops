@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `5d790431` and this revision.
 
 The deployment targets one 1Password vault, `Homelab`. Each source record has
 its own item, named for the original key, with a concealed field named `value`.
@@ -21,10 +21,8 @@ that grant. The 1Password store restricts which namespaces can use it. Every
 namespace admitted to that store can request fields from the same vault.
 
 Direct ExternalSecrets refresh every six hours. Use `task secrets:refresh` for
-a rotation or an immediate reconciliation check. The staged migration retains
-the existing Bitwarden store and its dependencies for rollback until the
-verification window closes. The [maintenance runbook](../operations/secrets-maintenance.md)
-covers the acceptance criteria and retirement.
+a rotation or an immediate reconciliation check. The [maintenance runbook](../operations/secrets-maintenance.md)
+covers service account access, token replacement and recovery.
 
 ## Sources
 

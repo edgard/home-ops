@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `5d790431` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -12,9 +12,8 @@ from the 1Password Homelab vault. Credential variables are sensitive. The zone
 ID is nonsensitive. Sensitivity masks display and does not encrypt state. The root module preserves the legacy sensitivity flag on
 managed zone-ID attributes, so changing secret delivery does not plan writes
 solely to remove state sensitivity. The input variable remains nonsensitive.
-Verify the provider cutover with `task tf:plan` and a zero-change result. The
-1Password switch changes the source of process inputs. Any planned change to
-managed infrastructure needs investigation before applying. See [secret recovery](../operations/secrets-maintenance.md#recover-an-operator-machine)
+After an operator credential rotation, run `task tf:plan`. Investigate any
+unexpected change before applying. See [secret recovery](../operations/secrets-maintenance.md#recover-an-operator-machine)
 when restoring a historical state backup.
 
 The offline Terraform lint target initializes without a backend in temporary
