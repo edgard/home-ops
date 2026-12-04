@@ -6,7 +6,7 @@ The [knowledge wiki](docs/wiki/index.md) covers the architecture, applications a
 
 ## Install or recover the cluster
 
-Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [Bitwarden access](docs/wiki/operations/secrets-maintenance.md#setup-without-cluster-access). Identify the [system SSD, uplink](docs/wiki/architecture/talos-bootstrap.md#identify-the-node) and [storage pool](docs/wiki/architecture/storage.md#prepare-storage-for-a-talos-install). Choose the procedure that matches the state you have.
+Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [1Password CLI access](docs/wiki/operations/secrets-maintenance.md#setup-without-cluster-access). Identify the [system SSD, uplink](docs/wiki/architecture/talos-bootstrap.md#identify-the-node) and [storage pool](docs/wiki/architecture/storage.md#prepare-storage-for-a-talos-install). Choose the procedure that matches the state you have.
 
 | Starting point | Procedure |
 | --- | --- |

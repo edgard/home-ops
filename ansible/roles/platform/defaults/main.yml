@@ -2,7 +2,7 @@
 platform_repository_identity_url: https://api.github.com/user
 platform_helm_timeout: 600s
 platform_helm_history_max: 5
-platform_bitwarden_access_token: "{{ lookup('env', 'ESO_BWS_ACCESS_TOKEN') }}"
+platform_onepassword_token: "{{ lookup('env', 'ESO_OP_SERVICE_ACCOUNT_TOKEN') }}"
 platform_pool_guid: "{{ lookup('env', 'ZFS_POOL_GUID') }}"
 platform_new_appdata: "{{ lookup('env', 'PLATFORM_NEW_APPDATA') | default('false', true) }}"
 platform_recovery_file: "{{ lookup('env', 'PLATFORM_RECOVERY_FILE') }}"
@@ -79,11 +79,11 @@ platform_cert_manager_waits:
     condition_type: Available
     retries: 12
 
-platform_external_secrets_bootstrap_manifests:
+platform_bitwarden_manifests:
   - apps/platform-system/external-secrets/manifests/external-secrets-sdk-server-issuer.issuer.yaml
   - apps/platform-system/external-secrets/manifests/external-secrets-sdk-server-tls.certificate.yaml
 
-platform_external_secrets_waits:
+platform_bitwarden_waits:
   - api_version: cert-manager.io/v1
     kind: Certificate
     name: external-secrets-sdk-server-tls
@@ -96,6 +96,8 @@ platform_external_secrets_waits:
     namespace: platform-system
     condition_type: Available
     retries: 24
+
+platform_external_secrets_waits:
   - api_version: apps/v1
     kind: Deployment
     name: external-secrets
@@ -103,7 +105,8 @@ platform_external_secrets_waits:
     condition_type: Available
     retries: 24
 
-platform_external_secrets_store_manifest: apps/platform-system/external-secrets/manifests/external-secrets-store.clustersecretstore.yaml
+platform_external_secrets_store_name: onepassword-store
+platform_external_secrets_store_manifest: "apps/platform-system/external-secrets/manifests/{{ platform_external_secrets_store_name }}.clustersecretstore.yaml"
 
 platform_gateway_crds_dir: apps/platform-system/envoy-gateway-crds
 platform_argocd_repo_credentials_manifest: apps/argocd/argocd/manifests/argocd-repo-credentials.externalsecret.yaml
@@ -147,6 +150,6 @@ platform_external_secrets_crd_waits:
 platform_external_secrets_store_waits:
   - api_version: external-secrets.io/v1
     kind: ClusterSecretStore
-    name: external-secrets-store
+    name: "{{ platform_external_secrets_store_name }}"
     condition_type: Ready
     retries: 60

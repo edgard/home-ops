@@ -1,21 +1,21 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
 Cloudflare and Tailscale providers. Its
-remote S3-compatible backend remains configured in Terraform. SecretSpec supplies
-backend credentials and native provider variables from the shared Bitwarden project; credential variables are
-sensitive, while the zone ID is nonsensitive. Sensitivity masks display and does
-not encrypt state. The root module preserves the legacy sensitivity flag on
+remote S3-compatible backend remains configured in Terraform. The Terraform
+Task commands use `op run` to supply backend credentials and provider variables
+from the 1Password Homelab vault. Credential variables are sensitive. The zone
+ID is nonsensitive. Sensitivity masks display and does not encrypt state. The root module preserves the legacy sensitivity flag on
 managed zone-ID attributes, so changing secret delivery does not plan writes
 solely to remove state sensitivity. The input variable remains nonsensitive.
-The [migration runbook](../operations/secrets-maintenance.md)
-requires a protected state backup and removal of only retired data-source entries
-before a zero-change infrastructure plan. Planning and applying
-are Taskfile and Ansible operations, distinct from Argo CD application sync.
+Verify the provider cutover with `task tf:plan` and a zero-change result. The
+1Password switch changes the source of process inputs. Any planned change to
+managed infrastructure needs investigation before applying. See [secret recovery](../operations/secrets-maintenance.md#recover-an-operator-machine)
+when restoring a historical state backup.
 
 The offline Terraform lint target initializes without a backend in temporary
 provider data and validates with the committed root provider lock read-only.
@@ -32,9 +32,8 @@ remain unchanged; no lifecycle rule suppresses DNS changes.
 
 ## Sources
 
-- [CLI secret contract](../../../secretspec.toml)
+- [Terraform secret references](../../../ansible/roles/cli_secrets/files/terraform.env)
 - [Maintenance runbook](../operations/secrets-maintenance.md)
-
 - [Terraform root module](../../../terraform/main.tf)
 - [Provider lock](../../../terraform/.terraform.lock.hcl)
 - [Dependency compatibility limits](../../../.renovaterc.json5)

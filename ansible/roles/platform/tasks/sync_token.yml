@@ -14,7 +14,7 @@
         api_version: v1
         kind: Secret
         namespace: platform-system
-        name: bitwarden-credentials
+        name: onepassword-credentials
       register: platform_previous_token_secret
       failed_when: platform_previous_token_secret.resources is not defined
 
@@ -26,10 +26,6 @@
           - platform_previous_token_secret.resources[0].data.token | length > 0
           - platform_previous_token_secret.resources[0].data.token | b64decode | length > 0
           - platform_previous_token_secret.resources[0].data.token | b64decode | b64encode == platform_previous_token_secret.resources[0].data.token
-
-    - name: Record reconciliation start before replacement
-      ansible.builtin.set_fact:
-        platform_secret_after: "{{ now().timestamp() | float }}"
 
     - name: Apply replacement and verify fresh reconciliation
       block:
@@ -45,22 +41,43 @@
               apiVersion: v1
               kind: Secret
               metadata:
-                name: bitwarden-credentials
+                name: onepassword-credentials
                 namespace: platform-system
+                resourceVersion: "{{ platform_previous_token_secret.resources[0].metadata.resourceVersion }}"
               stringData:
-                token: "{{ platform_bitwarden_access_token }}"
+                token: "{{ platform_onepassword_token }}"
 
           register: platform_token_patch
-          failed_when: platform_token_patch.result.kind | default('') != 'Secret' or platform_token_patch.result.data.token | default('') != platform_bitwarden_access_token | b64encode
+          failed_when: platform_token_patch.result.kind | default('') != 'Secret' or platform_token_patch.result.data.token | default('') != platform_onepassword_token | b64encode
+
+        - name: Recreate SDK clients for the replacement token
+          ansible.builtin.include_tasks: renew_secret_client.yml
 
         - name: Verify application reconciliation after token replacement
           ansible.builtin.include_tasks: verify_secrets.yml
       rescue:
         - name: Restore previous token after an ambiguous patch or reconciliation failure
           block:
-            - name: Restore only the previous ESO token key
+            - name: Read current ESO credential after ambiguous failure
               timeout: 15
-              no_log: true
+              kubernetes.core.k8s_info:
+                kubeconfig: "{{ kubeconfig_path }}"
+                context: "{{ kube_context }}"
+                api_version: v1
+                kind: Secret
+                namespace: platform-system
+                name: onepassword-credentials
+              register: platform_current_token_secret
+
+            - name: Require this rotation's Secret and token before recovery
+              ansible.builtin.assert:
+                that:
+                  - platform_current_token_secret.resources | length == 1
+                  - platform_current_token_secret.resources[0].metadata.uid == platform_previous_token_secret.resources[0].metadata.uid
+                  - platform_current_token_secret.resources[0].data.token in [platform_previous_token_secret.resources[0].data.token, platform_onepassword_token | b64encode]
+
+            - name: Restore the previous ESO token if the replacement was written
+              timeout: 15
               kubernetes.core.k8s:
                 kubeconfig: "{{ kubeconfig_path }}"
                 context: "{{ kube_context }}"
@@ -70,39 +87,27 @@
                   apiVersion: v1
                   kind: Secret
                   metadata:
-                    name: bitwarden-credentials
+                    name: onepassword-credentials
                     namespace: platform-system
+                    resourceVersion: "{{ platform_current_token_secret.resources[0].metadata.resourceVersion }}"
                   data:
                     token: "{{ platform_previous_token_secret.resources[0].data.token }}"
-
               register: platform_token_restore
-              failed_when: platform_token_restore.result.kind | default('') != 'Secret' or platform_token_restore.result.data.token | default('') != platform_previous_token_secret.resources[0].data.token
+              failed_when: platform_token_restore.result.data.token | default('') != platform_previous_token_secret.resources[0].data.token
+              when: platform_current_token_secret.resources[0].data.token != platform_previous_token_secret.resources[0].data.token
 
-            - name: Read restored ESO token
-              timeout: 15
-              no_log: true
-              kubernetes.core.k8s_info:
-                kubeconfig: "{{ kubeconfig_path }}"
-                context: "{{ kube_context }}"
-                api_version: v1
-                kind: Secret
-                namespace: platform-system
-                name: bitwarden-credentials
-              register: platform_restored_token_secret
-              failed_when: platform_restored_token_secret.resources is not defined
+            - name: Recreate SDK clients with the restored token
+              ansible.builtin.include_tasks: renew_secret_client.yml
 
-            - name: Require previous token to be restored
-              ansible.builtin.assert:
-                that:
-                  - platform_restored_token_secret.resources | length == 1
-                  - platform_restored_token_secret.resources[0].data.token == platform_previous_token_secret.resources[0].data.token
+            - name: Verify application reconciliation after restoration
+              ansible.builtin.include_tasks: verify_secrets.yml
           rescue:
             - name: Report unrecoverable token replacement
               ansible.builtin.fail:
-                msg: ESO token reconciliation failed; previous token restoration failed.
+                msg: ESO token reconciliation failed and recovery could not be verified.
               no_log: false
 
         - name: Report successful previous token restoration
           ansible.builtin.fail:
-            msg: ESO token reconciliation failed; previous token restored.
+            msg: ESO token reconciliation failed. The previous token was restored and verified.
           no_log: false

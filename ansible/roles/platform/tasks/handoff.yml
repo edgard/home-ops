@@ -1,7 +1,6 @@
 ---
 - name: Record bounded GitOps handoff start
   ansible.builtin.set_fact:
-    platform_secret_after: "{{ now().timestamp() | float }}"
     platform_handoff_deadline: "{{ now().timestamp() | float + platform_handoff_timeout | int }}"
 
 - name: Require a bounded GitOps handoff timeout

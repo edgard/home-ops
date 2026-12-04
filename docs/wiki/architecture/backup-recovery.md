@@ -1,7 +1,7 @@
 # Backup and recovery
 
 Purpose: connect deployed backup resources with the operator restore procedure.
-Status: current. Reviewed against: `8ffc9645` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 The original Restic repository stays on the retained `dpool/restic` dataset
 and serves the Kubernetes cluster and existing workstation clients. Separate
@@ -31,11 +31,10 @@ filesystem through the read-only foundation repository. Retained data can
 also seed a new claim from a known held snapshot. First handoff verifies
 per-claim destination evidence. [Fresh-cluster recovery](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state)
 
-Cluster recovery also requires Bitwarden availability and an operator token;
-see [secret recovery](../operations/secrets-maintenance.md). The existing Talos
-identity and infrastructure values resolve from Bitwarden through scoped
-SecretSpec. Protected infrastructure-state backups have a separate recovery
-procedure; they do not replace Bitwarden availability.
+Cluster recovery requires human 1Password access to the existing Talos identity
+in Homelab and the ESO bootstrap token in Private. The operator tasks read their
+scoped references at runtime. See [secret recovery](../operations/secrets-maintenance.md#recover-an-operator-machine)
+for a replacement machine and historical infrastructure-state backups.
 
 ## Sources
 

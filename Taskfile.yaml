@@ -67,64 +67,32 @@ tasks:
     dir: "{{.TASKFILE_DIR}}"
     vars:
       action: "{{.action | default \"run\"}}"
-      scope: "{{.scope | default \"cluster\"}}"
-      playbook: "{{.playbook | default \"\"}}"
-    env:
-      HOME_OPS_SECRET_ACTION: "{{.action}}"
-      HOME_OPS_SECRET_SCOPE: "{{.scope}}"
-      HOME_OPS_SECRET_PLAYBOOK: "{{.playbook}}"
-      HOME_OPS_SECRET_ROOT: "{{.TASKFILE_DIR}}"
-      HOME_OPS_ANSIBLE_PLAYBOOK: "{{.ANSIBLE_PLAYBOOK}}"
-      HOME_OPS_VENV_BIN: "{{.VENV_DIR}}/bin"
+      target: "{{.target | default \"cluster\"}}"
     cmds:
-      - |
-        bash -c '
-        set -euo pipefail
-        for name in $(compgen -e); do
-          case "$name" in
-            BWS_ACCESS_TOKEN|BW_ACCESS_TOKEN|ANSIBLE_VAULT_*|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|AWS_PROFILE|AWS_DEFAULT_PROFILE|AWS_SHARED_CREDENTIALS_FILE|AWS_CONFIG_FILE|SECRETSPEC_*|TF_VAR_*|TF_CLI_ARGS*|TALOS_SECRETS_YAML|ESO_BWS_ACCESS_TOKEN)
-              unset "$name"
-              ;;
-          esac
-        done
-        export PATH="$HOME_OPS_VENV_BIN:$HOME/.local/bin:$PATH"
-        "$HOME_OPS_ANSIBLE_PLAYBOOK" ansible/playbooks/secrets-validate.yml
-        export SECRETSPEC_BWS_CLI_PATH="$HOME_OPS_SECRET_ROOT/ansible/roles/cli_secrets/files/bws_readonly.py"
-        case "$HOME_OPS_SECRET_ACTION" in
-          login)
-            exec secretspec config provider --file "$HOME_OPS_SECRET_ROOT/secretspec.toml" --reason "home-ops CLI machine-account login" login bitwarden
-            ;;
-          check)
-            exec secretspec check --file "$HOME_OPS_SECRET_ROOT/secretspec.toml" --profile default --scope "$HOME_OPS_SECRET_SCOPE" --reason "home-ops $HOME_OPS_SECRET_SCOPE CLI command" --no-prompt
-            ;;
-          run)
-            exec secretspec run --file "$HOME_OPS_SECRET_ROOT/secretspec.toml" --profile default --scope "$HOME_OPS_SECRET_SCOPE" --reason "home-ops $HOME_OPS_SECRET_SCOPE CLI command" -- "$HOME_OPS_ANSIBLE_PLAYBOOK" "$HOME_OPS_SECRET_ROOT/ansible/playbooks/$HOME_OPS_SECRET_PLAYBOOK"
-            ;;
-          *) exit 1 ;;
-        esac
-        '
+      - >-
+        "{{.VENV_PYTHON}}" -I ansible/roles/cli_secrets/files/scoped.py --
+        {{.action | shellQuote}} {{.target | shellQuote}}
 
   secrets:login:
-    desc: Store the CLI machine token once in Keychain
-    interactive: true
+    desc: Verify the current terminal's signed-in 1Password account
     deps:
-      - task: ansible:check
+      - task: python:check
     cmds:
       - task: secrets:invoke
         vars:
           action: login
 
   secrets:check:
-    desc: Check scoped Bitwarden resolution without printing values
+    desc: Check scoped 1Password resolution without printing values
     vars:
       scope: "{{.scope | default \"cluster\"}}"
     deps:
-      - task: ansible:check
+      - task: python:check
     cmds:
       - task: secrets:invoke
         vars:
           action: check
-          scope: "{{.scope}}"
+          target: "{{.scope}}"
 
   secrets:sync-cluster-token:
     desc: Replace ESO bootstrap token and verify fresh reconciliation
@@ -133,8 +101,16 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: platform
-          playbook: secrets-sync-cluster-token.yml
+          target: secrets-sync-cluster-token.yml
+
+  secrets:refresh:
+    desc: Force and verify fresh reconciliation of managed ExternalSecrets
+    deps:
+      - task: ansible:check
+    cmds:
+      - task: secrets:invoke
+        vars:
+          target: secrets-refresh.yml
 
   # Quality gate and local development
   fmt:
@@ -268,8 +244,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: cluster
-          playbook: cluster-create.yml
+          target: cluster-create.yml
 
   cluster:destroy:
     desc: Destroy platform and reset Talos node
@@ -297,8 +272,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: talos
-          playbook: talos-generate.yml
+          target: talos-generate.yml
 
   talos:apply:
     desc: Apply Talos config while preserving the verified ZFS discovery policy
@@ -349,8 +323,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: platform
-          playbook: platform-bootstrap.yml
+          target: platform-bootstrap.yml
 
   platform:claims:
     desc: Provision appdata claims before starting application writers
@@ -360,8 +333,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: platform
-          playbook: platform-claims.yml
+          target: platform-claims.yml
 
   platform:handoff:
     desc: Verify appdata and storage bindings before starting Argo workloads
@@ -371,8 +343,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: platform
-          playbook: platform-handoff.yml
+          target: platform-handoff.yml
 
   platform:destroy:
     desc: Destroy platform components via Ansible
@@ -455,8 +426,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: terraform
-          playbook: terraform-plan.yml
+          target: terraform-plan.yml
 
   tf:apply:
     desc: Terraform apply
@@ -466,8 +436,7 @@ tasks:
     cmds:
       - task: secrets:invoke
         vars:
-          scope: terraform
-          playbook: terraform-apply.yml
+          target: terraform-apply.yml
 
   tf:clean:
     desc: Clean terraform state/cache

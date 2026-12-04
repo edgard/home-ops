@@ -8,7 +8,7 @@
       - tofu_cloudflare_zone_id | length > 0
       - tofu_tailscale_client_id | length > 0
       - tofu_tailscale_client_secret | length > 0
-    fail_msg: Run tf:plan through the scoped SecretSpec command.
+    fail_msg: Run tf:plan through the scoped 1Password command.
   no_log: true
 
 - name: Plan Terraform infrastructure

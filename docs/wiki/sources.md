@@ -1,7 +1,7 @@
 # Source catalog
 
 Purpose: locate the evidence used to build and maintain this wiki.
-Status: current. Reviewed against: `15c898cf` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 The immutable starting snapshot is Git commit
 [`2b1488a2`](https://github.com/edgard/home-ops/tree/2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b).
@@ -19,7 +19,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | Kubelet certificate issuance | [Talos rotation](../../ansible/roles/talos/files/controlplane-patch.yaml) and [CSR approval policy](../../apps/kube-system/kubelet-csr-approver/values.yaml) | [CSR approver](apps/kube-system/kubelet-csr-approver.md), [Talos migration](architecture/talos-bootstrap.md#kubelet-serving-certificates) |
 | Persistent storage | [OpenEBS and local volumes](../../apps/kube-system/zfs-localpv), [Restic roles](../../ansible/roles/restic) | [Storage](architecture/storage.md), [backup and restore](operations/restic-backup-restore.md) |
 | Bootstrap and operations | [Ansible](../../ansible) and [Taskfile](../../Taskfile.yaml) | [Talos](architecture/talos-bootstrap.md), [recovery](architecture/backup-recovery.md) |
-| Secrets and CLI inputs | [SecretSpec](../../secretspec.toml), [CLI role](../../ansible/roles/cli_secrets), [platform playbooks](../../ansible/playbooks) | [Secrets](architecture/secrets.md), [maintenance](operations/secrets-maintenance.md) |
+| Secrets and CLI inputs | [CLI scope files](../../ansible/roles/cli_secrets/files), [1Password store](../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml), [platform tasks](../../ansible/roles/platform/tasks) | [Secrets](architecture/secrets.md), [maintenance](operations/secrets-maintenance.md) |
 | External infrastructure | [Terraform](../../terraform) and [provider lock](../../terraform/.terraform.lock.hcl) | [Terraform](architecture/terraform.md) |
 | Enforced contracts | [Test guide](../../validation/README.md), [Python metadata](../../pyproject.toml), [Python lock](../../uv.lock), [native adapters and safety checks](../../validation), and [CI](../../.github/workflows/ci.yml) | [Validation](architecture/validation.md) |
 | Dependency maintenance | [Renovate configuration](../../.renovaterc.json5) and [CronJob configuration](../../apps/selfhosted/renovate-operator/values.yaml) | [Renovate](apps/selfhosted/renovate-operator.md), [Talos installer](decisions/talos-image-factory.md) |

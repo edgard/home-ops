@@ -10,7 +10,7 @@
       - talos_install_disk | length > 0
     fail_msg: TALOS_NODE, TALOS_CLUSTER_NAME, and TALOS_INSTALL_DISK are required.
 
-- name: Generate Talos config from Bitwarden material
+- name: Generate Talos config from 1Password material
   when: not ansible_check_mode
   no_log: true
   block:

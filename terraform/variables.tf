@@ -5,7 +5,7 @@ variable "cloudflare_api_token" {
   nullable    = false
   validation {
     condition     = length(var.cloudflare_api_token) > 0
-    error_message = "cloudflare_api_token must be supplied through the SecretSpec terraform scope."
+    error_message = "cloudflare_api_token must be supplied through the 1Password terraform scope."
   }
 }
 
@@ -16,7 +16,7 @@ variable "cloudflare_zone_id" {
   nullable    = false
   validation {
     condition     = length(var.cloudflare_zone_id) > 0
-    error_message = "cloudflare_zone_id must be supplied through the SecretSpec terraform scope."
+    error_message = "cloudflare_zone_id must be supplied through the 1Password terraform scope."
   }
 }
 
@@ -27,7 +27,7 @@ variable "tailscale_client_id" {
   nullable    = false
   validation {
     condition     = length(var.tailscale_client_id) > 0
-    error_message = "tailscale_client_id must be supplied through the SecretSpec terraform scope."
+    error_message = "tailscale_client_id must be supplied through the 1Password terraform scope."
   }
 }
 
@@ -38,6 +38,6 @@ variable "tailscale_client_secret" {
   nullable    = false
   validation {
     condition     = length(var.tailscale_client_secret) > 0
-    error_message = "tailscale_client_secret must be supplied through the SecretSpec terraform scope."
+    error_message = "tailscale_client_secret must be supplied through the 1Password terraform scope."
   }
 }

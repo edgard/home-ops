@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: a self-hosted Renovate CronJob creates dependency updates for this repository.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `bcbbe16f` and this revision.
 
 ## Dependencies
 
@@ -36,9 +36,7 @@ The Dependency Dashboard is disabled. Track updates in GitHub pull requests.
 Two custom managers read the Helm chart pins from ApplicationSet inputs and
 the annotated versions and image tags elsewhere. Put a `# renovate:` comment
 directly above the matching key for upgrade targets, remaining CI tool pins,
-the Restic restore image, the storage inspection image, or the
-runtime SecretSpec pin. When
-moving a pin, check its manager's file patterns and compare the dependencies
+the Restic restore image, or the storage inspection image. When moving a pin, check its manager's file patterns and compare the dependencies
 reported by a local extraction dry run.
 
 For a digest-pinned app-template image, put `tag@sha256:…` in `image.tag`.
@@ -97,7 +95,6 @@ defines the upstream compatibility boundary.
 - [Python project metadata](../../../../pyproject.toml)
 - [Python lock](../../../../uv.lock)
 - [Provider lock](../../../../terraform/.terraform.lock.hcl)
-- [CLI tool defaults](../../../../ansible/roles/cli_secrets/defaults/main.yml)
 - [App metadata](../../../../apps/selfhosted/renovate-operator/app.yaml)
 - [Helm values](../../../../apps/selfhosted/renovate-operator/values.yaml)
 - [Raw manifests](../../../../apps/selfhosted/renovate-operator/manifests)

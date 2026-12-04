@@ -5,7 +5,7 @@ import pytest
 
 @pytest.fixture
 def delivery(module_loader):
-    return module_loader("cli_secrets/filter_plugins/secret_delivery.py")
+    return module_loader("platform/filter_plugins/secret_delivery.py")
 
 
 def test_root_requires_every_source_revision_and_sync(delivery):
@@ -23,27 +23,38 @@ def test_root_requires_every_source_revision_and_sync(delivery):
     assert not delivery.platform_root_ready(root, "new")
 
 
-def test_ready_requires_fresh_valid_timestamp(delivery):
+def test_ready_requires_fresh_success_for_this_refresh(delivery):
     now = datetime.now(timezone.utc)
-    resource = {
-        "status": {
-            "refreshTime": "2000-01-01T00:00:00Z",
-            "conditions": [{"type": "Ready", "status": "True"}],
-        }
+    metadata = {
+        "uid": "secret",
+        "generation": 1,
+        "annotations": {"force-sync": "request"},
     }
-    assert not delivery.platform_secret_ready(resource, now.timestamp())
-    resource["status"]["refreshTime"] = now.isoformat()
-    assert delivery.platform_secret_ready(resource, now.timestamp())
-    resource["status"]["refreshTime"] = "invalid"
-    assert not delivery.platform_secret_ready(resource, now.timestamp())
-    resource["status"]["refreshTime"] = now.isoformat()
-    resource["status"]["conditions"][0]["status"] = "False"
-    assert not delivery.platform_secret_ready(resource, now.timestamp())
-
-
-def test_provider_json_parser_never_surfaces_malformed_payload(delivery):
-    assert delivery.safe_from_json("PRIVATE_PROVIDER_DIAGNOSTIC") is None
-    assert delivery.safe_from_json('[{"id":"fixture"}]') == [{"id": "fixture"}]
+    patch = {"metadata": metadata, "status": {"syncedResourceVersion": "previous"}}
+    status = {
+        "conditions": [{"type": "Ready", "status": "True"}],
+        "refreshTime": now.isoformat(),
+        "syncedResourceVersion": "current",
+    }
+    resource = {"metadata": metadata, "status": status}
+    assert delivery.platform_secret_ready(resource, patch, now.timestamp())
+    for change in (
+        {"syncedResourceVersion": "previous"},
+        {"refreshTime": "2000-01-01T00:00:00Z"},
+        {"refreshTime": "invalid"},
+        {"conditions": [{"type": "Ready", "status": "False"}]},
+    ):
+        assert not delivery.platform_secret_ready(
+            resource | {"status": status | change}, patch, now.timestamp()
+        )
+    for change in (
+        {"uid": "replacement"},
+        {"generation": 2},
+        {"annotations": {"force-sync": "other"}},
+    ):
+        assert not delivery.platform_secret_ready(
+            resource | {"metadata": metadata | change}, patch, now.timestamp()
+        )
 
 
 def test_only_children_owned_by_expected_appset_count(delivery):
