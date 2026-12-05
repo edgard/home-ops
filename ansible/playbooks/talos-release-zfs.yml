@@ -1,0 +1,10 @@
+---
+- name: Verify and release the Talos ZFS import policy
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Verify pool members and stage the import policy
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: release_zfs
+      when: not ansible_check_mode

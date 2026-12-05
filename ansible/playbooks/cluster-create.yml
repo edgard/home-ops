@@ -1,19 +1,22 @@
 ---
-- name: Create Talos cluster and bootstrap platform
+- name: Create Talos cluster and issue kubeconfig
   hosts: localhost
   gather_facts: false
   tasks:
-    - name: Preflight all bootstrap inputs before node mutation
+    - name: Verify the workstation revision before generating configuration
       ansible.builtin.include_role:
-        name: platform
-        tasks_from: preflight
-      vars:
-        platform_preflight_cluster: true
+        name: talos
+        tasks_from: verify_revision
 
     - name: Generate Talos configuration
       ansible.builtin.include_role:
         name: talos
         tasks_from: generate
+
+    - name: Verify the same revision immediately before applying configuration
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: verify_revision
 
     - name: Apply Talos configuration
       ansible.builtin.include_role:
@@ -23,15 +26,4 @@
     - name: Bootstrap Talos control plane
       ansible.builtin.include_role:
         name: talos
-        tasks_from: bootstrap
-
-    - name: Report the held storage boundary on first bootstrap
-      when: not ansible_check_mode and not talos_live_zfs.released
-      ansible.builtin.debug:
-        msg: Talos and Kubernetes are ready. Complete the physical pool inspection, release and reboot before running task platform:foundation.
-
-    - name: Bootstrap platform
-      when: not ansible_check_mode and talos_live_zfs.released
-      ansible.builtin.include_role:
-        name: platform
         tasks_from: bootstrap

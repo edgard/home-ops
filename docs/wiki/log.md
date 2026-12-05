@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Separate Talos recovery from platform installation
+
+[Cluster creation](architecture/talos-bootstrap.md) verifies the workstation checkout and finishes with a healthy control plane and kubeconfig. The [operator credential runbook](operations/secrets-maintenance.md) covers the separate Talos and platform phases. ZFS release stages only the verified policy from the live node.
+
 ## [2026-12-05] revision | Document cluster and workstation recovery
 
 The [recovery procedure](operations/velero-recovery.md) rebuilds the control plane from Git, verifies restored Velero claims before releasing writers, and checks Grafana’s provisioned alert rules before enabling notifications. [Workstation enrollment](architecture/backup-recovery.md#workstation-enrollment) covers Kopia setup and coverage.

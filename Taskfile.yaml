@@ -232,7 +232,7 @@ tasks:
 
   # High-level cluster lifecycle
   cluster:create:
-    desc: Bootstrap Talos and Kubernetes, then install the foundation once the ZFS member policy is active
+    desc: Bootstrap Talos and Kubernetes and issue kubeconfig
     dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
@@ -297,7 +297,7 @@ tasks:
         - ZFS_MEMBER_PARTUUIDS
         - TALOS_ZFS_RELEASE_CONFIRM
     cmds:
-      - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/talos-apply.yml -e talos_release_zfs=true"
+      - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/talos-release-zfs.yml"
 
   talos:bootstrap:
     desc: Bootstrap Talos control plane and kubeconfig

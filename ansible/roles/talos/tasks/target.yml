@@ -2,12 +2,16 @@
 - name: Check target inputs
   ansible.builtin.import_tasks: target_inputs.yml
 
+- name: Require the attested server public key before first contact
+  ansible.builtin.assert:
+    that: talos_maintenance_fingerprint | length == 44 and talos_maintenance_fingerprint is match('^[A-Za-z0-9+/]{43}=$')
+    fail_msg: TALOS_MAINTENANCE_FINGERPRINT must be a padded, base64-encoded SHA-256 digest of the attested server public key.
+  when: talos_first_contact | default('') | length > 0
+
 - name: Select the Talos endpoint for this operation
-  vars:
-    talos_fingerprint_flags: "{{ ['--cert-fingerprint', talos_maintenance_fingerprint] if talos_maintenance_fingerprint else [] }}"
   ansible.builtin.set_fact:
     talos_target_endpoint: "{{ talos_first_contact | default('') or talos_node }}"
-    talos_target_auth_flags: "{{ ['--insecure'] + talos_fingerprint_flags if talos_first_contact | default('') else [] }}"
+    talos_target_auth_flags: "{{ ['--insecure', '--cert-fingerprint', talos_maintenance_fingerprint] if talos_first_contact | default('') else [] }}"
 
 - name: Select the authenticated client and target arguments
   ansible.builtin.set_fact:

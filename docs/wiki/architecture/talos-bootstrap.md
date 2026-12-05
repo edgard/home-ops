@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `f7fdf67c` and this revision.
+Status: current. Reviewed against: `a1fd3d90` and this revision.
 
 ## Identify the node
 
@@ -31,8 +31,8 @@ when replacing the boot device.
 For a new node, set `TALOS_MAINTENANCE_NODE` to the physical NIC's initial
 DHCP address. Set `TALOS_MAINTENANCE_FINGERPRINT` to the padded base64 SHA-256
 public-key fingerprint from the trusted physical console or first-contact
-record. Each maintenance read and configuration submission then verifies the
-same key. The final endpoint uses authenticated Talos credentials. Every apply
+record. First contact requires this fingerprint. Every maintenance read and
+configuration submission verifies the same key. The final endpoint uses authenticated Talos credentials. Every apply
 checks the system disk and NIC before submitting configuration. Platform
 operations also match the Kubernetes node's hardware UUID and InternalIP
 against that endpoint.
@@ -109,11 +109,13 @@ ZFS kernel module and confirms the running extension imported no pool.
 Clear both maintenance variables after this transition. If the bridge changed
 addresses before an interruption, rerun at the final address.
 
-`task cluster:create` generates and applies this configuration and bootstraps
-fresh etcd. It pauses before platform installation while pool discovery is
-disabled. For an interrupted fresh bootstrap, `task talos:bootstrap` checks
-the local etcd member's health, voting status and advertised endpoints before
-issuing kubeconfig.
+`task cluster:create` checks the tracked checkout against canonical `master`
+using the workstation's GitHub SSH identity. It resolves only the Talos identity
+from 1Password and rechecks the verified revision and tracked files before
+generation and again before applying the configuration. It then bootstraps etcd. It finishes after
+verifying the healthy local voting member and issuing kubeconfig. Use
+`task talos:bootstrap` to resume an interrupted etcd bootstrap. Run
+`task platform:foundation` separately after pool release and reboot.
 
 To enroll storage, export the independently recorded `ZFS_POOL_GUID` and
 `ZFS_MEMBER_PARTUUIDS`. The latter is a space-separated list of four lowercase
@@ -132,7 +134,13 @@ the permanent dataset properties and exports the pool. If OpenZFS requires a
 forced import, first establish exclusive ownership and recover a cleanly
 exported pool before retrying this task.
 
-The task stages the four verified partition paths for the next planned reboot.
+The release task uses the live, authenticated machine configuration. It stages
+only the `zfs-service` policy and verifies that the active configuration and
+every other staged document are intact. The four paths take effect on the next
+planned reboot. Serialize release with other Talos configuration changes. If a
+release was interrupted or verification failed after staging, keep the node
+running and inspect both active and persistent machine configurations before a
+manual or Tuppr reboot. A pending configuration blocks another release.
 After reboot, `task platform:foundation` checks the active policy, physical
 pool, member identities and live dataset mounts before installing CSI. On its
 first enrollment set `ZFS_POOL_GUID`; the immutable `kube-system/storage-identity`

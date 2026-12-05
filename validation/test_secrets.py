@@ -12,6 +12,7 @@ def test_provider_receives_only_local_session_and_settings(cli):
     host = {
         "HOME": "/home/operator",
         "KUBECONFIG": "/tmp/config",
+        "SSH_AUTH_SOCK": "/tmp/workstation-agent",
         "OP_ACCOUNT": "personal",
         "OP_SESSION_personal": "local-session",
         "OP_SERVICE_ACCOUNT_TOKEN": "bypass",
@@ -41,12 +42,13 @@ def test_child_receives_only_requested_material_verbatim(cli):
     host = {
         "TALOS_SECRETS_YAML": value,
         "TALOS_NODE": "node",
+        "SSH_AUTH_SOCK": "/tmp/workstation-agent",
         "OP_SESSION_personal": "local-session",
         "OP_SERVICE_ACCOUNT_TOKEN": "bypass",
         "ESO_OP_SERVICE_ACCOUNT_TOKEN": "wrong-scope",
         "AWS_ACCESS_KEY_ID": "wrong-scope",
     }
-    assert cli.command_environment(host, "talos") == {
+    assert cli.command_environment(host, cli.PLAYBOOK_SCOPES["cluster-create.yml"]) == {
         "TALOS_NODE": "node",
         "TALOS_SECRETS_YAML": value,
     }

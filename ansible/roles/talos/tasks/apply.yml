@@ -4,20 +4,6 @@
   vars:
     talos_validate_material: false
 
-- name: Require authenticated access and explicit pool identity for releasing discovery
-  when: talos_release_zfs | default(false) | bool
-  ansible.builtin.assert:
-    that:
-      - not talos_maintenance_node
-      - talos_zfs_release_guid is match('^[1-9][0-9]{0,19}$')
-      - talos_zfs_release_guid | int < 2 ** 64
-      - lookup('env', 'TALOS_ZFS_RELEASE_CONFIRM') == talos_zfs_release_guid
-      - talos_debug_image | length > 0
-      - talos_zfs_member_uuids | length == 4
-      - talos_zfs_member_uuids | unique | length == 4
-      - talos_zfs_member_uuids | select('match', '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') | list | length == 4
-    fail_msg: Clear TALOS_MAINTENANCE_NODE and supply DEBUG_IMAGE, the recorded ZFS_POOL_GUID, its four space-separated lowercase ZFS_MEMBER_PARTUUIDS and TALOS_ZFS_RELEASE_CONFIRM equal to that GUID.
-
 - name: Verify the generated machine configuration matches the hardware and current upgrade targets (regenerate with task talos:gen if stale)
   no_log: true
   vars:
@@ -75,7 +61,6 @@
   ansible.builtin.include_tasks: complete_zfs.yml
   when:
     - not ansible_check_mode
-    - not (talos_release_zfs | default(false) | bool)
     - not talos_live_zfs.v1alpha1.module
 
 - name: Apply control plane configuration with the current ZFS discovery policy
@@ -84,12 +69,7 @@
   changed_when: true
   when:
     - not ansible_check_mode
-    - not (talos_release_zfs | default(false) | bool)
     - talos_live_zfs.v1alpha1.module
-
-- name: Verify and stage the four-member import policy for the next planned boot
-  ansible.builtin.include_tasks: release_zfs.yml
-  when: talos_release_zfs | default(false) | bool and not ansible_check_mode
 
 - name: Configure the final authenticated Talos endpoint
   when: not ansible_check_mode

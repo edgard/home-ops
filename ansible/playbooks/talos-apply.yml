@@ -3,6 +3,11 @@
   hosts: localhost
   gather_facts: false
   tasks:
+    - name: Direct the old ZFS release invocation to its dedicated playbook
+      ansible.builtin.assert:
+        that: not (talos_release_zfs | default(false) | bool)
+        fail_msg: Use task talos:release-zfs to stage only the ZFS import policy.
+
     - name: Apply Talos configuration
       ansible.builtin.include_role:
         name: talos

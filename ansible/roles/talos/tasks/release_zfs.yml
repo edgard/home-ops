@@ -1,7 +1,29 @@
 ---
+- name: Require authenticated access and explicit pool identity for releasing discovery
+  ansible.builtin.assert:
+    that:
+      - not talos_maintenance_node
+      - talos_zfs_release_guid is match('^[1-9][0-9]{0,19}$')
+      - talos_zfs_release_guid | int < 2 ** 64
+      - lookup('env', 'TALOS_ZFS_RELEASE_CONFIRM') == talos_zfs_release_guid
+      - talos_debug_image | length > 0
+      - talos_zfs_member_uuids | length == 4
+      - talos_zfs_member_uuids | unique | length == 4
+      - talos_zfs_member_uuids | select('match', '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') | list | length == 4
+    fail_msg: Clear TALOS_MAINTENANCE_NODE and supply DEBUG_IMAGE, the recorded ZFS_POOL_GUID, its four space-separated lowercase ZFS_MEMBER_PARTUUIDS and TALOS_ZFS_RELEASE_CONFIRM equal to that GUID.
+
+- name: Verify the authenticated node and system disk
+  ansible.builtin.import_tasks: target.yml
+  vars:
+    talos_first_contact: ""
+
+- name: Read active and persistent machine configurations before inspecting storage
+  ansible.builtin.import_tasks: read_zfs_state.yml
+
 - name: Require a guarded or released service with the explicit ZFS module
   ansible.builtin.assert:
     that:
+      - not talos_live_zfs.pending
       - talos_live_zfs.v1alpha1.module
       - talos_live_zfs.v1alpha1.policy == talos_zfs_guard or talos_live_zfs.released
 
@@ -24,13 +46,37 @@
   ansible.builtin.set_fact:
     talos_released_zfs: "{{ talos_zfs_guard | combine({'environment': ['ZPOOL_IMPORT_PATH=' + talos_zfs_members | join(':')]}) }}"
 
+- name: Remember the verified active configuration
+  ansible.builtin.set_fact:
+    talos_zfs_before: "{{ talos_live_zfs.v1alpha1 }}"
+
+- name: Recheck active and persistent state after probing the pool
+  ansible.builtin.include_tasks: read_zfs_state.yml
+
+- name: Stop if the machine configuration changed during storage inspection
+  ansible.builtin.assert:
+    that:
+      - not talos_live_zfs.pending
+      - talos_live_zfs.v1alpha1 == talos_zfs_before
+    fail_msg: Inspect active and staged configuration before retrying ZFS release.
+
 - name: Stage the verified four-member policy for the planned reboot
   when: talos_live_zfs.v1alpha1.policy != talos_released_zfs
+  vars:
+    talos_remove_zfs_policy:
+      apiVersion: v1alpha1
+      kind: ExtensionServiceConfig
+      name: zfs-service
+      $patch: delete
+  no_log: true
   ansible.builtin.command:
-    argv: "{{ talos_authenticated_client + ['apply-config', '--mode=staged', '--file', talos_controlplane_config_path, '--config-patch', talos_released_zfs | to_json] }}"
+    argv: "{{ talos_authenticated_client + ['patch', 'mc', '--mode=staged', '--patch', talos_remove_zfs_policy | to_json, '--patch', talos_released_zfs | to_json] }}"
+    expand_argument_vars: false
   changed_when: true
 
-- name: Verify the staged allowlist and the unchanged active policy
+- name: Verify only the intended policy changed in the staged configuration
+  vars:
+    talos_staged_state: "{{ talos_zfs_staged.stdout | talos_zfs_state }}"
   when: talos_live_zfs.v1alpha1.policy != talos_released_zfs
   no_log: true
   ansible.builtin.command:
@@ -39,7 +85,9 @@
   changed_when: false
   until: >-
     talos_zfs_staged.rc == 0 and
-    (talos_zfs_staged.stdout | talos_zfs_state).v1alpha1.policy == talos_live_zfs.v1alpha1.policy and
-    (talos_zfs_staged.stdout | talos_zfs_state).get('persistent', {}).get('policy') == talos_released_zfs
+    talos_staged_state.v1alpha1 == talos_zfs_before and
+    talos_staged_state.persistent is defined and
+    talos_staged_state.persistent.policy == talos_released_zfs and
+    talos_staged_state.persistent.other_documents_sha256 == talos_zfs_before.other_documents_sha256
   retries: 10
   delay: 2

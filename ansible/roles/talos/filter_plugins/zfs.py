@@ -1,5 +1,6 @@
 """Read the import policy from native Talos machine resources without logging credentials."""
 
+import hashlib
 import re
 from uuid import UUID
 
@@ -45,6 +46,12 @@ def talos_zfs_state(resources):
                         raise ValueError
             result[key] = {
                 "policy": policy[0],
+                "policy_position": docs.index(policy[0]),
+                "other_documents_sha256": hashlib.sha256(
+                    yaml.safe_dump_all(
+                        doc for doc in docs if doc is not policy[0]
+                    ).encode()
+                ).hexdigest(),
                 "module": any(
                     (doc.get("kind"), doc.get("name")) == ("KernelModuleConfig", "zfs")
                     for doc in docs
