@@ -1,12 +1,12 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
-Cloudflare and Tailscale providers and an S3-compatible B2 backend. The Terraform
-Task commands use `op run` to supply backend credentials and provider variables
+Cloudflare and Tailscale providers and an S3-compatible B2 backend.
+`task tf:plan` and `task tf:apply` use `op run` to supply backend credentials and provider variables
 from the 1Password Homelab vault. Credential variables are sensitive. The
 root module accepts the zone ID as a nonsensitive input and marks it sensitive
 when passing it to the Cloudflare module. OpenTofu masks sensitive attributes
@@ -18,12 +18,15 @@ lock read-only, validate, and use the default OpenTofu workspace. `tf:apply`
 builds a new plan for that invocation and applies it without a prompt when
 changes exist. Its private temporary plan is removed on exit.
 
-The offline Terraform lint target initializes without a backend in temporary
-provider data and validates with the committed root provider lock read-only.
-Provider checksums cover macOS ARM64 and Linux AMD64; `tf:clean` preserves the
-lock. Provider changes update their declarations and lock together, using the
-OpenTofu registry. State, plans, and credentials remain ignored. A successful
-lint does not constitute an applied plan.
+`task lint:terraform` initializes providers in a temporary directory with the
+backend disabled and validates against the committed root lock. Provider
+checksums cover macOS ARM64 and Linux AMD64. Provider changes update their
+declarations and lock together, using the OpenTofu registry.
+
+`task tf:clean` runs locally without 1Password. In `TERRAFORM_DIR` (the
+repository's `terraform/` directory by default), it removes `.terraform/`
+and top-level, nonhidden files matching `*.tfplan` or `terraform.tfstate*`.
+It preserves the provider lock file and the remote B2 state.
 
 The Cloudflare provider pin and Renovate compatibility limit avoid the
 [query-parameter regression](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396)

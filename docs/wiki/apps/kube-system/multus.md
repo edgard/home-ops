@@ -1,11 +1,12 @@
 # Multus
 
 Purpose: Multus enables secondary network attachments.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `41fab18e`.
 
 ## Dependencies
 
-Its LAN bridge NetworkAttachmentDefinition is used by selected media and platform workloads.
+The [LAN bridge](../../../../apps/kube-system/multus/manifests/multus-lan-bridge.networkattachmentdefinition.yaml) connects pods to `br0`.
+[Home Assistant](../home-automation/homeassistant.md), [Scrypted](../home-automation/scrypted.md), [Jellyfin](../media/jellyfin.md) and the [Envoy Gateway proxy](../../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.envoyproxy.yaml) request it in their pod annotations.
 
 ## Data and recovery
 

@@ -1,7 +1,7 @@
 # Argo CD
 
 Purpose: Argo CD reconciles the applications generated from repository metadata.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Dependencies
 
@@ -23,10 +23,18 @@ alerts for persistent failures through the existing Telegram contact point.
 
 ## Operational note
 
-Its root Application and repository credential ExternalSecrets are part of the bootstrap path; changes to discovery need ApplicationSet validation.
+Foundation installs Argo CD and applies the `argocd-repo-credentials`
+ExternalSecret so the controller can read Git. On a fresh cluster, handoff
+verifies storage before creating the root Application. The root creates the
+`apps` ApplicationSet, and the generated Argo CD Application reconciles
+`argocd-credentials`, which supplies the admin password hash and modification
+time. `task argo:sync` requests a hard refresh of all Applications, or one
+selected with `app=<name>`. Argo CD's automated sync policy applies changes
+from `master`.
 
 ## Sources
 
+- [Foundation bootstrap](../../../../ansible/roles/platform/tasks/argocd.yml), [GitOps handoff](../../../../ansible/roles/platform/tasks/start_gitops.yml) and [application refresh](../../../../ansible/roles/argocd/tasks/refresh.yml)
 - [App metadata](../../../../apps/argocd/argocd/app.yaml)
 - [Helm values](../../../../apps/argocd/argocd/values.yaml)
 - [Raw manifests](../../../../apps/argocd/argocd/manifests)

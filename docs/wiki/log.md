@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Check recovery and operator documentation
+
+The [cold recovery runbook](operations/velero-recovery.md) now checks destinations under the storage lock and verifies the replacement backup store before writing to it. The [Talos runbook](architecture/talos-bootstrap.md), [Argo CD page](apps/argocd/argocd.md) and [Terraform guide](architecture/terraform.md) describe the merged operator commands. The review also updated [monitoring recovery](architecture/uptime.md), [LAN attachments](apps/kube-system/multus.md), [Paperless retrieval limits](operations/paperless-ai.md#native-index-and-answer-validation) and [validation coverage](architecture/validation.md).
+
 ## [2026-12-05] revision | Check empty-site storage before provisioning
 
 [First installation](architecture/gitops-delivery.md#first-installation-and-recovery) now inspects partial preparation before creating claims. The [cold-recovery procedure](operations/velero-recovery.md#coordinate-cold-storage-operations) coordinates manual restores and handoff under the same lock and verifies the named native snapshot hold.

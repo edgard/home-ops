@@ -1,11 +1,11 @@
 # Home Assistant
 
 Purpose: Home Assistant hosts home automation state and integrations.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `41fab18e`.
 
 ## Dependencies
 
-Uses the shared Gateway, OpenEBS ZFS appdata class, and a repository ConfigMap for configuration.
+Home Assistant uses the shared Gateway, OpenEBS ZFS appdata class and a repository ConfigMap for configuration. Its pod also requires the [Multus LAN bridge](../kube-system/multus.md) to attach its secondary interface with the IP and MAC addresses declared in the app values.
 
 ## Data and recovery
 

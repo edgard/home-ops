@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `f3d70c440454c49341d0606d47bdf502f87e3c4a` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -10,8 +10,8 @@ normal pytest arguments. See the [validation guide](../../../validation/README.m
 
 Native formatters, yamllint, Ruff, actionlint/ShellCheck, ansible-lint, bundled
 configuration schemas, and backendless OpenTofu validation retain their roles.
-Python dependencies are locked; checks neither install dependencies nor rewrite
-locks. OpenTofu uses temporary provider data and the root lock read-only.
+Python dependencies are locked. OpenTofu downloads the locked providers into
+temporary storage with the backend disabled and the root lock read-only.
 
 Kubernetes validation is a serial native-tool adapter with a private temporary
 workspace and isolated Helm homes/environment. It discovers app metadata/values,
@@ -39,17 +39,18 @@ of the permanent gate; configured safeguards remain in manifests and review.
 CI preserves Format, Lint, Tests, and Quality Gate. Lint installs Kubernetes tools
 and Ansible collections. Tests performs locked Python synchronization without
 collections or native/operator CLIs. Format still needs OpenTofu for formatting.
-JUnit results are uploaded on failure; failed, cancelled, or skipped dependencies
-reject Quality Gate.
+CI uploads available JUnit results after the Tests job, including on failure.
+Quality Gate requires Format, Lint and Tests to succeed.
 
 Extensive implementation verification is allowed, but temporary tests/fixtures
 are removed before merge and evidence is summarized in the PR. Retain only small
 checks for the enumerated risks; do not turn every implementation detail or prior
 outage into a permanent contract. Runtime operator guards remain authoritative.
 Removing lifecycle simulations intentionally removes ongoing bootstrap, restore,
-rollback, and transport regression coverage. The permanent recovery checks
-require checksum evidence for manual retained-data recovery and fence direct
-pool writers during cold recovery. Use an actual restore drill to verify
+rollback, and transport regression coverage. The offline [recovery checks](../../../validation/test_platform_recovery.py) cover
+committed platform inputs, storage ownership, CSI bindings and the writer fence.
+The [backup checks](../../../validation/test_backup_coverage.py) exercise backup
+and workstation coverage with synthetic records. Use an actual restore drill to verify
 services and data.
 
 ## Sources

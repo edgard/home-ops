@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `41fab18e`.
 
 Grafana owns Telegram notifications and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -83,13 +83,12 @@ an isolated success and resolves after two consecutive successes. Test missing
 scrapes separately. Open the uptime dashboard in a signed-out session and verify that Grafana asks
 for a login. Sign in and check that the uptime dashboard loads.
 
-To restore Gatus following a cutover failure, revert the cutover PR. Check
-Argo restores Gatus and its Telegram delivery, and that Grafana's
-comparison mute returns. Reverting the entire cutover also re-enables public
-sharing and restores the sharing Job. To keep dashboards private during
-rollback, retain the disabled public dashboard setting and omit the Job.
-Omit the retired Gatus route when restoring its alert checks.
-Both monitoring appdata volumes persist across this rollback.
+For a bad monitoring configuration change, revert the affected change in Git
+and verify that Argo CD reconciles it. If pool loss also destroyed monitoring
+data, restore the Grafana and VictoriaMetrics claims from a verified Velero
+backup. Before releasing writers, query a known metrics series from the
+recovered period and check Grafana’s provisioned alert rule UIDs with
+notification delivery blocked. Follow the [Velero recovery procedure](../operations/velero-recovery.md#verify-and-release-writers).
 
 ## Sources
 

@@ -1,7 +1,7 @@
 # Backup and recovery
 
 Purpose: connect deployed backup resources with the operator restore procedure.
-Status: current. Reviewed against: `f7fdf67c` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Velero, Kopia and B2
 
@@ -20,9 +20,7 @@ when a source moves or a machine retires. [Workstation installers](https://githu
 
 ## Recovery access
 
-Use the mirror receipt to select a checked offsite generation. The dedicated
-B2 bucket keeps current files and retains hidden and superseded versions for
-30 days. The [mirror runbook](../apps/backup-system/backup-store.md) covers
+Use the mirror receipt to select a checked offsite generation. The required B2 lifecycle keeps current files and retains hidden and superseded versions for 30 days. Confirm the effective lifecycle in the B2 console before selecting an older recovery point. The [mirror runbook](../apps/backup-system/backup-store.md) covers
 interrupted transfers and replacement datasets.
 
 Cluster recovery needs human access to the Talos identity at `op://Homelab/talos_secrets_yaml/value` and the ESO bootstrap token at `op://Personal/_home-ops-eso/token`. Follow the [operator recovery procedure](../operations/secrets-maintenance.md#recover-an-operator-machine) on a replacement machine.

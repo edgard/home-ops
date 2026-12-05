@@ -1,7 +1,7 @@
 # Backup object store
 
 Purpose: operate the local backup bucket, its B2 replica, and recovery after an interrupted mirror or pool loss.
-Status: current. Reviewed against: `321e03e2` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 The private S3 endpoint is `https://backups.edgard.org`. Velero writes under
 `backups/velero/` and standalone Kopia writes under `backups/workstations/`.
@@ -29,14 +29,14 @@ expiration and repository maintenance for the first comparison. Allow pending
 uploads to finish. Read the local dataset GUID with
 `zfs get -Hp -o value guid dpool/backups` on the enrolled node. Use that
 number and the independently verified destination bucket in a private shell.
-Verify that the dedicated B2 bucket is empty before the first enrollment.
+For a first enrollment, authenticate the B2 CLI with the same bucket key and verify the bucket has no file versions, including hidden ones. Retain any existing history and use the recovery procedure for a previously enrolled bucket.
 
 ```sh
 set -eu
 scratch=$(mktemp -d)
 kubectl -n backup-system exec deploy/backup-store -c app -- \
   sh /scripts/identity /store/buckets/backups "$guid" "$bucket" > "$scratch/enrollment"
-rclone lsf "replica:$bucket" --recursive --files-only > "$scratch/destination"
+b2 ls --versions --recursive "b2://$bucket" > "$scratch/destination"
 test ! -s "$scratch/destination"
 rclone copyto "$scratch/enrollment" "replica:$bucket/mirror-control/enrollment" --immutable
 kubectl -n backup-system create configmap backup-mirror-enrollment \
@@ -132,25 +132,7 @@ the frozen snapshot GUID. B2's 30-day noncurrent lifecycle bounds this
 point-in-time reconstruction. The current checked backup can include much
 older application recovery points.
 
-Materialize to an empty private recovery directory or a separate writable S3
-bucket. Use the same independently kept B2 key. Set `verified_at` to the
-chosen server timestamp in RFC 3339 UTC form with milliseconds. The
-date-qualified rclone source is read-only. Plan for B2 download limits and the
-space needed to rehydrate both prefixes.
-
-```sh
-mkdir "$recovery"
-rclone copy --b2-version-at "$verified_at" "replica:$bucket" "$recovery" \
-  --include '/velero/**' --include '/workstations/**'
-rclone check --b2-version-at "$verified_at" "replica:$bucket" "$recovery" \
-  --include '/velero/**' --include '/workstations/**'
-```
-
-A clean Kopia connection can restore directly from the copied workstation
-repository with its original password. Velero needs the copied catalog,
-namespace repositories, original repository password and writable scratch
-S3 for restore logs. Keep the B2 mirror out of restore writes. Run either
-recovery in isolation from scheduled writers.
+Follow [Select a verified B2 generation](../../operations/velero-recovery.md#select-a-verified-b2-generation) to match the receipt and enrollment and verify the downloaded contents. Stage a writable scratch S3 copy for Velero and a read-only Kopia connection for workstation recovery. Keep the selected historical source separate from both recovery clients.
 
 After pool loss, suspend the mirror, keep local writers stopped, and
 rehydrate the checked prefixes into the new bucket. Compare the full local

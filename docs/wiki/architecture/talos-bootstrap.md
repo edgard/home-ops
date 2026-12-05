@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Identify the node
 
@@ -15,8 +15,9 @@ Record replacement disks when their identities change. The
 [storage architecture](storage.md) defines the required physical pool, dataset
 properties and media and backup repository layout.
 
-Use the [Image Factory installer](../decisions/talos-image-factory.md) on
-the target SSD. Set `TALOS_NODE` to the final reserved address,
+Flash the [Image Factory disk image](../decisions/talos-image-factory.md) to
+the system SSD. Set `TALOS_NODE` to the reserved address required by the
+[physical target checks](../../../ansible/roles/talos/tasks/target_inputs.yml),
 `TALOS_INSTALL_DISK` to the SSD's whole-disk by-id path,
 `TALOS_INSTALL_SERIAL` to its serial and `TALOS_UPLINK_MAC` to the
 physical port's permanent MAC. The generated configuration names the node
@@ -29,13 +30,13 @@ the kernel does report. Regenerate the machine configuration with these inputs
 when replacing the boot device.
 
 For a new node, set `TALOS_MAINTENANCE_NODE` to the physical NIC's initial
-DHCP address. Set `TALOS_MAINTENANCE_FINGERPRINT` to the padded base64 SHA-256
+DHCP address on the same LAN. It must differ from the final reserved address. Set `TALOS_MAINTENANCE_FINGERPRINT` to the padded base64 SHA-256
 public-key fingerprint from the trusted physical console or first-contact
 record. First contact requires this fingerprint. Every maintenance read and
-configuration submission verifies the same key. The final endpoint uses authenticated Talos credentials. Every apply
-checks the system disk and NIC before submitting configuration. Platform
-operations also match the Kubernetes node's hardware UUID and InternalIP
-against that endpoint.
+configuration submission verifies the same key. The final endpoint uses authenticated
+Talos credentials. Every apply checks the system disk and NIC. Foundation, claim
+preparation, handoff and platform teardown also match the Kubernetes node's
+hardware UUID and InternalIP to that endpoint.
 
 ## Kubelet serving certificates
 
@@ -47,12 +48,12 @@ certificates with the cluster CA trusted by VictoriaMetrics and metrics-server.
 The default self-signed serving chain no longer needs a Git-managed CA pin.
 
 For an existing node, deploy and verify the approver first. Extract only the
-`KubeletConfig` document from the tracked patch to a temporary file. Preview a
-targeted patch:
+`KubeletConfig` document from the tracked patch to a temporary file. Set
+`KUBELET_PATCH_FILE` to its path and preview the patch.
 
 ```sh
 talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" patch mc --mode=no-reboot \
-  --dry-run --patch @<file>
+  --dry-run --patch "@${KUBELET_PATCH_FILE:?}"
 ```
 
 Then apply the same command without `--dry-run`.
@@ -60,11 +61,9 @@ Do not apply the entire bootstrap patch as an operational shortcut. This
 targeted change must preserve the node's active and staged storage policy.
 Talos may restart kubelet when the setting changes; do not force a node reboot.
 
-During the initial migration, merging the consumer trust changes before applying
-this Talos setting temporarily stops Kubernetes resource metrics and kubelet
-scrapes. Apply the targeted patch promptly after the approver is ready. For a
-fresh build, platform foundation installs the approver before kubelet-dependent
-observer log reads and retries those reads while the first certificate is issued.
+On a fresh build, platform foundation installs the approver before reading the
+storage observer's logs. It retries the reads while the first serving certificate
+is issued.
 
 Verify a `kubernetes.io/kubelet-serving` CSR from `system:node:homelab` becomes
 `Approved,Issued`. Verify the certificate actually served on port 10250 against
@@ -100,22 +99,22 @@ back the preference across the policies afterward.
 The four data HDDs can stay attached. Set `DEBUG_IMAGE` to a trusted Linux
 debug image or local archive with a shell, util-linux `nsenter` and standard
 coreutils. Host administration uses `talosctl debug --namespace inmem`.
-`task talos:gen` generates the machine and client configuration.
-`task talos:apply` first sends the standalone `zfs-service` setting
-`ZPOOL_IMPORT_PATH=/dev/null`, checks its rendered status while Talos is
-still in maintenance, then applies the control plane with that restriction.
-At the final authenticated address it verifies the setting, loads the explicit
-ZFS kernel module and confirms the running extension imported no pool.
-Clear both maintenance variables after this transition. If the bridge changed
-addresses before an interruption, rerun at the final address.
 
-`task cluster:create` checks the tracked checkout against canonical `master`
-using the workstation's GitHub SSH identity. It resolves only the Talos identity
-from 1Password and rechecks the verified revision and tracked files before
-generation and again before applying the configuration. It then bootstraps etcd. It finishes after
-verifying the healthy local voting member and issuing kubeconfig. Use
-`task talos:bootstrap` to resume an interrupted etcd bootstrap. Run
-`task platform:foundation` separately after pool release and reboot.
+On a fresh node, run `task cluster:create`. It verifies the clean tracked
+checkout against canonical `master` using workstation SSH, resolves the Talos
+identity from 1Password, and rechecks the verified revision before generating
+and applying the configuration. During first contact, it applies the standalone
+`zfs-service` setting `ZPOOL_IMPORT_PATH=/dev/null` and checks its rendered
+status before submitting the control plane configuration. At the final
+authenticated address it checks the restriction, loads the ZFS kernel module
+and confirms the running extension imported no pool. It finishes by bootstrapping
+etcd, verifying the healthy local voting member and issuing kubeconfig.
+
+Clear both maintenance variables once the node moves to its final address.
+For an interrupted apply after that transition, run `task talos:apply` at the
+final address. Use `task talos:gen` to regenerate the configuration and
+`task talos:bootstrap` to resume an interrupted etcd bootstrap. Platform
+installation starts separately after pool release and reboot.
 
 To enroll storage, export the independently recorded `ZFS_POOL_GUID` and
 `ZFS_MEMBER_PARTUUIDS`. The latter is a space-separated list of four lowercase
@@ -179,8 +178,19 @@ and maintenance Pods use explicit host mounts and the host's ZFS extension tools
 Platform foundation renders the [Envoy Gateway CRD chart](../apps/platform-system/envoy-gateway-crds.md)
 from the GitOps pin and values. Foundation checks the backup dataset at storage admission and HTTPRoute discovery before installing Argo CD. See
 [operator credential maintenance](../operations/secrets-maintenance.md)
-for its external credentials. Platform removal forwards its timeout through
-the Kubernetes collection's Helm `wait_timeout` parameter.
+for its external credentials.
+
+## Intentional teardown
+
+Both teardown commands require `TALOS_DESTROY_CONFIRM` to equal the recorded
+boot SSD serial in `TALOS_INSTALL_SERIAL`. They verify the physical node and
+Kubernetes context, then stop if any OpenEBS ZFS CSI PersistentVolume or
+`ZFSVolume` record remains.
+
+`task platform:destroy` deletes the GitOps root Application and uninstalls the
+bootstrap Helm releases in reverse order. `task cluster:destroy` performs that
+teardown, verifies the boot disk again, then resets Talos with
+`--wipe-mode=system-disk` and reboots the node.
 
 ## Sources
 
@@ -188,6 +198,7 @@ the Kubernetes collection's Helm `wait_timeout` parameter.
 - [Talos defaults](../../../ansible/roles/talos/defaults/main.yml) and [machine configuration generation](../../../ansible/roles/talos/tasks/generate.yml)
 - [Physical target checks](../../../ansible/roles/talos/tasks/target.yml)
 - [First-boot ZFS restriction](../../../ansible/roles/talos/tasks/preseed_zfs.yml) and [four-member release](../../../ansible/roles/talos/tasks/release_zfs.yml)
+- [Platform teardown](../../../ansible/roles/platform/tasks/destroy.yml) and [Talos system-disk reset](../../../ansible/roles/talos/tasks/reset.yml)
 - [Storage admission](../../../ansible/roles/platform/tasks/storage_mounts.yml)
 - [Upgrade targets](../../../apps/platform-system/tuppr/manifests) and [generation checks](../../../ansible/roles/talos/tasks/validate_generation.yml)
 - [Cached machine configuration checks before applying](../../../ansible/roles/talos/tasks/apply.yml)

@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -33,7 +33,7 @@ to discover operator tasks and their descriptions.
 - Format check: `task fmt:check`
 - Dependencies: `task deps` uses Python 3.14 by default (`PYTHON_BIN` override) and synchronizes locked Python dependencies into `.venv` and installs pinned Ansible collections; uv never downloads Python
 - Tests: `task test` runs the small serial offline suite in `validation/`
-- Lint: `task lint` runs native YAML/Python/schema/workflow/Ansible/OpenTofu checks only
+- `task lint` checks YAML, Python, schemas, workflows, Ansible and OpenTofu. It also renders every application and validates Kubernetes resources and data safeguards.
 - Complete gate: `task check` runs formatting checks, lint, then the small offline suite once
 - Focused native checks: `task lint:yaml`, `task lint:python`, `task lint:config`, `task lint:workflows`, `task lint:ansible`, `task lint:terraform`, `task lint:kubernetes`; focus pytest with `task test -- <path or options>`
 - Local prerequisites include OpenTofu and native Kubernetes CLIs. Operators also need the 1Password CLI. See the [test guide](../../validation/README.md)
@@ -41,8 +41,8 @@ to discover operator tasks and their descriptions.
 - Native adapters and small `test_*.py` files share `validation/`; pytest never renders charts or simulates lifecycle operations
 - Native validators retain syntax, schema, and deprecation checks; pytest owns the small offline checks
 - CI runs Format, Lint, and the offline Tests job and requires their combined `Quality Gate`
-- Before commit: `task fmt` followed by `task check`; neither checking nor testing installs dependencies
-- Sync ArgoCD app: `task argo:sync [app=<name>]` (GitOps: changes must be committed and pushed to repo first)
+- Before committing, run `task fmt` followed by `task check`. The native checks fetch charts, schemas and locked providers.
+- `task argo:sync [app=<name>]` requests a hard refresh of one Argo CD Application or all Applications. Argo’s automated sync policy applies changes merged into `master`.
 
 ## Developer Loop
 
@@ -123,8 +123,9 @@ controllers:
 - Mount the existing `media` claim for shared media and `backup-system/backup-store` for the backup bucket. Verify their mounted ZFS source before writers start.
 - Check each new eligible appdata claim appears in Velero’s completed DataUploads and verify its restore path.
 
-### ArgoCD Sync Waves
-`-4` CRDs → `-3` Controllers/DNS → `-2` Ingress/PVCs → `-1` k8tz → `0` Apps
+### Argo CD sync waves
+
+The [ApplicationSet](../../argocd/appsets/apps.appset.yaml) assigns wave `0` when an app omits `sync.wave`, as [Velero](../../apps/backup-system/velero/app.yaml) does. Negative waves order dependencies such as cert-manager, the Envoy Gateway CRDs and controller, and k8tz ahead of ordinary workloads.
 
 ### ExternalSecret Pattern
 `refreshInterval → secretStoreRef (name, kind) → target → data`
@@ -149,7 +150,6 @@ Direct reads use `onepassword-store` and a remote key of `<item>/<field>`.
   - Assert operational invariants and cross-file relationships, not duplicated versions, task names, positions, comments, or equivalent source spelling
   - Preserve runtime assertions for operator inputs and live state; offline tests supplement them
   - The [test guide](../../validation/README.md) defines which permanent checks may remain
-- `sync.wave` is required in every `apps/*/*/app.yaml` and stays within `-4` to `0`
 - Kubernetes target version comes from `apps/platform-system/tuppr/manifests/tuppr-kubernetes.kubernetesupgrade.yaml`
 - Talos target version comes from `apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml`; Tuppr applies both upgrade types after GitOps sync
 - The native Kubernetes adapter owns a private temporary workspace and runs Helm,
@@ -159,9 +159,9 @@ Direct reads use `onepassword-store` and a remote key of `<item>/<field>`.
   - Keep operator orchestration in playbooks and roles. Task may launch native
     CLIs such as `op run` to resolve the required credential scope.
     Do not reintroduce a top-level scripts workflow.
-  - The Terraform tasks invoke native OpenTofu through the scoped launcher.
+  - `tf:plan` and `tf:apply` invoke native OpenTofu through the scoped launcher. `tf:clean` removes local files.
   - Role-owned defaults live in `ansible/roles/*/defaults/main.yml`; inventory vars stay limited to local/site inputs.
-  - Kubernetes operations use `kubernetes.core` modules with `kube_context`; avoid adding `kubectl` tasks.
+  - Prefer `kubernetes.core` with the selected context. Claim creation and storage lock acquisition use `kubectl create` so an existing object causes the request to fail.
   - Operator commands resolve their scoped 1Password references with the signed-in human CLI session. Keep only nonsecret settings in ignored `.envrc`.
   - Talos generation and recovery use the existing `TALOS_SECRETS_YAML` identity from the Homelab vault.
   - Legacy plaintext Talos secrets at `ansible/roles/talos/files/secrets.yaml` remain git-ignored and must not be reintroduced.

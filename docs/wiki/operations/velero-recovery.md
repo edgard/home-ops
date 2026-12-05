@@ -1,19 +1,32 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Select a recovery point
 
-Use the Velero CLI release pinned in the [application metadata](../../../apps/backup-system/velero/app.yaml). Start with an explicit target kubeconfig, context and owner-private work directory. All commands below run from the repository root. Set `BACKUP` to the chosen completed backup name.
+Start a dedicated recovery shell in the repository root. Create a private directory on the first run. On an interrupted recovery, set `PRIVATE` to the existing directory with its receipt, target record and lock UID.
 
 ```sh
+set -eu
 umask 077
-PRIVATE=$(mktemp -d)
+PRIVATE=$(mktemp -d)  # First run only
+```
+
+For a workstation file, [stage the verified B2 generation](#select-a-verified-b2-generation) and [restore the file](#restore-a-workstation-file-from-b2). Same-bucket B2 scratch works without a cluster. For a fresh control plane, stage the generation if needed and follow the [bootstrap sequence](#bootstrap-a-fresh-control-plane).
+
+For PVC recovery, use the Velero CLI release pinned in the [application metadata](../../../apps/backup-system/velero/app.yaml). Once the control plane is available, set `KUBECONFIG` and `KUBE_CONTEXT` to the verified target and define the CLI commands in the recovery shell.
+
+```sh
 export KUBECONFIG KUBE_CONTEXT
 k() { kubectl --kubeconfig "${KUBECONFIG:?}" --context "${KUBE_CONTEXT:?}" "$@"; }
 v() { velero --kubeconfig "${KUBECONFIG:?}" --kubecontext "${KUBE_CONTEXT:?}" -n backup-system "$@"; }
 k get nodes -o wide
+```
+
+Once the local or recovery Velero server has synchronized the selected completed backup, set `BACKUP` to its name and inspect the archive.
+
+```sh
 v backup get
 v backup describe "$BACKUP" --details
 v backup download "$BACKUP" --output "$PRIVATE/backup.tar.gz"
@@ -42,7 +55,7 @@ For an actual replacement of live application data, first restore into isolation
 
 ## Select a verified B2 generation
 
-During pool loss or a B2-only drill, isolate the production endpoint from the recovery target. Use the single bucket-scoped `backup_b2` application key, the original Velero repository password, and the known bucket from 1Password. Preserve the selected mirror receipt and enrollment outside the recovery target. B2 lifecycle retention bounds how far back a complete generation remains available. Check download and local scratch capacity before staging both prefixes.
+During pool loss or a B2-only drill, isolate the production endpoint from the recovery target. Use the known bucket and its scoped `backup_b2` application key from 1Password. Staging uses the B2 key. Retrieve the password for the selected repository when connecting Velero or Kopia. Preserve the selected mirror receipt and enrollment outside the recovery target. B2 lifecycle retention bounds how far back a complete generation remains available. Check download and scratch capacity for the selected prefixes.
 
 1. With the B2 CLI authenticated using that same bucket key, run `b2 ls --versions --json "b2://$B2_BUCKET/mirror-control/"`. Select an `upload` of exactly `mirror-control/last-verified`. Record its `fileId` and B2 `uploadTimestamp` in milliseconds. Download that exact version with `b2 file download "b2id://$RECEIPT_ID" "$PRIVATE/receipt"`. The marker’s own `verified-utc` field and a source file modification time can precede publication.
 2. Convert the chosen server time to RFC 3339 UTC with milliseconds. Give the point-in-time read its own rclone remote, `history`, so a separate destination can accept writes. Supply the `history` and ordinary `replica` B2 remotes with the same bucket key. Configure `scratch` as an isolated, writable S3 endpoint reachable from the recovery cluster, or use a unique `recovery/<uuid>` prefix in the **same B2 bucket** with the existing key.
@@ -59,10 +72,11 @@ During pool loss or a B2-only drill, isolate the production endpoint from the re
    test "$(shasum -a 256 "$PRIVATE/enrollment" | cut -d ' ' -f1)" = "$(awk '$1=="identity-sha256" {print $2}' "$PRIVATE/receipt")"
    ```
 
-3. Set `DEST` to an empty scratch bucket root, for example `scratch:recovery`, or `replica:$B2_BUCKET/recovery/$RECOVERY_UUID`. For a full rebuild stage `velero` and `workstations`. An isolated PVC drill needs only `velero`. Check every selected prefix, including catalogs and repository configuration, from the **same** point-in-time view. Preserve these staged bytes as the source for rehydration. If restore software will modify that staging area, use a second disposable copy or re-copy from the historical view before rehydration.
+3. Set `DEST` to an empty scratch bucket root, for example `scratch:recovery`, or `replica:$B2_BUCKET/recovery/$RECOVERY_UUID`. For a full rebuild stage both prefixes as shown. For a PVC drill change the first line to `set -- velero`. For a workstation file use `set -- workstations`. Check every selected prefix, including catalogs and repository configuration, from the **same** point-in-time view. Preserve these staged bytes as the source for rehydration. If restore software will modify that staging area, use a second disposable copy or re-copy from the historical view before rehydration.
 
    ```sh
-   for prefix in velero workstations; do
+   set -- velero workstations
+   for prefix in "$@"; do
      rclone copy "$SRC/$prefix" "$DEST/$prefix" --checksum --immutable || exit 1
      rclone check "$SRC/$prefix" "$DEST/$prefix" --download || exit 1
    done
@@ -123,8 +137,8 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
 ## Bootstrap a fresh control plane
 
-1. Isolate the original node, disks, production endpoints and any competing writers. Use the independently saved Talos identity, recovery kubeconfig and 1Password access. Check the physical system disk and pool/member identities. On new media, prepare the required datasets and enroll the new GUIDs. On surviving media, verify the existing GUIDs and preserve its held snapshots. Follow the [Talos bootstrap and ZFS release procedure](../architecture/talos-bootstrap.md#identify-the-node) and [storage layout](../architecture/storage.md). CSIs and Velero cannot reconstruct shared media, dump contents or a lost backup store dataset.
-2. Run `task platform:foundation` after releasing the verified ZFS pool and rebooting. It installs Argo CD itself and the storage, network and secret foundations. Confirm that `argocd/root`, application writers and expected app PVCs are absent, and the CSI controller, node plugin and snapshot APIs are ready. After these checks, acquire the [cold-recovery lock](#coordinate-cold-storage-operations). Velero creates fresh claims during restore. The explicit empty-site `platform:claims` procedure is reserved for a new installation.
+1. Isolate the original node, disks, production endpoints and any competing writers. Use the saved Talos identity and physical recovery inventory with 1Password access. Check the physical system disk and pool/member identities. On new media, prepare the required datasets and enroll the new GUIDs. On surviving media, verify the existing GUIDs and preserve its held snapshots. Follow the [Talos bootstrap and ZFS release procedure](../architecture/talos-bootstrap.md#identify-the-node) and [storage layout](../architecture/storage.md). CSIs and Velero cannot reconstruct shared media, dump contents or a lost backup store dataset.
+2. On fresh etcd, `task cluster:create` issues the recovery kubeconfig. Use it with the [cluster CLI commands](#select-a-recovery-point) to verify the target node. Run `task platform:foundation` after releasing the verified ZFS pool and rebooting. It installs Argo CD itself and the storage, network and secret foundations. Confirm that the CSI controller, node plugin and snapshot APIs are ready. Acquire the [cold-recovery lock](#coordinate-cold-storage-operations), then verify the absence of `argocd/root`, application writers and the expected destination PVCs while holding it. Velero creates fresh claims during restore. The explicit empty-site `platform:claims` procedure is reserved for a new installation.
 
 3. Set `S3_BUCKET`, `S3_URL`, `S3_REGION` and `S3_PREFIX` to the tested scratch location. Both the node agent and operator need to reach it. A scratch gateway uses its own local S3 credentials and `S3_PREFIX=velero`. For same-bucket B2 scratch use the actual regional S3 URL, current B2 key and `S3_PREFIX=recovery/$RECOVERY_UUID/velero`. Prepare a mode-0600 AWS shared-credentials file at `$PRIVATE/cloud` containing a `[default]` profile for that endpoint. Retrieve the original repository password directly into its own private file. Never use a fresh password for a recovery installation.
 
@@ -155,7 +169,7 @@ Keep the restore lock through transfers, content verification, checkpointing and
    v backup get
    ```
 
-4. Confirm there are no schedules and that the selected backup has synchronized from scratch. Run `v restore create "$RESTORE" --from-backup "$BACKUP"` into the original four namespaces on this empty target. Wait for `Completed`, read `v restore describe "$RESTORE" --details`, and inspect every `DataDownload` selected by `velero.io/restore-name=$RESTORE`. Require exactly the expected claim set, each transfer completed and each target binding ready. A retry against partly restored claims can skip them. Preserve the failed attempt and retry only into independently verified empty targets. [Velero data movement](https://velero.io/docs/v1.19/csi-snapshot-data-movement/)
+4. Confirm there are no schedules and that the selected backup has synchronized from scratch. [Inspect the archive](#select-a-recovery-point) to identify the expected claims. Immediately before submitting the restore, confirm the recorded lock UID is still current, the root and writers are absent, and every destination claim from the archive is still absent. Run `v restore create "$RESTORE" --from-backup "$BACKUP"` into the original four namespaces on this empty target. Wait for `Completed`, read `v restore describe "$RESTORE" --details`, and inspect every `DataDownload` selected by `velero.io/restore-name=$RESTORE`. Require exactly the expected claim set, each transfer completed and each target binding ready. A retry against partly restored claims can skip them. Preserve the failed attempt and retry only into independently verified empty targets. [Velero data movement](https://velero.io/docs/v1.19/csi-snapshot-data-movement/)
 
 ## Verify and release writers
 
@@ -167,7 +181,9 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
 ## Rehydrate the primary and hand off
 
-1. Keep all backup schedules, mirror and maintenance jobs, and workstation writers stopped. On a replacement `dpool/backups` mount, start only the private VersityGW Deployment, Service and ServiceAccount before handoff. Apply the store's static PV, PVC, scripts ConfigMap and two **local** ExternalSecrets (`backup-store-admin`, `backup-store-clients`). Render its pinned Helm chart with the store's values and apply **only** the `backup-store` Deployment, ServiceAccount and ClusterIP Service. Keep the HTTPRoute and all CronJobs absent. Verify the matched pool and dataset GUID, boot marker and `backup-store` PV binding. Use a loopback port forward for operator access.
+1. Keep schedules, maintenance and workstation writers stopped throughout rehydration. Before starting the gateway, verify the host and kubelet see the intended `dpool/backups` ZFS mount on the enrolled pool. Record the observed pool GUID in `ZFS_POOL_GUID` and replacement dataset GUID in `DEST_DATASET_GUID`. Preserve a surviving primary intact and stage recovery on isolated media. Proceed only on an identified replacement or the same isolated destination recorded for this recovery. The gateway's init container can write bucket directories and policy as soon as the Deployment starts.
+
+   Apply the static storage objects and local ExternalSecrets. Verify the Bound PVC's UID matches the PV claim reference, its local path and node match the verified mount, and the CSI marker matches this boot before deploying the gateway. [Storage layout](../architecture/storage.md) · [Gateway mount and initialization checks](../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.yaml)
 
    ```sh
    store=apps/backup-system/backup-store
@@ -175,6 +191,13 @@ Keep the restore lock through transfers, content verification, checkpointing and
      backup-store-scripts.configmap backup-store-admin.externalsecret backup-store-clients.externalsecret; do
      k apply -f "$store/manifests/$object.yaml" || exit 1
    done
+   k -n backup-system get pvc backup-store -o yaml
+   k get pv backup-store -o yaml
+   ```
+
+   After verification, start only the private Deployment, ServiceAccount and Service. Keep the route and CronJobs absent.
+
+   ```sh
    store_version=$(.venv/bin/python -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["chart"]["version"])' "$store/app.yaml")
    helm template backup-store oci://ghcr.io/bjw-s-labs/helm/app-template --version "$store_version" \
      -n backup-system -f "$store/values.yaml" > "$PRIVATE/store.yaml"
@@ -182,20 +205,44 @@ Keep the restore lock through transfers, content verification, checkpointing and
      < "$PRIVATE/store.yaml" > "$PRIVATE/gateway-only.yaml"
    k -n backup-system apply -f "$PRIVATE/gateway-only.yaml"
    k -n backup-system rollout status deployment/backup-store
-   k -n backup-system port-forward --address 127.0.0.1 svc/backup-store 19080:8080
    ```
 
-2. In a separate shell, configure S3 remotes `primary-velero` and `primary-workstations` for `http://127.0.0.1:19080`, `us-east-1`, path-style access and their corresponding local prefix credentials. Use the `history` remote already fixed to the selected B2 receipt. Rehydrate through the replacement gateway's S3 API so it recreates its POSIX object metadata. Keep the trailing slash on the empty destination prefix so rclone treats it as a directory.
+2. In a second terminal, set the verified recovery kubeconfig and context and run just the loopback port forward. Wait for it to report that it is listening.
 
    ```sh
+   kubectl --kubeconfig "${KUBECONFIG:?}" --context "${KUBE_CONTEXT:?}" -n backup-system \
+     port-forward --address 127.0.0.1 svc/backup-store 19080:8080
+   ```
+
+   Run all checks and copies in the original recovery shell, which holds the receipt-pinned `history` remote, `SRC` and `PRIVATE`. Configure the rclone S3 remotes `primary-velero` and `primary-workstations` with their respective gateway credentials, region `us-east-1` and path-style access at `http://127.0.0.1:19080`. List both destination prefixes before writing to either. With a trailing slash and S3 directory markers disabled, a successful empty listing identifies a fresh prefix. Any listing error stops the recovery. Keep the private target record across retries. A retry requires the same receipt and physical destination, plus a byte-for-byte match for every already-copied object against that historical view.
+
+   ```sh
+   [ "${SRC:?}" = "history:${B2_BUCKET:?}" ] || exit 1
+   [ "${RCLONE_CONFIG_HISTORY_VERSION_AT:?}" = "${ASOF:?}" ] || exit 1
+   record="${PRIVATE:?}/rehydration-target"
+   target="${RECEIPT_ID:?} ${ZFS_POOL_GUID:?} ${DEST_DATASET_GUID:?}"
+   if [ -e "$record" ]; then
+     [ "$(cat "$record")" = "$target" ] || exit 1
+   fi
    for prefix in velero workstations; do
      dst="primary-$prefix:backups/$prefix/"
-     rclone copy "$SRC/$prefix" "$dst" --s3-no-check-bucket --immutable || exit 1
+     rclone lsf "$dst" --s3-no-check-bucket --s3-directory-markers=false > "$PRIVATE/existing-$prefix" || exit 1
+     if [ -s "$PRIVATE/existing-$prefix" ]; then
+       [ -f "$record" ] || exit 1
+       rclone check "$dst" "${SRC:?}/$prefix" --one-way --download --s3-no-check-bucket || exit 1
+     fi
+   done
+   if [ ! -e "$record" ]; then
+     (set -C; printf '%s\n' "$target" > "$record") || exit 1
+   fi
+   for prefix in velero workstations; do
+     dst="primary-$prefix:backups/$prefix/"
+     rclone copy "$SRC/$prefix" "$dst" --s3-no-check-bucket --ignore-existing || exit 1
      rclone check "$SRC/$prefix" "$dst" --s3-no-check-bucket --download || exit 1
    done
    ```
 
-   Confirm all five repository markers, the selected backup, and the known workstation snapshot and file. Verify the new dataset's enrollment against the same B2 bucket using the [store procedure](../apps/backup-system/backup-store.md). Preserve earlier receipts. If a surviving local store is newer than the selected view, keep it intact and stage this recovery on isolated media. A restore to an earlier B2 generation can leave newer keys in the live B2 prefixes. Reconcile the intended primary generation with the current replica under operator review before resuming the outbound mirror; its replacement-identity check requires equality before overwriting cloud data.
+   Confirm all five repository markers, the selected backup, and the known workstation snapshot and file. Verify the new dataset's enrollment against the same B2 bucket using the [store procedure](../apps/backup-system/backup-store.md). Preserve earlier receipts. A restore to an earlier B2 generation can leave newer keys in the live B2 prefixes. Reconcile the intended primary generation with the current replica under operator review before resuming the outbound mirror; its replacement-identity check requires equality before overwriting cloud data.
 
 3. Close the port forward and remove the temporary gateway Deployment, then wait for its pods to terminate. Retain the verified PV, claim and dataset. The writer gate examines controller templates as well as running pods, so scaling a deployment to zero is insufficient when it mounts protected storage. Confirm there are no live or scheduled producers or test workloads with writable mounts. Stop the recovery Velero deployment and node agent once transfers finish. Remove only the two manually created scratch credential Secrets before the normal ExternalSecrets take ownership and confirm GitOps will set `homelab` to the verified local store. Release the cold-restore lock with `release_storage_lock "$(cat "$PRIVATE/cold-restore.lock-uid")"` and require success. Handoff acquires its own lock and rechecks the writer fence and storage evidence. Set `PLATFORM_RECOVERY_FILE` to the absolute private evidence path and run `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. Observe Argo reconciliation, both Velero workloads, local BSL availability, application checks, a complete new local backup, and a checked B2 mirror. For a drill, record results and release only the identified scratch resources after checking the relevant `Retain` handles.
 

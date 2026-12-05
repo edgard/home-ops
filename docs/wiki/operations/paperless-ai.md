@@ -2,7 +2,7 @@
 
 Purpose: configure saved AI behavior and recover document processing while
 preserving original files and manual metadata.
-Status: current. Reviewed against: `f73a66d4d60b9fd7e373eb1cfcbde4e8df270083`.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Ownership and saved configuration
 
@@ -129,12 +129,12 @@ an older queued job can replace a newer manual refresh. Once idle, update the
 index and compare its document modification timestamps with current documents.
 Check saved configuration and history separately from index insertion counters,
 which can grow while queued jobs finish. See the upstream
-[task payload](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/documents/tasks.py)
-and [index replacement](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/paperless_ai/indexing.py).
+[task payload](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/documents/tasks.py)
+and [index replacement](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/paperless_ai/indexing.py).
 
 Validate multilingual retrieval, native suggestions and streaming chat with source
-links, and refresh after an actual content/field change. Native chat retrieves five
-chunks per question and shows at most three document references. It cannot prove
+links, and refresh after an actual content/field change. Native chat retrieves up to five chunks per question and can cite up to five
+distinct documents the user is permitted to see. Multiple chunks can come from the same document. It cannot prove
 an exhaustive archive-wide total. For completeness-sensitive work, select the
 documents explicitly, check content/context coverage, and verify structured values
 and generated document labels against the source. Keep ad-hoc GPT analysis
@@ -149,11 +149,11 @@ available for selected-document work.
 - [GPT field extraction and reference resolution](https://github.com/icereed/paperless-gpt/blob/v0.31.0/app_llm.go)
 - [GPT field write modes](https://github.com/icereed/paperless-gpt/blob/v0.31.0/paperless.go)
 - [GPT reference lookup coverage](https://github.com/icereed/paperless-gpt/blob/v0.31.0/paperless_search.go)
-- [Native AI workflow actions](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/documents/workflows/ai.py)
-- [Native field definitions](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/documents/models.py)
-- [Native index administration](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/docs/administration.md#llm-index)
-- [Native index content](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/paperless_ai/embedding.py)
-- [Native chat retrieval limits](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/paperless_ai/chat.py)
+- [Native AI workflow actions](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/documents/workflows/ai.py)
+- [Native field definitions](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/documents/models.py)
+- [Native index administration](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/docs/administration.md#llm-index)
+- [Native index content](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/paperless_ai/embedding.py)
+- [Native chat retrieval limits](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/paperless_ai/chat.py)
 
 ## Related pages
 
