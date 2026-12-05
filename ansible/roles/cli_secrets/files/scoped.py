@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ SCOPE_FILES = {
 }
 PLAYBOOK_SCOPES = {
     "talos-generate.yml": "talos",
-    "cluster-create.yml": "cluster",
+    "cluster-create.yml": "talos",
     "platform-bootstrap.yml": "platform",
     "platform-claims.yml": "platform",
     "platform-handoff.yml": "platform",
@@ -71,6 +72,54 @@ def command_environment(host, scope):
     return env
 
 
+def verified_cluster_revision():
+    """Check the workstation checkout against the canonical SSH remote before op run."""
+    root = FILES.parents[3]
+    env = {
+        key: os.environ[key]
+        for key in ("HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "SSH_AUTH_SOCK")
+        if key in os.environ
+    }
+    env.update(
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes",
+    )
+
+    def git(*args, cwd):
+        return subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        ).stdout.strip()
+
+    try:
+        # Keep repository-local URL rewrites out of the canonical remote lookup.
+        remote = git(
+            "ls-remote",
+            "--exit-code",
+            "git@github.com:edgard/home-ops.git",
+            "refs/heads/master",
+            cwd="/",
+        )
+        revision, ref = remote.split()
+        if ref != "refs/heads/master" or not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError
+        git("diff", "--quiet", "HEAD", "--", cwd=root)
+        if git("rev-parse", "HEAD", cwd=root) != revision:
+            raise ValueError
+    except OSError, subprocess.SubprocessError, ValueError:
+        raise SystemExit(
+            "Cluster creation needs a clean tracked checkout at canonical master "
+            "and workstation SSH access to git@github.com:edgard/home-ops.git."
+        ) from None
+    return revision
+
+
 def select_account(env):
     if env.get("OP_ACCOUNT"):
         return env["OP_ACCOUNT"]
@@ -94,6 +143,7 @@ def main():
     parser.add_argument("action", choices=("login", "check", "run"))
     parser.add_argument("target", nargs="?", default="cluster")
     parser.add_argument("--resolved", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--verified-revision", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.action == "run":
         if args.target not in PLAYBOOK_SCOPES:
@@ -111,8 +161,19 @@ def main():
             return
         playbook = FILES.parents[2] / "playbooks" / args.target
         ansible = str(Path(sys.executable).with_name("ansible-playbook"))
-        os.execve(ansible, [ansible, str(playbook)], env)
+        command = [ansible, str(playbook)]
+        if args.target == "cluster-create.yml":
+            if not re.fullmatch(r"[0-9a-f]{40}", args.verified_revision or ""):
+                raise SystemExit("Missing verified cluster bootstrap revision.")
+            env["REPO_ROOT"] = str(FILES.parents[3])
+            command.extend(["-e", f"talos_verified_revision={args.verified_revision}"])
+        os.execve(ansible, command, env)
 
+    revision = (
+        verified_cluster_revision()
+        if args.action == "run" and args.target == "cluster-create.yml"
+        else None
+    )
     env = provider_environment(os.environ)
     env["PATH"] = os.pathsep.join(
         [
@@ -148,6 +209,8 @@ def main():
                 "--resolved",
             ]
         )
+        if revision is not None:
+            command.extend(["--verified-revision", revision])
         os.execvpe("op", command, env)
     except FileNotFoundError:
         raise SystemExit(

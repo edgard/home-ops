@@ -1,0 +1,24 @@
+---
+- name: Match the checkout to the revision verified by the workstation
+  ansible.builtin.command:
+    argv:
+      - git
+      - rev-parse
+      - HEAD
+    chdir: "{{ repo_root }}"
+  register: talos_checkout
+  changed_when: false
+  check_mode: false
+  failed_when: talos_checkout.rc != 0 or talos_checkout.stdout != talos_verified_revision | default('')
+
+- name: Require clean tracked files at the verified revision
+  ansible.builtin.command:
+    argv:
+      - git
+      - diff
+      - --quiet
+      - HEAD
+      - --
+    chdir: "{{ repo_root }}"
+  changed_when: false
+  check_mode: false

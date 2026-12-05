@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `6b7d5bf2` and this revision.
+Status: current. Reviewed against: `a1fd3d90` and this revision.
 
 ## Setup without cluster access
 
@@ -32,9 +32,9 @@ startup files, `.envrc`, commands saved to history, and Git.
 
 | Scope | Inputs and consumers |
 | --- | --- |
-| `talos` | `task talos:gen` reads the existing cluster identity. |
+| `talos` | `task talos:gen` and `task cluster:create` read the existing Talos identity. |
 | `platform` | Foundation, claim preparation, handoff and token rotation read the ESO bootstrap token from `op://Personal/_home-ops-eso/token`. |
-| `cluster` | `task cluster:create` needs the Talos identity and the bootstrap token. |
+| `cluster` | `task secrets:check scope=cluster` verifies that the Talos identity and the ESO bootstrap token both resolve. |
 | `terraform` | `task tf:plan` and `task tf:apply` read the OpenTofu backend and provider inputs. |
 
 The [scope files](../../../ansible/roles/cli_secrets/files) hold references only.
@@ -95,8 +95,12 @@ the generated client and machine files. Regenerate restricted files with
 before applying configuration.
 
 For a new control plane, follow the [Talos bootstrap](../architecture/talos-bootstrap.md).
-Preflight checks the service account's access and authenticates Git against the
-merged checkout before node mutation. Foundation brings up the 1Password store.
+Cluster creation requires workstation SSH access to the canonical GitHub repository
+and an enrolled GitHub host key. It checks the clean tracked checkout against
+remote `master` before resolving the Talos identity. The verified revision
+reaches Ansible without forwarding the SSH agent. After pool release, foundation
+checks the service account's access, authenticates the GitOps credentials and
+brings up the 1Password store.
 Handoff verifies the captured Git revision, generated children and fresh credentials
 before accepting recovery.
 
