@@ -6,7 +6,7 @@ Status: current. Reviewed against: `bcbbe16f` and this revision.
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
 deletion. Preserve the PV handle and claim UID to identify an existing copy.
-A replacement PVC receives a new UID. The single-node pool provides local
+A replacement PVC receives a new UID. A restored PVC can bind a PV provisioned for a temporary restore claim. Resolve `spec.volumeName`, verify the PV claim reference, and follow its CSI `volumeHandle` to the OpenEBS volume and native dataset. The single-node pool provides local
 storage for Pods scheduled to this node.
 
 Media applications share the prebound `media/media` claim. Restic uses
@@ -50,6 +50,7 @@ plane, reuse the existing filesystems, repository and credentials.
 | `dpool/k8s` | `none` | OpenEBS creates each claim's filesystem below this parent |
 | `dpool/dump` | `/var/mnt/dpool/dump` | File services on the LAN |
 | `dpool/media` | `/var/mnt/dpool/media` | Prebound shared media PV |
+| `dpool/backups` | `/var/mnt/dpool/backups` | Retained [VersityGW backup store](../apps/backup-system/backup-store.md) |
 | `dpool/restic` | `/var/mnt/dpool/restic` | Prebound backup repository PV |
 
 Foundation verifies the media and repository mounts. Samba verifies its two

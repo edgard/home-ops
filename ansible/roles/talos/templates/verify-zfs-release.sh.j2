@@ -48,7 +48,7 @@ printf '%s\n' "$properties" | awk -F '\t' '
   $4 != "off" || $5 != "off" {exit 1}
   $2 == "on" && $3 != "none" && $3 != "legacy" && $3 !~ "^/var/mnt(/|$)" {exit 1}
 '
-for dataset in dpool dpool/media dpool/restic; do
+for dataset in dpool dpool/media{{ '' if platform_velero_recovery | bool else ' dpool/restic' }}; do
   test "$(zf get -H -o value canmount "$dataset")" = on
   test "$(zf get -H -o value mountpoint "$dataset")" = "/var/mnt/$dataset"
 {% if not talos_live_zfs.released %}

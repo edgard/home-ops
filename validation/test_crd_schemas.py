@@ -65,10 +65,16 @@ def test_strict_fields_and_schema_keyword_property(schemas, crd, tmp_path):
     Draft4Validator.check_schema(schema)
     validator = Draft4Validator(schema)
     assert validator.is_valid(
-        {"spec": {"properties": {"enabled": True}, "free": {"anything": "allowed"}}}
+        {
+            "apiVersion": "example.org/v1",
+            "kind": "Fixture",
+            "metadata": {"name": "fixture"},
+            "spec": {"properties": {"enabled": True}, "free": {"anything": "allowed"}},
+        }
     )
     assert not validator.is_valid({"spec": {"properties": {"enabled": "wrong type"}}})
     assert not validator.is_valid({"spec": {"unexpected": True}})
+    assert not validator.is_valid({"unexpected": True})
 
 
 def test_constraint_branches_preserve_parent_fields(schemas):

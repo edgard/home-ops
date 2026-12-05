@@ -1,0 +1,23 @@
+---
+# Override the bucket and regional endpoint for the disposable recovery copy.
+configuration:
+  backupStorageLocation:
+    - name: homelab
+      default: true
+      provider: aws
+      accessMode: ReadOnly
+      bucket: home-ops-velero-recovery
+      prefix: velero
+      credential:
+        name: velero-s3-credentials
+        key: cloud
+      config:
+        region: eu-central-003
+        s3ForcePathStyle: "true"
+        s3Url: https://s3.eu-central-003.backblazeb2.com
+        checksumAlgorithm: ""
+schedules:
+  daily:
+    disabled: true
+  monthly:
+    disabled: true

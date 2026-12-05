@@ -1,4 +1,5 @@
 ---
+platform_velero_recovery: "{{ lookup('env', 'PLATFORM_VELERO_RECOVERY') | default('false', true) }}"
 repo_root: "{{ lookup('env', 'REPO_ROOT') | default(inventory_dir | dirname | dirname, true) }}"
 home_dir: "{{ lookup('env', 'HOME') }}"
 ansible_python_interpreter: "{{ lookup('env', 'ANSIBLE_PYTHON_INTERPRETER') | default(repo_root + '/.venv/bin/python', true) }}"

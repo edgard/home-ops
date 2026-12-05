@@ -62,6 +62,10 @@ def recovery_claims(document, pool_guid, records):
             and uid not in uids
             and str(UUID(uid)) == uid
             and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}", row["snapshot"])
+            and re.fullmatch(
+                r"pvc-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+                row.get("handle", "pvc-" + uid),
+            )
             and guid(row["dataset_guid"])
             and guid(row["snapshot_guid"]),
             f"Invalid or duplicate recovery identity for {name}",
@@ -75,7 +79,9 @@ def recovery_claims(document, pool_guid, records):
     return rows
 
 
-def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_uid):
+def storage_bindings(
+    desired, inventory, dataset_log, recovery, fresh, cluster_uid, legacy=True
+):
     resources = {r["item"]["kind"]: r["resources"] for r in inventory}
     require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
     datasets = {}
@@ -92,6 +98,8 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
         "media/media": "/var/mnt/dpool/media",
         "selfhosted/restic-repo": "/var/mnt/dpool/restic",
     }
+    if not legacy:
+        del static["selfhosted/restic-repo"]
     pvcs = {claim_key(r): r for r in resources["PersistentVolumeClaim"]}
     pvs = {r["metadata"]["name"]: r for r in resources["PersistentVolume"]}
     zvols = {r["metadata"]["name"]: r for r in resources["ZFSVolume"]}
@@ -116,7 +124,10 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
         "Unexpected OpenEBS StorageClass",
     )
     managed = {
-        k for k, v in pvcs.items() if v["spec"].get("storageClassName") == "zfs-appdata"
+        k
+        for k, v in pvcs.items()
+        if v["metadata"]["namespace"] != "backup-system"
+        and v["spec"].get("storageClassName") == "zfs-appdata"
     }
     if fresh or recovery:
         require(
@@ -178,10 +189,15 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
                 f"Wrong shared volume for {key}",
             )
             continue
-        handle = "pvc-" + uid
+        csi = pv["spec"].get("csi", {})
+        handle = csi.get("volumeHandle", "")
+        require(
+            re.fullmatch(r"pvc-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", handle)
+            and handle not in bound.values(),
+            f"Missing, invalid or shared CSI volume handle for {key}",
+        )
         ds = datasets.get("dpool/k8s/" + handle, ("", ""))
         zvol = zvols.get(handle, {})
-        csi = pv["spec"].get("csi", {})
         backend = zvol.get("spec", {})
         require(
             spec.get("storageClassName")
@@ -191,7 +207,6 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
             and spec.get("dataSourceRef") is None
             and csi.get("driver") == "zfs.csi.openebs.io"
             and csi.get("fsType") == "zfs"
-            and csi.get("volumeHandle") == volume == handle
             and tuple(
                 backend.get(k)
                 for k in ("ownerNodeID", "poolName", "volumeType", "fsType", "shared")
@@ -210,14 +225,16 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
             )
         if recovery:
             require(
-                evidence[key]["uid"] == uid and evidence[key]["dataset_guid"] == ds[1],
+                evidence[key]["uid"] == uid
+                and evidence[key].get("handle", "pvc-" + uid) == handle
+                and evidence[key]["dataset_guid"] == ds[1],
                 f"Recovered handle or dataset changed for {key}",
             )
-        bound[key] = uid
+        bound[key] = handle
     if fresh:
         require(
             set(datasets)
-            == {"dpool/k8s"} | {"dpool/k8s/pvc-" + uid for uid in bound.values()},
+            == {"dpool/k8s"} | {"dpool/k8s/" + handle for handle in bound.values()},
             "Existing appdata datasets require recovery",
         )
     return bound

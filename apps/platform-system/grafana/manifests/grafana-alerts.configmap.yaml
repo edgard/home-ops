@@ -186,7 +186,9 @@ data:
                       expected = backup("home-automation", "home-automation-backup", 30h) or backup("media", "media-backup", 30h)
                         or backup("platform-system", "platform-system-backup", 30h) or backup("selfhosted", "restic-backup", 30h)
                         or backup("selfhosted", "restic-maintenance", 30h) or backup("platform-system", "control-plane-backup", 30h)
-                        or backup("selfhosted", "restic-cloud-drill", 8d),
+                        or backup("selfhosted", "restic-cloud-drill", 8d) or backup("backup-system", "backup-store-mirror", 30h)
+                        or backup("backup-system", "kopia-maintenance", 30h) or backup("backup-system", "workstation-coverage", 30h)
+                        or backup("backup-system", "velero-coverage", 30h),
                       by_job(q) = max by(namespace, cronjob) (q),
                       last_ok = by_job(kube_cronjob_status_last_successful_time) or by_job(kube_cronjob_created),
                       paused = by_job(kube_cronjob_spec_suspend) == 1,

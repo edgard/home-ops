@@ -1,4 +1,9 @@
 ---
+- name: Let Velero create the restore destinations
+  ansible.builtin.assert:
+    that: not (platform_velero_recovery | bool)
+    fail_msg: Run the Velero restore with app claims absent before platform handoff.
+
 - name: Collect the committed appdata PVCs
   ansible.builtin.import_tasks: render_claims.yml
 

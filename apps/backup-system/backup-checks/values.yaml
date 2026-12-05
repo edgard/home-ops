@@ -1,0 +1,231 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  initialize:
+    forceRename: kopia-init
+    type: cronjob
+    cronjob:
+      suspend: true
+      schedule: "0 12 * * *"
+      timeZone: Europe/Warsaw
+      concurrencyPolicy: Forbid
+      backoffLimit: 0
+    containers:
+      app: &kopia
+        image:
+          repository: kopia/kopia
+          tag: 0.23.1
+        command:
+          - "/bin/sh"
+          - "/scripts/kopia.sh"
+        args:
+          - init
+        env:
+          HOME: /work
+          TMPDIR: /work
+          TZ: Europe/Warsaw
+          KOPIA_CONFIG_PATH: /work/repository.config
+          KOPIA_CACHE_DIRECTORY: /work/cache
+          KOPIA_LOG_DIR: /work/logs
+          KOPIA_PERSIST_CREDENTIALS_ON_CONNECT: "false"
+        envFrom:
+          - secretRef:
+              name: backup-workstations
+        securityContext: &security
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+  maintenance:
+    forceRename: kopia-maintenance
+    type: cronjob
+    cronjob: &daily
+      schedule: "30 21 * * *"
+      timeZone: Europe/Warsaw
+      concurrencyPolicy: Forbid
+      startingDeadlineSeconds: 10800
+      activeDeadlineSeconds: 21600
+      backoffLimit: 1
+    containers:
+      app:
+        <<: *kopia
+        args:
+          - maintenance
+  workstations:
+    forceRename: workstation-coverage
+    type: cronjob
+    cronjob:
+      <<: *daily
+      schedule: "15 8 * * *"
+      activeDeadlineSeconds: 1800
+    initContainers:
+      snapshots:
+        <<: *kopia
+        args:
+          - snapshots
+    containers:
+      app: &check
+        image:
+          repository: python
+          tag: 3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+        command:
+          - python
+          - /scripts/coverage.py
+        args:
+          - workstations
+        securityContext: *security
+  velero:
+    forceRename: velero-coverage
+    type: cronjob
+    serviceAccount:
+      identifier: coverage
+    cronjob:
+      <<: *daily
+      schedule: "30 8 * * *"
+      activeDeadlineSeconds: 1800
+    initContainers:
+      metadata: &catalog
+        image:
+          repository: rclone/rclone
+          tag: 1.76.0
+        command:
+          - rclone
+          - copy
+          - "store:backups/velero/backups"
+          - /work/catalog
+          - --config=/dev/null
+          - --s3-no-check-bucket
+        args:
+          - --include
+          - "*/velero-backup.json"
+        env:
+          HOME: /work
+          AWS_SHARED_CREDENTIALS_FILE: /run/velero/cloud
+          AWS_EC2_METADATA_DISABLED: "true"
+          RCLONE_CONFIG_STORE_TYPE: s3
+          RCLONE_CONFIG_STORE_PROVIDER: Other
+          RCLONE_CONFIG_STORE_ENV_AUTH: "true"
+          RCLONE_CONFIG_STORE_REGION: us-east-1
+          RCLONE_CONFIG_STORE_ENDPOINT: http://backup-store.backup-system.svc:8080
+        securityContext: *security
+      select:
+        <<: *check
+        dependsOn: metadata
+        args:
+          - select-archives
+      archives:
+        <<: *catalog
+        dependsOn: select
+        args:
+          - --files-from-raw
+          - /work/archives
+          - --no-traverse
+    containers:
+      app:
+        <<: *check
+        args:
+          - velero
+
+serviceAccount:
+  coverage:
+    enabled: true
+    forceRename: velero-coverage
+
+rbac:
+  roles:
+    claims:
+      type: ClusterRole
+      rules:
+        - apiGroups:
+            - ""
+          resources:
+            - persistentvolumeclaims
+          verbs:
+            - list
+    backups:
+      type: Role
+      rules:
+        - apiGroups:
+            - velero.io
+          resources:
+            - backups
+            - datauploads
+          verbs:
+            - list
+        - apiGroups:
+            - velero.io
+          resources:
+            - schedules
+          resourceNames:
+            - velero-daily
+            - velero-monthly
+          verbs:
+            - get
+  bindings:
+    claims:
+      type: ClusterRoleBinding
+      roleRef:
+        identifier: claims
+      subjects: &coverage
+        - identifier: coverage
+          kind: ServiceAccount
+    backups:
+      type: RoleBinding
+      roleRef:
+        identifier: backups
+      subjects: *coverage
+
+persistence:
+  scripts:
+    type: configMap
+    name: backup-checks
+    globalMounts:
+      - path: /scripts
+        readOnly: true
+  work:
+    type: emptyDir
+    globalMounts:
+      - path: /work
+  roster:
+    type: secret
+    name: backup-workstation-sources
+    advancedMounts:
+      workstations:
+        app:
+          - path: /roster
+            readOnly: true
+  velero-credentials:
+    type: secret
+    name: velero-s3-credentials
+    advancedMounts:
+      velero:
+        metadata: &s3
+          - path: /run/velero
+            readOnly: true
+        archives: *s3
+  kubernetes:
+    type: projected
+    sources:
+      - serviceAccountToken:
+          path: token
+          expirationSeconds: 3600
+      - configMap:
+          name: kube-root-ca.crt
+          items:
+            - key: ca.crt
+              path: ca.crt
+    advancedMounts:
+      velero:
+        app:
+          - path: /run/api
+            readOnly: true

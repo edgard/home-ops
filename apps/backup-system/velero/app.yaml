@@ -1,0 +1,10 @@
+---
+chart:
+  repo: https://vmware-tanzu.github.io/helm-charts
+  name: velero
+  version: 12.2.5
+crdSource:
+  repo: https://github.com/velero-io/velero.git
+  version: v1.19.0
+  path: config/crd
+  include: "*/bases/velero.io_*.yaml"

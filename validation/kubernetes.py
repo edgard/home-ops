@@ -123,6 +123,7 @@ def validate(root):
                     pull += ["--repo", repo]
                 run(pull, f"{label}: helm pull {name}@{pin}", attempts=4)
                 charts[key] = directory / name
+            crd_source = app.metadata.get("crdSource")
             text = run(
                 [
                     "helm",
@@ -131,7 +132,7 @@ def validate(root):
                     charts[key],
                     "--namespace",
                     app.category,
-                    "--include-crds",
+                    *([] if crd_source else ["--include-crds"]),
                     "--values",
                     app.path / "values.yaml",
                     "--kube-version",
@@ -141,6 +142,43 @@ def validate(root):
                 ],
                 f"{label}: helm template ({app.path / 'values.yaml'})",
             )
+            if crd_source:
+                checkout = output / "release-crds" / app.name
+                run(
+                    [
+                        "git",
+                        "clone",
+                        "--depth",
+                        "1",
+                        "--filter=blob:none",
+                        "--sparse",
+                        "--branch",
+                        crd_source["version"],
+                        crd_source["repo"],
+                        checkout,
+                    ],
+                    f"{label}: clone pinned CRD source",
+                )
+                run(
+                    [
+                        "git",
+                        "-C",
+                        checkout,
+                        "sparse-checkout",
+                        "set",
+                        crd_source["path"],
+                    ],
+                    f"{label}: check out CRD directory",
+                )
+                paths = sorted(
+                    (checkout / crd_source["path"]).glob(crd_source["include"])
+                )
+                assert paths, f"{label}: no release CRDs matched"
+                for path in paths:
+                    assert read_yaml(path)["kind"] == "CustomResourceDefinition", (
+                        f"{label}: unexpected object in CRD source"
+                    )
+                    text += "\n---\n" + path.read_text()
             target = output / "rendered" / app.category / f"{app.name}.yaml"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text)

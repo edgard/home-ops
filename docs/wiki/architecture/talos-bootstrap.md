@@ -141,6 +141,10 @@ first enrollment set `ZFS_POOL_GUID`; the immutable `kube-system/storage-identit
 records the expected GUID and system SSD by-id for subsequent checks. See
 [storage architecture](storage.md) for the restore and GitOps release sequence.
 
+## Rebuild from Git and Velero
+
+Use `PLATFORM_VELERO_RECOVERY=true` for a fresh control plane that will receive volumes from Velero. Keep the GitOps root held, enroll the physical disks and pool, and restore the application claims before the first handoff. Verify the CSI handle and native dataset GUID for each claim. The [Velero recovery procedure](../operations/velero-recovery.md) covers storage-location setup, writes to the recovery bucket and handoff evidence.
+
 ## Recover the existing control plane
 
 The [control-plane backup](../apps/platform-system/control-plane-backup.md)

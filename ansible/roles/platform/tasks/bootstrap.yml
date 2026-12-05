@@ -66,3 +66,4 @@
   ansible.builtin.include_tasks: with_storage_lock.yml
   vars:
     platform_locked_task: restic_access.yml
+  when: not (platform_velero_recovery | bool)

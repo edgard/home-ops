@@ -81,6 +81,11 @@ def export(destination, paths):
                         raise SchemaError("invalid-served-schema")
                     Draft4Validator.check_schema(schema)
                     strict = strict_schema(schema)
+                    # Kubernetes supplies these root fields even when a CRD omits them.
+                    fields = strict.setdefault("properties", {})
+                    fields.setdefault("apiVersion", {"type": "string"})
+                    fields.setdefault("kind", {"type": "string"})
+                    fields.setdefault("metadata", {"type": "object"})
                     Draft4Validator.check_schema(strict)
                     key = (group, kind, name)
                     if key in schemas and schemas[key] != strict:

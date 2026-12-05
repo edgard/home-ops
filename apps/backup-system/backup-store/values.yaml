@@ -1,0 +1,221 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  nodeSelector:
+    kubernetes.io/hostname: homelab
+
+controllers:
+  main:
+    forceRename: backup-store
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    initContainers:
+      prepare:
+        image: &gateway
+          repository: ghcr.io/versity/versitygw
+          tag: v1.11.0
+        command:
+          - /bin/sh
+          - -ec
+          - sh /scripts/mount-check && cp /usr/local/bin/versitygw /run/gateway/
+      provision:
+        image:
+          repository: amazon/aws-cli
+          tag: 2.43.3
+        command:
+          - /bin/sh
+          - /scripts/provision
+        envFrom:
+          - secretRef:
+              name: backup-store-admin
+          - secretRef:
+              name: backup-store-clients
+    containers:
+      app:
+        image: *gateway
+        command:
+          - versitygw
+        args:
+          - --port
+          - ":8080"
+          - --admin-port
+          - "127.0.0.1:8081"
+          - --iam-dir
+          - /run/gateway/iam
+          - --health
+          - /health
+          - posix
+          - /store/buckets
+        envFrom:
+          - secretRef:
+              name: backup-store-admin
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 8080
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 8080
+  mirror:
+    type: cronjob
+    cronjob:
+      schedule: "0 6 * * *"
+      timeZone: Europe/Warsaw
+      concurrencyPolicy: Forbid
+      startingDeadlineSeconds: 10800
+      activeDeadlineSeconds: 43200
+      backoffLimit: 2
+    initContainers:
+      freeze:
+        image: &rclone
+          repository: rclone/rclone
+          tag: 1.76.0
+        command:
+          - /bin/sh
+          - /scripts/snapshot
+          - freeze
+        securityContext: &privileged
+          privileged: true
+          runAsUser: 0
+      transfer:
+        image:
+          repository: debian
+          tag: trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+        command:
+          - /bin/sh
+          - /scripts/mirror
+        env:
+          RCLONE_CONFIG: /dev/null
+          RCLONE_CONFIG_REPLICA_TYPE: b2
+        envFrom:
+          - secretRef:
+              name: backup-store-b2
+        securityContext:
+          appArmorProfile:
+            type: Unconfined
+          seccompProfile:
+            type: RuntimeDefault
+          capabilities:
+            add:
+              - SYS_ADMIN
+              - SETPCAP
+            drop:
+              - ALL
+    containers:
+      app:
+        image: *rclone
+        command:
+          - /bin/sh
+          - /scripts/snapshot
+          - release
+        securityContext: *privileged
+
+service:
+  main:
+    controller: main
+    ports:
+      http:
+        port: 8080
+
+route:
+  main:
+    parentRefs:
+      - name: gateway
+        namespace: platform-system
+        sectionName: https
+    hostnames:
+      - backups.edgard.org
+    rules:
+      - timeouts:
+          request: 0s
+        backendRefs:
+          - identifier: main
+            port: 8080
+
+persistence:
+  scripts:
+    type: configMap
+    name: backup-store-scripts
+    globalMounts:
+      - path: /scripts
+        readOnly: true
+  gateway-runtime:
+    type: emptyDir
+    medium: Memory
+    advancedMounts:
+      main:
+        prepare:
+          - {path: /run/gateway}
+        provision:
+          - {path: /run/gateway}
+        app:
+          - {path: /run/gateway}
+  mirror-runtime:
+    type: emptyDir
+    advancedMounts:
+      mirror:
+        freeze:
+          - {path: /run/mirror}
+        transfer:
+          - {path: /run/mirror}
+        app:
+          - {path: /run/mirror, readOnly: true}
+  data:
+    type: persistentVolumeClaim
+    existingClaim: backup-store
+    advancedMounts:
+      main:
+        prepare:
+          - {path: /store, readOnly: true}
+        provision:
+          - {path: /store}
+        app:
+          - {path: /store}
+      mirror:
+        freeze:
+          - {path: /store, readOnly: true}
+        app:
+          - {path: /store, readOnly: true}
+  boot-check:
+    type: hostPath
+    hostPath: /run/home-ops-storage
+    hostPathType: Directory
+    advancedMounts:
+      main:
+        prepare:
+          - {path: /boot-check, readOnly: true}
+      mirror:
+        freeze:
+          - {path: /boot-check, readOnly: true}
+        app:
+          - {path: /boot-check, readOnly: true}
+  host-root:
+    type: hostPath
+    hostPath: /
+    hostPathType: Directory
+    advancedMounts:
+      mirror:
+        freeze:
+          - {path: /host, readOnly: true, mountPropagation: HostToContainer}
+        app:
+          - {path: /host, readOnly: true, mountPropagation: HostToContainer}
+  enrollment:
+    type: configMap
+    name: backup-mirror-enrollment
+    advancedMounts:
+      mirror:
+        freeze:
+          - {path: /enrollment, readOnly: true}
+        transfer:
+          - {path: /enrollment, readOnly: true}
+        app:
+          - {path: /enrollment, readOnly: true}
