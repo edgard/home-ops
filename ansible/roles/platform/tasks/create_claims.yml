@@ -1,8 +1,8 @@
 ---
-- name: Let Velero create the restore destinations
+- name: Require explicit preparation of an empty site
   ansible.builtin.assert:
-    that: not (platform_velero_recovery | bool)
-    fail_msg: Run the Velero restore with app claims absent before platform handoff.
+    that: platform_new_appdata | bool
+    fail_msg: Set PLATFORM_NEW_APPDATA=true only for a first-ever empty site. During recovery let Velero create the destination claims.
 
 - name: Collect the committed appdata PVCs
   ansible.builtin.import_tasks: render_claims.yml
@@ -10,47 +10,8 @@
 - name: Require a writer-free cluster before creating claims
   ansible.builtin.import_tasks: writers_absent.yml
 
-- name: Verify the physical storage and repository before binding claims
+- name: Verify the physical storage before binding claims
   ansible.builtin.import_tasks: storage_mounts.yml
-
-- name: Verify authenticated recovery access
-  ansible.builtin.import_tasks: restic_repository.yml
-
-- name: Apply the scoped recovery credential manifests used by namespace backup Jobs
-  kubernetes.core.k8s:
-    kubeconfig: "{{ kubeconfig_path }}"
-    context: "{{ kube_context }}"
-    state: present
-    apply: true
-    src: "{{ repo_root }}/apps/{{ item }}.yaml"
-  loop:
-    - selfhosted/restic/manifests/restic-secret-reader.serviceaccount
-    - selfhosted/restic/manifests/restic-secret-reader.role
-    - selfhosted/restic/manifests/restic-secret-reader.rolebinding
-    - selfhosted/restic/manifests/restic-credentials-store.clustersecretstore
-    - home-automation/home-automation-backup/manifests/restic-credentials.externalsecret
-    - media/media-backup/manifests/restic-credentials.externalsecret
-    - platform-system/platform-system-backup/manifests/restic-credentials.externalsecret
-
-- name: Wait for namespace recovery credentials
-  ansible.builtin.include_tasks: wait_items.yml
-  vars:
-    platform_wait_items:
-      - api_version: external-secrets.io/v1
-        kind: ExternalSecret
-        namespace: home-automation
-        name: restic-credentials
-        condition_type: Ready
-      - api_version: external-secrets.io/v1
-        kind: ExternalSecret
-        namespace: media
-        name: restic-credentials
-        condition_type: Ready
-      - api_version: external-secrets.io/v1
-        kind: ExternalSecret
-        namespace: platform-system
-        name: restic-credentials
-        condition_type: Ready
 
 - name: Identify this Kubernetes installation
   kubernetes.core.k8s_info:

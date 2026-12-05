@@ -17,7 +17,7 @@ the definitions and their safe-upgrades admission policy and binding during
 ownership transfers. Review changes to the packaged Gateway API schemas with
 each CRD chart update. Before a downgrade, compare live stored versions and
 object fields against the target schemas and rehearse the downgrade and upgrade
-on an isolated API server. Keep an off-node etcd snapshot for recovery.
+on an isolated API server. Use the cluster recovery procedure when planning a control-plane rollback.
 
 ## Sources
 

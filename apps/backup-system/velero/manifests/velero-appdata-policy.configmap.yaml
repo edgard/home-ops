@@ -12,10 +12,6 @@ data:
         resourceFilters:
           - kinds: [persistentvolumeclaims]
             excludedNames: [media]
-      - namespaces: [selfhosted]
-        resourceFilters:
-          - kinds: [persistentvolumeclaims]
-            excludedNames: [restic-repo]
     volumePolicies:
       - conditions:
           storageClass: [zfs-appdata]

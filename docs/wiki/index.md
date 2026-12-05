@@ -11,7 +11,6 @@ remain authoritative; verify the running system separately.
 
 - [Agent and contributor workflow](agent-workflow.md) — change, validation, and repository conventions.
 - [Velero and Kopia recovery](operations/velero-recovery.md) — application, cluster and offsite recovery.
-- [Restic backup and restore runbook](operations/restic-backup-restore.md) — operator recovery procedure.
 - [Secrets maintenance and recovery](operations/secrets-maintenance.md) — provisioning, scoped commands, rotation, and recovery.
 - [Paperless AI configuration and recovery](operations/paperless-ai.md) — enrichment, import routing, canaries, and index validation.
 - [Wiki log](log.md) — substantial ingests and revisions.
@@ -34,7 +33,6 @@ remain authoritative; verify the running system separately.
 - [Gatus transition](decisions/gatus-transition.md)
 - [Jellyfin cutover](decisions/jellyfin-cutover.md)
 - [Talos Image Factory installer](decisions/talos-image-factory.md)
-- [Restic restore transaction](decisions/restic-restore-transaction.md)
 - [Validation architecture](decisions/validation-architecture.md)
 - [Gluetun health](decisions/gluetun-health.md)
 
@@ -55,7 +53,6 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Home automation
 
-- [Namespace backup](apps/home-automation/home-automation-backup.md)
 - [Home Assistant](apps/home-automation/homeassistant.md)
 - [Scrypted](apps/home-automation/scrypted.md)
 
@@ -72,7 +69,6 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Media
 
-- [Namespace backup](apps/media/media-backup.md)
 - [Bazarr](apps/media/bazarr.md)
 - [CrossWatch](apps/media/crosswatch.md)
 - [FlareSolverr](apps/media/flaresolverr.md)
@@ -87,14 +83,12 @@ The app pages describe dependencies and unusual behavior. Read the linked
 ### Platform system
 
 - [cert-manager](apps/platform-system/cert-manager.md)
-- [Control-plane backup](apps/platform-system/control-plane-backup.md)
 - [External DNS](apps/platform-system/external-dns.md)
 - [External Secrets](apps/platform-system/external-secrets.md)
 - [Envoy Gateway CRDs](apps/platform-system/envoy-gateway-crds.md)
 - [Blackbox Exporter](apps/platform-system/blackbox-exporter.md)
 - [Grafana](apps/platform-system/grafana.md)
 - [kube-state-metrics](apps/platform-system/kube-state-metrics.md)
-- [Platform namespace backup](apps/platform-system/platform-system-backup.md)
 - [Node Exporter](apps/platform-system/node-exporter.md)
 - [VictoriaMetrics](apps/platform-system/victoria-metrics.md)
 - [Envoy Gateway](apps/platform-system/envoy-gateway.md)
@@ -111,6 +105,5 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
 - [Renovate](apps/selfhosted/renovate-operator.md)
-- [Restic](apps/selfhosted/restic.md)
 - [Samba](apps/selfhosted/samba.md) — guest access to shared NAS datasets on the LAN.
 - [Twitch Drops Miner](apps/selfhosted/twitch-drops-miner.md)

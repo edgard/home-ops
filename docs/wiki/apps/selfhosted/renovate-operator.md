@@ -35,8 +35,8 @@ The Dependency Dashboard is disabled. Track updates in GitHub pull requests.
 
 Two custom managers read the Helm chart pins from ApplicationSet inputs and
 the annotated versions and image tags elsewhere. Put a `# renovate:` comment
-directly above the matching key for upgrade targets, remaining CI tool pins,
-the Restic restore image, or the storage inspection image. When moving a pin, check its manager's file patterns and compare the dependencies
+directly above the matching key for upgrade targets, remaining CI tool pins
+or the storage inspection image. When moving a pin, check its manager's file patterns and compare the dependencies
 reported by a local extraction dry run.
 
 For a digest-pinned app-template image, put `tag@sha256:…` in `image.tag`.

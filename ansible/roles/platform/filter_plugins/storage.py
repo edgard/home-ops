@@ -20,37 +20,20 @@ def claim_key(resource):
     return f"{meta['namespace']}/{meta['name']}"
 
 
-def recovery_claims(document, pool_guid, records):
-    """Validate automated and operator evidence before rendering any value into a Pod."""
-    rows = []
-    for record in records:
-        data = record["data"]
-        require(
-            record.get("immutable")
-            and not record["metadata"].get("deletionTimestamp")
-            and data["verification"] == "restic-verify"
-            and data["pool_guid"] == pool_guid
-            and re.fullmatch(r"[0-9a-f]{64}", data["restic_snapshot"])
-            and record["metadata"]["name"] == "platform-recovery-" + data["uid"]
-            and record["metadata"]["namespace"] == data["namespace"],
-            "Invalid automatic restore checkpoint",
-        )
-        rows.append(data)
-    if document is not None:
-        require(document.get("pool_guid") == pool_guid, "Recovery pool GUID differs")
-        manual = document.get("claims")
-        require(
-            isinstance(manual, list) and manual,
-            "Missing operator recovery claim inventory",
-        )
-        require(
-            all(r["verification"] == "retained-checksum" for r in manual),
-            "Manual evidence requires checksum verification of retained data",
-        )
-        rows.extend(manual)
+def recovery_claims(document, pool_guid):
+    """Validate the operator's recovery evidence before rendering it into a Pod."""
     require(
-        rows,
-        "No verified appdata. Complete recovery or explicitly request a first-ever empty site.",
+        isinstance(document, dict),
+        "Supply a recovery file or explicitly request a first-ever empty site",
+    )
+    require(document.get("pool_guid") == pool_guid, "Recovery pool GUID differs")
+    rows = document.get("claims")
+    require(
+        isinstance(rows, list) and rows, "Missing operator recovery claim inventory"
+    )
+    require(
+        all(r["verification"] == "retained-checksum" for r in rows),
+        "Manual evidence requires checksum verification of retained data",
     )
     names, uids = set(), set()
     for row in rows:
@@ -70,18 +53,12 @@ def recovery_claims(document, pool_guid, records):
             and guid(row["snapshot_guid"]),
             f"Invalid or duplicate recovery identity for {name}",
         )
-        require(
-            row["verification"] in {"restic-verify", "retained-checksum"},
-            f"Missing verified recovery method for {name}",
-        )
         names.add(name)
         uids.add(uid)
     return rows
 
 
-def storage_bindings(
-    desired, inventory, dataset_log, recovery, fresh, cluster_uid, legacy=True
-):
+def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_uid):
     resources = {r["item"]["kind"]: r["resources"] for r in inventory}
     require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
     datasets = {}
@@ -94,13 +71,10 @@ def storage_bindings(
         expected and len(expected) == len(desired),
         "Missing or duplicated desired claim",
     )
-    static = {
-        "media/media": "/var/mnt/dpool/media",
-        "selfhosted/restic-repo": "/var/mnt/dpool/restic",
-    }
-    if not legacy:
-        del static["selfhosted/restic-repo"]
     pvcs = {claim_key(r): r for r in resources["PersistentVolumeClaim"]}
+    static = {"media/media": "/var/mnt/dpool/media"}
+    if "backup-system/backup-store" in pvcs:
+        static["backup-system/backup-store"] = "/var/mnt/dpool/backups"
     pvs = {r["metadata"]["name"]: r for r in resources["PersistentVolume"]}
     zvols = {r["metadata"]["name"]: r for r in resources["ZFSVolume"]}
     classes = {r["metadata"]["name"]: r for r in resources["StorageClass"]}
@@ -250,7 +224,10 @@ def recovery_consumers(results, namespaces):
             if kind in ("Application", "ApplicationSet"):
                 offenders.append(f"{kind} {name}")
                 continue
-            app_namespace = obj["metadata"]["namespace"] in namespaces
+            app_namespace = (
+                obj["metadata"]["namespace"] in namespaces
+                or obj["metadata"]["namespace"] == "backup-system"
+            )
             if kind == "Job" and any(
                 c["type"] in ("Complete", "Failed") and c["status"] == "True"
                 for c in status.get("conditions", [])
@@ -263,13 +240,6 @@ def recovery_consumers(results, namespaces):
                 spec = spec["jobTemplate"]["spec"]
             template = obj if kind == "Pod" else spec["template"]
             pod = template["spec"]
-            labels = template.get("metadata", {}).get("labels", {})
-            private_restic = (
-                obj["metadata"]["namespace"] == "selfhosted"
-                and kind in ("Pod", "Deployment", "ReplicaSet")
-                and labels.get("app.kubernetes.io/instance") == "restic"
-                and labels.get("app.kubernetes.io/controller") == "main"
-            )
             used = app_namespace and bool(templates)
             for volume in pod.get("volumes", []):
                 claim = volume.get("persistentVolumeClaim", {}).get("claimName")
@@ -290,15 +260,7 @@ def recovery_consumers(results, namespaces):
                 if direct_pool_mount:
                     if any(not m.get("readOnly") for m in mounts):
                         used = True
-                elif not (
-                    private_restic
-                    and claim == "restic-repo"
-                    and mounts
-                    and all(
-                        m["mountPath"] == "/repository" and m.get("readOnly")
-                        for m in mounts
-                    )
-                ):
+                else:
                     used = True
             if used:
                 offenders.append(f"{kind} {name}")

@@ -1,6 +1,6 @@
 # Home Ops
 
-A single-node Talos Linux homelab managed by Argo CD. OpenEBS provisions application volumes on ZFS. Local ZFS datasets hold the Restic repository and the files shared over SMB. Ansible bootstraps the node and platform, and OpenTofu manages external infrastructure.
+A single-node Talos Linux homelab managed by Argo CD. OpenEBS provisions application volumes on ZFS. Velero protects Kubernetes application volumes and Kopia backs up workstation Documents. The local ZFS-backed S3 store mirrors both to Backblaze B2. Separate ZFS datasets hold the files shared over SMB. Ansible bootstraps the node and platform, and OpenTofu manages external infrastructure.
 
 The [knowledge wiki](docs/wiki/index.md) covers the architecture, applications and operating procedures.
 
@@ -11,12 +11,12 @@ Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [1Passw
 | Starting point | Procedure |
 | --- | --- |
 | First installation with empty appdata | Follow [first boot and pool enrollment](docs/wiki/architecture/talos-bootstrap.md#first-boot-and-pool-enrollment), then the [first-installation handoff](docs/wiki/architecture/gitops-delivery.md#first-installation-and-recovery). |
-| Rebuilding with a matching etcd snapshot | [Restore the existing control plane from its snapshot](docs/wiki/architecture/talos-bootstrap.md#recover-the-existing-control-plane) to preserve and verify the existing volume bindings. |
-| Rebuilding without etcd, with appdata to recover | [Bootstrap fresh etcd and enroll the pool](docs/wiki/architecture/talos-bootstrap.md#first-boot-and-pool-enrollment), then [restore and verify the fresh claims](docs/wiki/operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state) before starting workloads. |
+| Rebuilding with application data to recover | [Bootstrap a fresh control plane and restore the application claims](docs/wiki/operations/velero-recovery.md#bootstrap-a-fresh-control-plane) before releasing GitOps. |
+| Rebuilding with a separately saved native etcd snapshot | Follow the [optional Talos etcd recovery procedure](docs/wiki/architecture/talos-bootstrap.md#optional-native-etcd-recovery) to preserve and verify the existing volume bindings. |
 
 ## Operate the homelab
 
-- [Back up and restore application data](docs/wiki/operations/restic-backup-restore.md)
+- [Restore application volumes and workstation files](docs/wiki/operations/velero-recovery.md)
 - [Connect to the dump and media SMB shares](docs/wiki/apps/selfhosted/samba.md#lan-access-and-recovery)
 - [Find an application and its configuration](docs/wiki/index.md#applications)
 

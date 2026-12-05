@@ -30,21 +30,10 @@
       - talos_zfs_member_paths | select('match', '^/dev/disk/by-partuuid/[0-9a-f-]{36}$') | unique | length == 4
     fail_msg: First enrollment requires ZFS_POOL_GUID. The physical boot disk, pool and four active member paths must match.
 
-- name: Read automatic verified restore checkpoints for a cold handoff
-  when: platform_verify_recovery | default(false) | bool
-  kubernetes.core.k8s_info:
-    kubeconfig: "{{ kubeconfig_path }}"
-    context: "{{ kube_context }}"
-    api_version: v1
-    kind: ConfigMap
-    label_selectors:
-      - app.kubernetes.io/managed-by=platform-recovery
-  register: platform_recorded_recoveries
-
 - name: Validate all recovery input before using any value in the observer
   ansible.builtin.set_fact:
     platform_recovery_claims: >-
-      {{ platform_recovery_document | default(none) | platform_recovery_claims(platform_verified_pool_guid, platform_recorded_recoveries.resources)
+      {{ platform_recovery_document | default(none) | platform_recovery_claims(platform_verified_pool_guid)
          if platform_verify_recovery | default(false) | bool else [] }}
 
 - name: Inspect this boot's storage in a temporary observer

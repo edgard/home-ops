@@ -9,19 +9,9 @@ deletion. Preserve the PV handle and claim UID to identify an existing copy.
 A replacement PVC receives a new UID. A restored PVC can bind a PV provisioned for a temporary restore claim. Resolve `spec.volumeName`, verify the PV claim reference, and follow its CSI `volumeHandle` to the OpenEBS volume and native dataset. The single-node pool provides local
 storage for Pods scheduled to this node.
 
-Media applications share the prebound `media/media` claim. Restic uses
-`selfhosted/restic-repo` for the existing backup repository. Both use local
-volumes with hostname affinity. Startup checks compare the mounted dataset
-and the pool identity verified on this boot. The media root requires GID 0
-and mode bits 2770 so kubelet can mount it without recursively changing
-ownership. Keep downloads and the media library on this same filesystem
-for hardlinks. Jellyfin consumes the media library read-only.
+Media applications share the prebound `media/media` claim. The object gateway uses the retained `backup-system/backup-store` claim. Both use local volumes with hostname affinity. Verify the mounted ZFS datasets and this boot's physical pool identity before releasing writers. The media root requires GID 0 and mode 2770. Downloads and the media library share the filesystem for hardlinks. Jellyfin consumes the media library read-only.
 
-Save an off-node etcd snapshot and the matching Talos identity to recover
-existing PVC/PV records. Keep an independent copy of the Restic repository
-for recovery if the pool is lost. On a rebuilt control plane, verify the
-actual bound datasets before starting applications. The [Restic runbook](../operations/restic-backup-restore.md)
-covers recovery of namespace backups and retained appdata.
+Keep the Talos identity, physical enrollment records and B2 credentials outside the cluster. On a rebuilt control plane, use [Velero recovery](../operations/velero-recovery.md) and verify each restored claim's actual CSI handle and native ZFS dataset before application handoff.
 The [Samba service](../apps/selfhosted/samba.md) mounts the media and dump
 filesystems directly from its own namespace. Its startup checks the pool marker
 and each ZFS mount before allowing LAN guests to write. These shared datasets
@@ -30,9 +20,7 @@ need independent backups.
 ## Local telemetry
 
 Grafana and VictoriaMetrics use the default `zfs-appdata` class with the other
-managed applications. Hourly recursive snapshots cover both databases. The
-[platform namespace backup](../apps/platform-system/platform-system-backup.md)
-protects them in Restic for recovery after loss of the pool. Size the metrics claim
+managed applications. Hourly recursive snapshots cover both databases. Velero moves both claims through CSI snapshots to the [backup store](../apps/backup-system/backup-store.md). Size the metrics claim
 against observed growth and allow additional pool space for overwritten blocks
 held by local snapshots.
 
@@ -51,7 +39,14 @@ plane, reuse the existing filesystems, repository and credentials.
 | `dpool/dump` | `/var/mnt/dpool/dump` | File services on the LAN |
 | `dpool/media` | `/var/mnt/dpool/media` | Prebound shared media PV |
 | `dpool/backups` | `/var/mnt/dpool/backups` | Retained [VersityGW backup store](../apps/backup-system/backup-store.md) |
-| `dpool/restic` | `/var/mnt/dpool/restic` | Prebound backup repository PV |
+
+When preparing `dpool/backups` from the privileged storage-health pod, `chroot /host` retains the pod's mount namespace. Mount an existing dataset in the host PID 1 mount namespace:
+
+```sh
+nsenter --mount=/host/proc/1/ns/mnt --root=/host/proc/1/root -- /usr/local/sbin/zfs mount dpool/backups
+```
+
+Check the host and kubelet mountinfo for filesystem type `zfs`, source `dpool/backups`, and mount root `/` at `/var/mnt/dpool/backups`. Create the dataset only when preparing intentionally new storage. If a failed gateway pod bound the parent dataset before the correct mount appeared, recreate that pod after verifying both mount views.
 
 Foundation verifies the media and repository mounts. Samba verifies its two
 exported mounts when the pod starts.
@@ -64,23 +59,14 @@ properties with `zfs list -r -o name,canmount,mountpoint,sharenfs,sharesmb dpool
 and record the GUID with `zpool get -Hp -o value guid dpool` before exporting
 the pool for Talos. [OpenZFS dataset creation](https://openzfs.github.io/openzfs-docs/man/master/8/zfs-create.8.html)
 
-At a **new site with an empty backup dataset**, initialize the repository on
-the mounted `dpool/restic` with `restic init --repo /var/mnt/dpool/restic`.
-Store the password as `restic_server_password` in the 1Password Homelab vault. Use
-`restic -r /var/mnt/dpool/restic cat config` to obtain the full ID for
-`restic_repository_id`, and create a bcrypt `.htpasswd` for user `restic`
-with that password on the same dataset. During recovery, attach the known
-repository or restore its mirror with the original HTTP authentication file.
-[Restic repository initialization](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html)
-· [Backup and restore](../operations/restic-backup-restore.md)
+On an empty site, prepare `dpool/backups` and follow the [backup-store enrollment procedure](../apps/backup-system/backup-store.md). On a replacement pool, first rehydrate the checked B2 view and compare its contents.
 
 ## Sources
 
 - [StorageClass and shared media binding](../../../apps/kube-system/zfs-localpv/manifests)
 - [CSI node guard](../../../apps/kube-system/zfs-localpv/values.yaml)
-- [Restic storage manifests](../../../apps/selfhosted/restic/manifests)
+- [Backup-store storage manifests](../../../apps/backup-system/backup-store/manifests)
 - [Storage verification and bootstrap](../../../ansible/roles/platform/tasks)
-- [Restic restore role](../../../ansible/roles/restic)
 - [Shared-media validation](../../../validation/data.py)
 
 ## Related pages

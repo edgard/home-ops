@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from validation.data import check_backup_mounts, check_paperless, check_resources
+from validation.data import check_paperless, check_resources, check_velero_coverage
 from validation.schemas import SchemaError, export
 from validation.sources import SourceError, applications, manifest_paths, read_yaml
 
@@ -189,7 +189,7 @@ def validate(root):
                 check_paperless(app.values, documents)
             rendered.append(target)
             rendered_apps[app.category, app.name] = documents
-        check_backup_mounts(rendered_apps)
+        check_velero_coverage(rendered_apps, raw_documents)
         export(output / "schemas", sources + rendered)
         template = "{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
         schema_args = [

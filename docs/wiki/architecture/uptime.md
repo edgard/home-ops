@@ -23,16 +23,7 @@ suspended application is exempt. The controller metrics scrape checks for
 the root Application and allows initial enrollment and an intentional
 controller scale-down during a restore.
 
-For a backup alert, inspect the named CronJob, its latest Job and its
-`lastSuccessfulTime`. The rule covers missed schedules, deleted jobs and
-jobs that have never succeeded. It grants newly created jobs their first
-schedule window, and skips suspended jobs. Daily backups have a 30-hour
-window and the weekly remote restore drill has eight days. The weekly Restic
-integrity alert uses the completion time recorded after prune and Restic's
-metadata and sampled pack verification.
-When adding or renaming a backup CronJob, update the expected namespace, name
-and interval in the [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml).
-See the [backup runbook](../operations/restic-backup-restore.md#offsite-copy-and-retention).
+For a backup alert, inspect the relevant backup-system CronJob, its latest Job's status, logs and last successful execution. Check Velero's daily and monthly backup phases and per-claim DataUploads, the enrolled workstation sources and the external mirror receipt. See the [backup checks](../apps/backup-system/backup-checks.md), [mirror runbook](../apps/backup-system/backup-store.md) and [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml).
 
 Each monitored application's web Service declares its probe URL. Its standard
 `app.kubernetes.io/instance` label supplies the stable name used by Grafana. Use the routed HTTPS hostname and health path

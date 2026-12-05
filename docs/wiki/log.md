@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Retire the scheduled Restic and control-plane backups
+
+The cutover configuration uses Git, Velero and the checked B2 replica for recovery. The [current procedure](operations/velero-recovery.md) keeps application writers stopped until the restored claims pass handoff.
+
 ## [2026-12-05] revision | Restore B2 mirror TLS trust
 
 Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies its transfer container with rclone’s packaged public CA bundle.
@@ -38,7 +42,7 @@ and native CLI.
 
 ## [2026-12-03] revision | Read monitoring volumes directly in Restic
 
-The [platform backup](apps/platform-system/platform-system-backup.md) now
+The [platform backup](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/apps/platform-system/platform-system-backup.md) now
 copies live Grafana and VictoriaMetrics files at their existing restore paths.
 It uses the same source-mount checks as the other namespace jobs.
 VictoriaMetrics uses its own projected credential for snapshot administration.
@@ -178,13 +182,13 @@ redirect to the authenticated dashboard, disabled public sharing, Telegram deliv
 ## [2026-11-22] revision | Retire the temporary telemetry storage class
 
 [PR #521](https://github.com/edgard/home-ops/pull/521) moved both databases to
-standard appdata. The [namespace backup](apps/platform-system/platform-system-backup.md)
+standard appdata. The [namespace backup](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/apps/platform-system/platform-system-backup.md)
 and ordinary retained PVCs now provide their recovery paths.
 
 ## [2026-11-22] revision | Move telemetry to standard appdata and Restic
 
 The [storage architecture](architecture/storage.md#local-telemetry) and
-[backup runbook](operations/restic-backup-restore.md) cover the default class,
+[backup runbook](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/operations/restic-backup-restore.md) cover the default class,
 snapshot-based backup and platform namespace recovery.
 
 ## [2026-11-22] revision | Stage local Grafana monitoring
@@ -197,7 +201,7 @@ Talos host and workload metrics, and the [local telemetry storage class](archite
 The README links each install or recovery scenario to its procedure. The
 [agent workflow](agent-workflow.md#local-setup) owns local tool setup, and
 the root contributor rules link to the detailed review and testing policies.
-The [backup runbook](operations/restic-backup-restore.md#offsite-copy-and-retention)
+The [backup runbook](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/operations/restic-backup-restore.md#offsite-copy-and-retention)
 distinguishes the daily B2 copy from weekly local retention. The
 [networking page](architecture/networking.md#find-the-node-on-the-lan)
 explains how to look up the node and which DNS server handles each name.
@@ -210,7 +214,7 @@ The [Samba page](apps/selfhosted/samba.md) covers access and verification.
 
 ## [2026-11-21] revision | Verify restore coverage and coordinate manual upgrades
 
-The [Restic runbook](operations/restic-backup-restore.md) explains how a full
+The [Restic runbook](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/operations/restic-backup-restore.md) explains how a full
 restore checks each claim and its owner against the chart render. It also
 shows when to snapshot the quiesced datasets before replacing their contents.
 The [Tuppr page](apps/platform-system/tuppr.md) documents the committed

@@ -1,5 +1,7 @@
 """Small data and credential guards applied to actual deployment output."""
 
+import yaml
+
 
 def check_resources(documents):
     for doc in documents:
@@ -84,39 +86,101 @@ def check_paperless(values, documents):
     ), "Paperless: GPT config, prompts and history require writable PVC mounts"
 
 
-def check_backup_mounts(rendered_apps):
-    """A new app PVC needs a read-only source in its namespace's Restic backup."""
-    claims = set()
-    protected = set()
-    for (namespace, _), documents in rendered_apps.items():
-        for doc in documents:
-            if (
-                doc["kind"] == "PersistentVolumeClaim"
-                and doc["spec"].get("storageClassName", "zfs-appdata") == "zfs-appdata"
-            ):
-                claims.add((namespace, doc["metadata"]["name"]))
-            if doc["kind"] != "CronJob":
-                continue
-            pod = doc["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-            volumes = {
-                v["name"]: v["persistentVolumeClaim"]["claimName"]
-                for v in pod.get("volumes", [])
-                if "persistentVolumeClaim" in v
-            }
-            for container in pod["containers"]:
-                if not container["image"].startswith("restic/restic:"):
-                    continue
-                for mount in container.get("volumeMounts", []):
-                    name = volumes.get(mount["name"])
-                    if (
-                        name
-                        and mount["mountPath"] == f"/data/appdata/{namespace}/{name}"
-                    ):
-                        assert mount.get("readOnly") is True, (
-                            f"writable backup source: {namespace}/{name}"
-                        )
-                        protected.add((namespace, name))
-    assert claims == protected, (
-        f"appdata backup mount mismatch: missing={sorted(claims - protected)}, "
-        f"unexpected={sorted(protected - claims)}"
+def check_velero_coverage(rendered_apps, raw):
+    """Every appdata claim must be covered by both schedules, including new namespaces."""
+    claims = [
+        (doc["metadata"].get("namespace", namespace), doc)
+        for (namespace, _), documents in rendered_apps.items()
+        for doc in documents
+        if doc["kind"] == "PersistentVolumeClaim"
+    ]
+    claims.extend(
+        (doc["metadata"]["namespace"], doc)
+        for doc in raw
+        if doc["kind"] == "PersistentVolumeClaim"
     )
+    schedules = {
+        doc["metadata"]["name"]: doc["spec"]["template"]
+        for doc in rendered_apps["backup-system", "velero"]
+        if doc["kind"] == "Schedule"
+    }
+    assert {"velero-daily", "velero-monthly"} <= schedules.keys(), (
+        "missing Velero schedule"
+    )
+    policies = {
+        doc["metadata"]["name"]: doc["data"]
+        for doc in raw
+        if doc["kind"] == "ConfigMap"
+        and doc["metadata"].get("namespace") == "backup-system"
+    }
+    for name in ("velero-daily", "velero-monthly"):
+        backup = schedules[name]
+        assert backup["snapshotMoveData"] and backup["snapshotVolumes"] is False, (
+            f"{name}: expected policy-driven data movement"
+        )
+        assert "persistentvolumeclaims" in backup["includedNamespaceScopedResources"], (
+            f"{name}: missing PVCs"
+        )
+        assert backup["resourcePolicy"]["kind"] == "ConfigMap", (
+            f"{name}: missing volume policy"
+        )
+        policy = yaml.safe_load(
+            next(iter(policies[backup["resourcePolicy"]["name"]].values()))
+        )
+        first = policy["volumePolicies"][0]
+        assert (
+            first["conditions"]
+            == {"storageClass": ["zfs-appdata"], "pvcPhase": ["Bound"]}
+            and first["action"]["type"] == "snapshot"
+            and first["action"]["parameters"]["dataMover"] == "velero-fs"
+        ), f"{name}: expected CSI filesystem mover for bound appdata"
+        # These schedules protect every appdata claim in the selected namespaces.
+        # Extra selectors would require evaluating other resources or labels.
+        assert not any(
+            backup.get(field)
+            for field in ("labelSelector", "orLabelSelectors", "excludedNamespaces")
+        ) and not policy.get("includeExcludePolicy"), (
+            f"{name}: cannot verify extra backup filters"
+        )
+        assert not {"*", "persistentvolumeclaims"}.intersection(
+            backup.get("excludedNamespaceScopedResources", [])
+        ), f"{name}: PVCs excluded"
+        excluded = set()
+        for entry in policy.get("namespacedFilterPolicies", []):
+            assert set(entry) == {"namespaces", "resourceFilters"}, (
+                f"{name}: unexpected namespace filter"
+            )
+            for rule in entry["resourceFilters"]:
+                assert rule.get("kinds") == ["persistentvolumeclaims"] and set(
+                    rule
+                ) == {"kinds", "excludedNames"}, (
+                    f"{name}: expected an explicit static PVC exclusion"
+                )
+                excluded.update(
+                    (ns, claim)
+                    for ns in entry["namespaces"]
+                    for claim in rule["excludedNames"]
+                )
+        static = {
+            (ns, doc["metadata"]["name"])
+            for ns, doc in claims
+            if ns in backup["includedNamespaces"]
+            and doc["spec"].get("storageClassName") not in (None, "zfs-appdata")
+        }
+        assert excluded == static, (
+            f"{name}: exclusions differ from static PVCs: {excluded ^ static}"
+        )
+        for namespace, doc in claims:
+            key = namespace, doc["metadata"]["name"]
+            selected = (
+                namespace in backup["includedNamespaces"]
+                and key not in excluded
+                and doc["metadata"]
+                .get("labels", {})
+                .get("velero.io/exclude-from-backup")
+                != "true"
+            )
+            appdata = doc["spec"].get("storageClassName") in (None, "zfs-appdata")
+            assert appdata == selected, (
+                f"{name}: unexpected PVC selection for {namespace}/{key[1]}"
+            )

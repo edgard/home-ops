@@ -37,7 +37,7 @@ by source address. Readiness opens each share as an SMB guest over loopback.
 The server uses SMB2/3. Windows clients that require signed
 sessions may reject guest access. [Microsoft guest SMB guidance](https://learn.microsoft.com/en-us/windows-server/storage/file-server/enable-insecure-guest-logons-smb2-and-smb3)
 
-The hourly ZFS policy and the namespace Restic backups cover application
+The hourly ZFS policy and Velero backups cover application
 data. They do not cover files in these two shared datasets. Preserve an
 independent copy of any files that need recovery. To validate an export,
 connect as a guest from a LAN client, create a uniquely named temporary
@@ -57,4 +57,4 @@ before restoring or releasing workloads.
 
 - [Storage and shared media](../../architecture/storage.md)
 - [Networking and ingress](../../architecture/networking.md)
-- [Restic backup and restore](../../operations/restic-backup-restore.md)
+- [Volume backup and restore](../../operations/velero-recovery.md)
