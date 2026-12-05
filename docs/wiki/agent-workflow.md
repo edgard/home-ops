@@ -159,6 +159,7 @@ Direct reads use `onepassword-store` and a remote key of `<item>/<field>`.
   - Keep operator orchestration in playbooks and roles. Task may launch native
     CLIs such as `op run` to resolve the required credential scope.
     Do not reintroduce a top-level scripts workflow.
+  - The Terraform tasks invoke native OpenTofu through the scoped launcher.
   - Role-owned defaults live in `ansible/roles/*/defaults/main.yml`; inventory vars stay limited to local/site inputs.
   - Kubernetes operations use `kubernetes.core` modules with `kube_context`; avoid adding `kubectl` tasks.
   - Operator commands resolve their scoped 1Password references with the signed-in human CLI session. Keep only nonsecret settings in ignored `.envrc`.

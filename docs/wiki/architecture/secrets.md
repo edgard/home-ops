@@ -9,7 +9,7 @@ Tailscale router read the same OAuth client secret.
 
 | Consumer | How it gets its inputs |
 | --- | --- |
-| Talos and OpenTofu | The operator signs in to the native 1Password CLI. Task uses `op run` with the Talos, platform or Terraform references required for that playbook. Cluster creation reads only the Talos identity. The combined cluster scope remains available for an explicit credential check. |
+| Talos and OpenTofu | The operator signs in to the native 1Password CLI. Task uses `op run` with the Talos, platform or Terraform references required for that command. Cluster creation reads only the Talos identity. The combined cluster scope remains available for an explicit credential check. |
 | Platform bootstrap and token rotation | The platform scope reads `ESO_OP_SERVICE_ACCOUNT_TOKEN` from `op://Personal/_home-ops-eso/token`. Ansible provisions the token in `platform-system/onepassword-credentials`. |
 | Kubernetes workloads | ESO uses its read-only service account and the `onepasswordSDK` provider in `onepassword-store`. Direct ExternalSecrets address the named item and field in Homelab. |
 

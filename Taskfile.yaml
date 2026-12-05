@@ -366,29 +366,30 @@ tasks:
 
   # Terraform operations
   tf:plan:
-    desc: Terraform plan
+    desc: Show the OpenTofu plan
     dir: "{{.TASKFILE_DIR}}"
     deps:
-      - task: ansible:check
+      - task: python:check
     cmds:
       - task: secrets:invoke
         vars:
-          target: terraform-plan.yml
+          target: tf:plan
 
   tf:apply:
-    desc: Terraform apply
+    desc: Plan and apply OpenTofu changes
     dir: "{{.TASKFILE_DIR}}"
     deps:
-      - task: ansible:check
+      - task: python:check
     cmds:
       - task: secrets:invoke
         vars:
-          target: terraform-apply.yml
+          target: tf:apply
 
   tf:clean:
-    desc: Clean terraform state/cache
+    desc: Clean local OpenTofu cache, state artifacts, and saved plans
     dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
     cmds:
-      - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/terraform-clean.yml"
+      - |-
+        cd "$TERRAFORM_DIR"
+        rm -rf -- .terraform
+        find . -maxdepth 1 -type f ! -name '.*' \( -name '*.tfplan' -o -name 'terraform.tfstate*' \) -delete
