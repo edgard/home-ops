@@ -2,5 +2,3 @@
 collections:
   - name: kubernetes.core
     version: 6.6.0
-  - name: community.general
-    version: 14.1.0

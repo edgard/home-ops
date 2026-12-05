@@ -27,6 +27,10 @@ Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies 
 
 Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore.
 
+## [2026-12-05] revision | Run operator OpenTofu commands directly
+
+The [Terraform workflow](architecture/terraform.md) shows the default-workspace plan and applies a private plan through the scoped 1Password launcher.
+
 ## [2026-12-05] revision | Update the 1Password operator runbook
 
 Reviewed the [secrets architecture](architecture/secrets.md) and

@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `6b7d5bf2` and this revision.
+Status: current. Reviewed against: `a1fd3d90` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -13,7 +13,10 @@ when passing it to the Cloudflare module. OpenTofu masks sensitive attributes
 in its output. State, plans and crash logs can still contain credential values.
 Keep them outside Git and protect the B2 state versions when restoring a backup.
 After rotating an operator credential, run `task tf:plan` and review any
-unexpected changes before applying.
+unexpected changes before applying. Both tasks initialize the committed provider
+lock read-only, validate, and use the default OpenTofu workspace. `tf:apply`
+builds a new plan for that invocation and applies it without a prompt when
+changes exist. Its private temporary plan is removed on exit.
 
 The offline Terraform lint target initializes without a backend in temporary
 provider data and validates with the committed root provider lock read-only.
@@ -37,7 +40,7 @@ remain unchanged; no lifecycle rule suppresses DNS changes.
 - [Dependency compatibility limits](../../../.renovaterc.json5)
 - [Cloudflare module](../../../terraform/cloudflare/dns.tf)
 - [Tailscale resources](../../../terraform/tailscale.tf)
-- [Tofu role](../../../ansible/roles/tofu/tasks)
+- [Scoped native commands](../../../ansible/roles/cli_secrets/files/scoped.py)
 - [CLI tasks](../../../Taskfile.yaml)
 
 ## Related pages

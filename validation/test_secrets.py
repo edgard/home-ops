@@ -48,7 +48,7 @@ def test_child_receives_only_requested_material_verbatim(cli):
         "ESO_OP_SERVICE_ACCOUNT_TOKEN": "wrong-scope",
         "AWS_ACCESS_KEY_ID": "wrong-scope",
     }
-    assert cli.command_environment(host, cli.PLAYBOOK_SCOPES["cluster-create.yml"]) == {
+    assert cli.command_environment(host, cli.COMMAND_SCOPES["cluster-create.yml"]) == {
         "TALOS_NODE": "node",
         "TALOS_SECRETS_YAML": value,
     }

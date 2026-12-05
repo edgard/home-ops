@@ -1,4 +1,4 @@
-"""Run operator playbooks with their declared 1Password references."""
+"""Run operator commands with their declared 1Password references."""
 
 import argparse
 import json
@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 FILES = Path(__file__).resolve().parent
@@ -15,15 +16,15 @@ SCOPE_FILES = {
     "cluster": [FILES / "talos.env", FILES / "platform.env"],
     "terraform": [FILES / "terraform.env"],
 }
-PLAYBOOK_SCOPES = {
+COMMAND_SCOPES = {
     "talos-generate.yml": "talos",
     "cluster-create.yml": "talos",
     "platform-bootstrap.yml": "platform",
     "platform-claims.yml": "platform",
     "platform-handoff.yml": "platform",
     "secrets-sync-cluster-token.yml": "platform",
-    "terraform-plan.yml": "terraform",
-    "terraform-apply.yml": "terraform",
+    "tf:plan": "terraform",
+    "tf:apply": "terraform",
     "secrets-refresh.yml": None,
 }
 # Local paths, cluster targets, and recovery confirmations accepted by the roles.
@@ -138,6 +139,48 @@ def select_account(env):
     return accounts[0]["user_uuid"]
 
 
+def run_tofu(env, *, apply):
+    binary = env.get("TOFU_BINARY_PATH") or "tofu"
+    project = env.get("TERRAFORM_DIR") or str(FILES.parents[3] / "terraform")
+    env = env | {"TF_WORKSPACE": "default"}
+
+    def run(*args, expected=(0,), display=False):
+        try:
+            result = subprocess.run(
+                [binary, *args],
+                cwd=project,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                umask=0o077,
+            )
+        except OSError as error:
+            raise SystemExit(
+                f"Could not start OpenTofu {args[0]}: {error.strerror}"
+            ) from None
+        if result.returncode not in expected:
+            # Provider diagnostics can contain credentials. Keep them out of terminal logs.
+            raise SystemExit(f"OpenTofu {args[0]} failed (exit {result.returncode}).")
+        if display:
+            sys.stdout.buffer.write(result.stdout)
+        return result.returncode
+
+    run("init", "-input=false", "-lockfile=readonly", "-no-color")
+    run("validate", "-no-color")
+    plan = ("plan", "-input=false", "-no-color", "-detailed-exitcode")
+    if not apply:
+        run(*plan, expected=(0, 2), display=True)
+        return
+
+    with tempfile.TemporaryDirectory(prefix="home-ops-tofu-") as directory:
+        path = str(Path(directory) / "apply.tfplan")
+        if run(*plan, f"-out={path}", expected=(0, 2)) == 0:
+            print("No changes.")
+            return
+        run("apply", "-input=false", "-no-color", path)
+        print("OpenTofu applied the plan.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("login", "check", "run"))
@@ -145,10 +188,12 @@ def main():
     parser.add_argument("--resolved", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--verified-revision", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.resolved and args.action == "login":
+        parser.error("login does not run with resolved credentials")
     if args.action == "run":
-        if args.target not in PLAYBOOK_SCOPES:
-            parser.error("unknown scoped playbook")
-        scope = PLAYBOOK_SCOPES[args.target]
+        if args.target not in COMMAND_SCOPES:
+            parser.error("unknown scoped command")
+        scope = COMMAND_SCOPES[args.target]
     else:
         if args.target not in SCOPE_FILES:
             parser.error("unknown credential scope")
@@ -158,6 +203,9 @@ def main():
         env = command_environment(os.environ, scope)
         if args.action == "check":
             print(f"Resolved {scope} credentials.")
+            return
+        if scope == "terraform":
+            run_tofu(env, apply=args.target == "tf:apply")
             return
         playbook = FILES.parents[2] / "playbooks" / args.target
         ansible = str(Path(sys.executable).with_name("ansible-playbook"))
