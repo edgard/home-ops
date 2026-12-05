@@ -154,6 +154,7 @@ data:
     case "$1" in
       freeze)
         cp "$(command -v rclone)" /run/mirror/rclone
+        cp /etc/ssl/certs/ca-certificates.crt /run/mirror/ca-certificates.crt
         printf '%s\n' "$guid" > /run/mirror/snapshot-guid ;;
       release)
         test "$guid" = "$(cat /run/mirror/verified-guid)"

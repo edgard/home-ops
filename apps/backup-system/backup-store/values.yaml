@@ -96,6 +96,7 @@ controllers:
         env:
           RCLONE_CONFIG: /dev/null
           RCLONE_CONFIG_REPLICA_TYPE: b2
+          SSL_CERT_FILE: /run/mirror/ca-certificates.crt
         envFrom:
           - secretRef:
               name: backup-store-b2
