@@ -3,17 +3,17 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
-## [2026-12-05] revision | Retire the scheduled Restic and control-plane backups
+## [2026-12-05] revision | Document cluster and workstation recovery
 
-[PR #574](https://github.com/edgard/home-ops/pull/574) retired the Restic schedules and the control-plane backup grant. The [recovery procedure](operations/velero-recovery.md) rebuilds the control plane from Git and keeps writers stopped until restored Velero claims pass handoff. [Workstation enrollment](architecture/backup-recovery.md#workstation-enrollment) covers Kopia setup and coverage.
+The [recovery procedure](operations/velero-recovery.md) rebuilds the control plane from Git, verifies restored Velero claims before releasing writers, and checks Grafana’s provisioned alert rules before enabling notifications. [Workstation enrollment](architecture/backup-recovery.md#workstation-enrollment) covers Kopia setup and coverage.
 
 ## [2026-12-05] revision | Restore B2 mirror TLS trust
 
 Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies its transfer container with rclone’s packaged public CA bundle.
 
-## [2026-12-05] revision | Stage the Velero and Kopia migration
+## [2026-12-05] revision | Add Velero and Kopia protection
 
-Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore. Existing Restic schedules continue through the parallel rollout.
+Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore.
 
 ## [2026-12-05] revision | Update the 1Password operator runbook
 
@@ -31,41 +31,20 @@ Foundation and GitOps now install the External Secrets chart with the same value
 
 Reviewed the wiki's linked source changes through `bcbbe16f` and this revision.
 Checked the 48 app definitions against the catalog and checked incoming links
-to the wiki pages. Compared the December platform backup jobs, VictoriaMetrics
-credentials and Renovate dashboard setting with their app pages. Those pages
-already describe the live-volume copy, separate snapshot administration
-credential and disabled Dependency Dashboard.
+to the wiki pages. Compared the VictoriaMetrics credentials and Renovate
+dashboard setting with the corresponding app pages.
 
 Updated the [secret architecture](architecture/secrets.md), [operator runbook](operations/secrets-maintenance.md)
 and their bootstrap, recovery and application references for the 1Password SDK
 and native CLI.
 
-## [2026-12-03] revision | Read monitoring volumes directly in Restic
+## [2026-12-03] revision | Protect VictoriaMetrics snapshot administration
 
-The [platform backup](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/apps/platform-system/platform-system-backup.md) now
-copies live Grafana and VictoriaMetrics files at their existing restore paths.
-It uses the same source-mount checks as the other namespace jobs.
 VictoriaMetrics uses its own projected credential for snapshot administration.
 
-## [2026-11-29] revision | Restore control-plane files directly from Restic
+## [2026-11-29] revision | Alert on Argo application state
 
-The scheduled control-plane backup now stores the verified etcd snapshot
-and matching volume inventory as two files under the shared repository's
-encryption. Documented direct recovery and linked the earlier procedure for
-snapshots that still require their original age identity.
-
-## [2026-11-29] revision | Mount the Restic integrity metric directly
-
-Node Exporter reads the weekly integrity timestamp through a dedicated
-read-only mount so its non-root process can access the file on Talos.
-
-## [2026-11-29] revision | Automate control-plane recovery copies and backup alerts
-
-Added an on-node, separately encrypted etcd and volume-inventory backup to
-the existing Restic repository. Documented recovery using the off-node age
-identity and a weekly B2 restore drill for application and workstation files.
-Grafana now monitors backup freshness, weekly integrity completion and Argo
-application state through the existing Telegram route.
+Grafana sends Argo application alerts through the existing Telegram route.
 
 ## [2026-11-29] revision | Check cached Talos targets and simplify platform configuration
 
@@ -103,10 +82,9 @@ November's semantic review is already recorded below.
 
 ## [2026-11-25] revision | Retire an unused selfhosted application
 
-Removed the application definition, dedicated credential mapping and app page,
-its Restic mount and exclusions, and application-specific SQL recovery paths.
-Simplified first-handoff evidence to verified file restores or checksum-verified
-retained data. Updated the backup, GitOps, storage, validation, index and source
+Removed the application definition, dedicated credential mapping and app page.
+Documented checksum verification for retained data at the first GitOps handoff.
+Updated the GitOps, storage, validation, index and source
 explanations and removed retired application references from this log. Git history
 retains the original records. November's semantic review is already recorded below.
 
@@ -182,14 +160,11 @@ redirect to the authenticated dashboard, disabled public sharing, Telegram deliv
 ## [2026-11-22] revision | Retire the temporary telemetry storage class
 
 [PR #521](https://github.com/edgard/home-ops/pull/521) moved both databases to
-standard appdata. The [namespace backup](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/apps/platform-system/platform-system-backup.md)
-and ordinary retained PVCs now provide their recovery paths.
+standard appdata with retained PVCs.
 
-## [2026-11-22] revision | Move telemetry to standard appdata and Restic
+## [2026-11-22] revision | Document telemetry storage
 
-The [storage architecture](architecture/storage.md#local-telemetry) and
-[backup runbook](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/operations/restic-backup-restore.md) cover the default class,
-snapshot-based backup and platform namespace recovery.
+The [storage architecture](architecture/storage.md#local-telemetry) describes the default class for telemetry.
 
 ## [2026-11-22] revision | Stage local Grafana monitoring
 
@@ -201,9 +176,7 @@ Talos host and workload metrics, and the [local telemetry storage class](archite
 The README links each install or recovery scenario to its procedure. The
 [agent workflow](agent-workflow.md#local-setup) owns local tool setup, and
 the root contributor rules link to the detailed review and testing policies.
-The [backup runbook](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/operations/restic-backup-restore.md#offsite-copy-and-retention)
-distinguishes the daily B2 copy from weekly local retention. The
-[networking page](architecture/networking.md#find-the-node-on-the-lan)
+The [networking page](architecture/networking.md#find-the-node-on-the-lan)
 explains how to look up the node and which DNS server handles each name.
 
 ## [2026-11-21] revision | Serve shared datasets over SMB
@@ -212,21 +185,15 @@ Documented the file server in the existing selfhosted namespace, explicit ZFS mo
 guest identity for Samba. Cold recovery also checks for direct pool writers.
 The [Samba page](apps/selfhosted/samba.md) covers access and verification.
 
-## [2026-11-21] revision | Verify restore coverage and coordinate manual upgrades
+## [2026-11-21] revision | Coordinate manual upgrades
 
-The [Restic runbook](https://github.com/edgard/home-ops/blob/321e03e25a3a90561f36d39ed5ff9ff0bfe26a7c/docs/wiki/operations/restic-backup-restore.md) explains how a full
-restore checks each claim and its owner against the chart render. It also
-shows when to snapshot the quiesced datasets before replacing their contents.
 The [Tuppr page](apps/platform-system/tuppr.md) documents the committed
 Kubernetes target and the suspension required for a manual upgrade.
 
-## [2026-11-21] revision | Install Talos and recover OpenEBS appdata
+## [2026-11-21] revision | Install Talos and provision OpenEBS appdata
 
-Replaced source staging and SSD imaging procedures with Talos pool enrollment,
-OpenEBS claim provisioning and Restic recovery before workloads start.
-Documented which data comes from namespace backups and which needs a native
-PostgreSQL restore. Restic records the verified destination for each ordinary
-claim automatically. Renovate uses the published Talos installer-base tags
+Documented Talos pool enrollment and OpenEBS claim provisioning.
+Renovate uses the published Talos installer-base tags
 and the deployed Talos support matrix for Kubernetes proposals.
 The original storage procedure is preserved in the
 [previous repository revision](https://github.com/edgard/home-ops/tree/e0ffdb032870a9272c7abd691788e9b4e4b48ee1).
@@ -258,8 +225,7 @@ for HTTPRoute discovery before Helm creates the Argo CD server route.
 ## [2026-11-21] revision | Run appdata on bare-metal OpenEBS
 
 Split foundation and GitOps handoff. Documented local dataset bindings,
-snapshot-based claim migration, namespace backups and guarded restores,
-storage monitoring, and bare-metal lifecycle checks. Added a headless rescue
+snapshot-based claim migration, storage monitoring and bare-metal lifecycle checks. Added a headless rescue
 USB route for capturing and reimaging an installed SSD over the LAN.
 Updated the cutover to Talos 1.14, including the new configuration documents
 and an unattended install selector tied to the SSD's stable path and serial.
@@ -315,19 +281,9 @@ implementation verification from justified minimal permanent checks. Updated
 related validation, secret, bootstrap, storage, uptime, and recovery explanations
 and removed stale test links. November's semantic review is already recorded below.
 
-## [2026-11-07] revision | Resume normal Restic scheduling
-
-Removed the temporary retirement pause from backup and maintenance CronJobs and
-removed its temporary operational note. Daily and weekly schedules, retention,
-and the existing file-based restore procedure remain unchanged. Historical
-application retirement records remain in this log.
-
 ## [2026-11-07] revision | Retire Sure
 
-Removed the independent application definition, app-only tests, route monitoring,
-and SQL-specific backup/recovery instructions. Restic backup and maintenance are
-explicitly suspended for the retirement's storage cleanup and selective historical
-snapshot rewrite; the follow-up change restores their original schedules and policy.
+Removed the independent application definition, app-only tests and route monitoring.
 Dedicated credentials and retained live storage are removed operationally. Existing
 whole-appdata NAS snapshots remain under their normal seven-day retention by choice.
 Shared OpenAI credentials, other applications and historical Git/wiki records remain.
@@ -363,8 +319,8 @@ accurate. November's semantic review is already recorded below.
 ## [2026-11-07] revision | Verify shell programs
 
 Corrected Sure's temporary-directory startup and preserved shell programs as
-literal YAML blocks. Executable command tests cover Redis launch, dump publication,
-failure cleanup and seven-generation retention. November's semantic
+literal YAML blocks. Executable command tests cover Redis launch and
+failure cleanup. November's semantic
 review is already recorded below. The Kubernetes target matches the running
 patch version so the temporary downgrade-prevention suspension can be cleared
 without scheduling node maintenance.
@@ -372,15 +328,13 @@ without scheduling node maintenance.
 ## [2026-11-07] review | November semantic review and standalone Sure
 
 Compared the restored baseline explanations with current source metadata,
-application values, NFS storage, ESO delivery, Gateway/Gatus routes, Restic
-capture/restore and validation contracts. The abandoned shared-service
+application values, NFS storage, ESO delivery, Gateway/Gatus routes and
+validation contracts. The abandoned shared-service
 architecture is absent. Existing application explanations still describe their
 app-owned storage; no existing database migration is enabled.
 
-Added Sure with its own PostgreSQL/Redis, native startup and app-local SQL dumps.
-Updated backup/recovery and source/index links to explain dump-based recovery
-and raw-engine exclusions. Clarified k8tz's official chart source and Tuppr's
-native suspension boundary for older restored version targets. Retained the
+Added Sure with its own PostgreSQL/Redis and native startup. Clarified k8tz's
+official chart source and Tuppr's native suspension boundary for older restored version targets. Retained the
 compatible Meilisearch engine so its existing datastore remains readable; no
 index/data deletion is part of the rollback. Home Assistant also retains its
 compatible release because its newer HTTP-settings storage format cannot be
@@ -520,12 +474,12 @@ layers. Validation roles collect inputs and invoke Conftest; native Git artifact
 lint and disposable execution/parser/rollback/check-mode fixtures remain distinct.
 Added a policy boundary guide and `lint:repository`, wired into full lint and the
 Ansible CI job. Reviewed the contributor workflow, validation architecture and
-decision, recovery transaction, Talos installer, and uptime pages. The October
+decision, Talos installer, and uptime pages. The October
 semantic review is already recorded below.
 
 ## [2026-10-12] revision | Harden Ansible operator conventions
 
-Guarded confirmed Restic restores and pod exec tasks in check mode. Changed
+Guarded pod exec tasks in check mode. Changed
 Talos upgrade verification to compare the selected server's tag exactly, and
 refactored role checks to verify behavior independently of task order. Reviewed
 the recovery, bootstrap, validation and Renovate pages.
@@ -533,7 +487,7 @@ the recovery, bootstrap, validation and Renovate pages.
 ## [2026-09-30] ingest | Initial repository migration
 
 Recorded the `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b` source baseline,
-moved the agent guidance and Restic runbook, and added architecture, decision,
+moved the agent guidance, and added architecture, decision,
 and all current app pages from tracked files and relevant merged PRs. The source
 catalog and Ansible structural check describe the maintained corpus.
 
