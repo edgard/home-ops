@@ -40,3 +40,26 @@ def test_direct_pool_writer_must_stop_before_restore(module_loader):
     assert storage.recovery_consumers(inventory, []) == ["Pod another-namespace/writer"]
     mount["readOnly"] = True
     assert storage.recovery_consumers(inventory, []) == []
+
+
+def test_rebound_csi_handle_is_the_data_identity(module_loader):
+    storage = module_loader("platform/filter_plugins/storage.py")
+    uid = "f75ad2e5-0023-4a7e-8132-49fe8c8e68cf"
+    handle = "pvc-5ddf6f0f-d422-44ae-8850-6a93d98477a4"
+    source = {
+        "namespace": "selfhosted",
+        "name": "atuin",
+        "uid": uid,
+        "handle": handle,
+        "dataset_guid": "123",
+        "snapshot_guid": "124",
+        "snapshot": "restored",
+        "verification": "retained-checksum",
+    }
+    proof = {"pool_guid": "120", "claims": [source]}
+    assert storage.recovery_claims(proof, "120", []) == [source]
+    source["handle"] = "../dpool/other"
+    with pytest.raises(
+        AnsibleFilterError, match="Invalid or duplicate recovery identity"
+    ):
+        storage.recovery_claims(proof, "120", [])

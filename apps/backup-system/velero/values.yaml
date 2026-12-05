@@ -1,0 +1,79 @@
+---
+image:
+  tag: v1.19.0
+# Argo CD installs the matching release CRDs from app.yaml.
+upgradeCRDs: false
+cleanUpCRDs: false
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.15.0
+    volumeMounts:
+      - name: plugins
+        mountPath: /target
+credentials:
+  existingSecret: velero-s3-credentials
+# CSI snapshot classes are used instead of cloud-native snapshot locations.
+snapshotsEnabled: false
+deployNodeAgent: true
+nodeAgent:
+  disableHostPath: true
+  extraArgs:
+    - --node-agent-configmap=velero-node-agent
+configuration:
+  features: EnableCSI
+  defaultBackupStorageLocation: homelab
+  backupStorageLocation:
+    - name: homelab
+      default: true
+      provider: aws
+      bucket: backups
+      prefix: velero
+      credential:
+        name: velero-s3-credentials
+        key: cloud
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: http://backup-store.backup-system.svc:8080
+        publicUrl: https://backups.edgard.org
+  volumeSnapshotLocation: []
+# Wait for the operator-provided password before Velero initializes repositories.
+extraVolumes:
+  - name: repository-password
+    secret:
+      secretName: velero-repo-credentials
+      items:
+        - key: repository-password
+          path: password
+extraVolumeMounts:
+  - name: repository-password
+    mountPath: /etc/velero/repository
+    readOnly: true
+schedules:
+  daily:
+    schedule: CRON_TZ=Europe/Warsaw 0 1 2-31 * *
+    template: &pvcBackup
+      includedNamespaces:
+        - home-automation
+        - media
+        - platform-system
+        - selfhosted
+      includedNamespaceScopedResources:
+        - persistentvolumeclaims
+        - datauploads.velero.io
+      # Follow bound PVCs to their PVs instead of collecting every PV in the cluster.
+      excludedClusterScopedResources:
+        - namespaces
+      snapshotVolumes: false
+      snapshotMoveData: true
+      defaultVolumesToFsBackup: false
+      resourcePolicy:
+        kind: ConfigMap
+        name: velero-appdata-policy
+      storageLocation: homelab
+      ttl: 720h
+  monthly:
+    schedule: CRON_TZ=Europe/Warsaw 0 1 1 * *
+    template:
+      <<: *pvcBackup
+      ttl: 8760h

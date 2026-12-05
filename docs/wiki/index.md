@@ -10,6 +10,7 @@ remain authoritative; verify the running system separately.
 ## Workflows and operations
 
 - [Agent and contributor workflow](agent-workflow.md) — change, validation, and repository conventions.
+- [Velero and Kopia recovery](operations/velero-recovery.md) — application, cluster and offsite recovery.
 - [Restic backup and restore runbook](operations/restic-backup-restore.md) — operator recovery procedure.
 - [Secrets maintenance and recovery](operations/secrets-maintenance.md) — provisioning, scoped commands, rotation, and recovery.
 - [Paperless AI configuration and recovery](operations/paperless-ai.md) — enrichment, import routing, canaries, and index validation.
@@ -22,7 +23,7 @@ remain authoritative; verify the running system separately.
 - [Networking and ingress](architecture/networking.md) — Gateway, DNS, Tailscale, and Multus.
 - [Secrets and credentials](architecture/secrets.md) — 1Password, External Secrets, and scoped CLI inputs.
 - [Storage and shared media](architecture/storage.md) — OpenEBS appdata and shared ZFS filesystems.
-- [Backup and recovery](architecture/backup-recovery.md) — Restic and restore transaction.
+- [Backup and recovery](architecture/backup-recovery.md) — Kubernetes volumes, workstation snapshots and the B2 mirror.
 - [Uptime monitoring](architecture/uptime.md) — Grafana dashboards, alerts and probe checks.
 - [Terraform](architecture/terraform.md) — Cloudflare, Tailscale, and backend.
 - [Validation and PR gate](architecture/validation.md) — native checks, pytest, and CI.
@@ -45,6 +46,12 @@ The app pages describe dependencies and unusual behavior. Read the linked
 ### Argo CD
 
 - [Argo CD](apps/argocd/argocd.md)
+
+### Backup system
+
+- [Backup store and B2 mirror](apps/backup-system/backup-store.md)
+- [Velero](apps/backup-system/velero.md)
+- [Backup checks and workstation maintenance](apps/backup-system/backup-checks.md)
 
 ### Home automation
 

@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Stage the Velero and Kopia migration
+
+Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore. Existing Restic schedules continue through the parallel rollout.
+
 ## [2026-12-05] revision | Update the 1Password operator runbook
 
 Reviewed the [secrets architecture](architecture/secrets.md) and

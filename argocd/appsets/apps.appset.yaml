@@ -36,26 +36,6 @@ spec:
         server: https://kubernetes.default.svc
         namespace: "{{ index .path.segments 1 }}"
 
-      sources:
-        - repoURL: "{{ .chart.repo }}"
-          chart: "{{ dig \"chart\" \"name\" \"\" . }}"
-          path: "{{ dig \"chart\" \"path\" \"\" . }}"
-          targetRevision: "{{ .chart.version }}"
-          helm:
-            valueFiles:
-              - $values/{{ .path.path }}/values.yaml
-
-        - repoURL: "{{ .values.repoURL }}"
-          targetRevision: "{{ .values.revision }}"
-          ref: values
-
-        - repoURL: "{{ .values.repoURL }}"
-          targetRevision: "{{ .values.revision }}"
-          path: "{{ .path.path }}"
-          directory:
-            recurse: true
-            include: "{manifests/*.yaml,manifests/*.yml}"
-
       syncPolicy:
         automated:
           prune: true
@@ -73,7 +53,35 @@ spec:
             factor: 2
 
   templatePatch: |-
-    {{- with dig "ignoreDifferences" (list) . }}
     spec:
+      sources:
+        - repoURL: {{ .chart.repo | quote }}
+          chart: {{ dig "chart" "name" "" . | quote }}
+          path: {{ dig "chart" "path" "" . | quote }}
+          targetRevision: {{ .chart.version | quote }}
+          helm:
+            valueFiles:
+              - {{ printf "$values/%s/values.yaml" .path.path | quote }}
+            {{- if hasKey . "crdSource" }}
+            skipCrds: true
+            {{- end }}
+        - repoURL: {{ .values.repoURL | quote }}
+          targetRevision: {{ .values.revision | quote }}
+          ref: values
+        - repoURL: {{ .values.repoURL | quote }}
+          targetRevision: {{ .values.revision | quote }}
+          path: {{ .path.path | quote }}
+          directory:
+            recurse: true
+            include: "{manifests/*.yaml,manifests/*.yml}"
+        {{- with dig "crdSource" (dict) . }}
+        - repoURL: {{ .repo | quote }}
+          targetRevision: {{ .version | quote }}
+          path: {{ .path | quote }}
+          directory:
+            recurse: true
+            include: {{ .include | quote }}
+        {{- end }}
+      {{- with dig "ignoreDifferences" (list) . }}
       ignoreDifferences: {{ . | toJson }}
-    {{- end }}
+      {{- end }}

@@ -1,0 +1,162 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-store-scripts
+  namespace: backup-system
+data:
+  bucket-policy.json: |-
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {"Effect":"Allow","Principal":{"AWS":["@VELERO@","@WORKSTATIONS@"]},"Action":"s3:GetBucketLocation","Resource":"arn:aws:s3:::backups"},
+        {"Effect":"Allow","Principal":{"AWS":"@VELERO@"},"Action":"s3:ListBucket","Resource":"arn:aws:s3:::backups","Condition":{"StringLike":{"s3:prefix":"velero/*"}}},
+        {"Effect":"Allow","Principal":{"AWS":"@WORKSTATIONS@"},"Action":"s3:ListBucket","Resource":"arn:aws:s3:::backups","Condition":{"StringLike":{"s3:prefix":"workstations/*"}}},
+        {"Effect":"Allow","Principal":{"AWS":"@VELERO@"},"Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":"arn:aws:s3:::backups/velero/*"},
+        {"Effect":"Allow","Principal":{"AWS":"@WORKSTATIONS@"},"Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":"arn:aws:s3:::backups/workstations/*"}
+      ]
+    }
+  identity: |-
+    #!/bin/sh
+    set -eu
+    # Stable ordering lets the B2-side approval identify each repository independently.
+    cd "$1"
+    case "$2" in ""|*[!0-9]*) exit 1 ;; esac
+    case "$3" in ""|*[!a-zA-Z0-9-]*) exit 1 ;; esac
+    printf 'dataset dpool/backups %s\nbucket %s\n' "$2" "$3"
+    for repo in workstations velero/kopia/home-automation velero/kopia/media velero/kopia/platform-system velero/kopia/selfhosted; do
+      test -s "$repo/kopia.repository"
+      sha256sum "$repo/kopia.repository"
+    done
+  mirror: |-
+    #!/bin/sh
+    set -eu
+    test "$B2_BUCKET" = "$(cat /enrollment/bucket)"
+    name=dpool/backups@home-ops-b2-pending
+    mkdir -p /frozen
+    # Talos lacks the /usr/bin/env helper used by OpenZFS for .zfs snapshot automounts.
+    mount -i -t zfs -o ro,nosuid,nodev,noexec "$name" /frozen
+    awk -v name="$name" '$4 == "/" && $5 == "/frozen" && $6 ~ /(^|,)ro(,|$)/ {
+      for (i=7; i<NF; i++) if ($i == "-" && $(i+1) == "zfs" && $(i+2) == name) ok=1
+    } END {exit !ok}' /proc/self/mountinfo
+    export PATH="/run/mirror:$PATH"
+    exec setpriv --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
+      /bin/sh /scripts/replicate /frozen/buckets/backups
+  mount-check: |-
+    #!/bin/sh
+    set -eu
+    test "$(cat /boot-check/verified-boot)" = "$(cat /proc/sys/kernel/random/boot_id)"
+    awk '$4 == "/" && $5 == "/store" {
+      for (i=7; i<NF; i++) if ($i == "-" && $(i+1) == "zfs" && $(i+2) == "dpool/backups") ok=1
+    } END {exit !ok}' /proc/self/mountinfo
+  provision: |-
+    #!/bin/sh
+    set -eu
+    umask 077
+    for id in "$ROOT_ACCESS_KEY" "$VELERO_ID" "$WORKSTATIONS_ID"; do
+      case "$id" in ""|*[!A-Za-z0-9_-]*) echo "Invalid gateway access key ID" >&2; exit 1 ;; esac
+    done
+    test "$ROOT_ACCESS_KEY" != "$VELERO_ID"
+    test "$ROOT_ACCESS_KEY" != "$WORKSTATIONS_ID"
+    test "$VELERO_ID" != "$WORKSTATIONS_ID"
+    mkdir -p /store/buckets /run/gateway/iam
+    export ADMIN_ACCESS_KEY_ID="$ROOT_ACCESS_KEY" ADMIN_SECRET_ACCESS_KEY="$ROOT_SECRET_KEY"
+    export AWS_ACCESS_KEY_ID="$ROOT_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$ROOT_SECRET_KEY"
+    export ADMIN_ENDPOINT_URL=http://127.0.0.1:8081 AWS_ENDPOINT_URL=http://127.0.0.1:8080
+    export AWS_DEFAULT_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true AWS_PAGER=
+    /run/gateway/versitygw --port 127.0.0.1:8080 --admin-port 127.0.0.1:8081 \
+      --iam-dir /run/gateway/iam posix /store/buckets &
+    gateway=$!
+    trap 'kill "$gateway" 2>/dev/null || true; wait "$gateway" || true' EXIT
+    for delay in 1 1 1 2 3; do
+      if /run/gateway/versitygw admin list-users >/dev/null 2>&1; then break; fi
+      kill -0 "$gateway"
+      sleep "$delay"
+    done
+
+    account() {
+      if ! /run/gateway/versitygw admin create-user -a "$1" -s "$2" -r user >/dev/null 2>&1; then
+        /run/gateway/versitygw admin update-user -a "$1" -s "$2" -r user >/dev/null
+      fi
+    }
+    account "$VELERO_ID" "$VELERO_SECRET"
+    account "$WORKSTATIONS_ID" "$WORKSTATIONS_SECRET"
+    if ! aws s3api head-bucket --bucket backups >/dev/null 2>&1; then
+      aws s3api create-bucket --bucket backups >/dev/null
+    fi
+    sed -e "s/@VELERO@/$VELERO_ID/g" -e "s/@WORKSTATIONS@/$WORKSTATIONS_ID/g" \
+      /scripts/bucket-policy.json > /run/gateway/policy.json
+    aws s3api put-bucket-policy --bucket backups --policy file:///run/gateway/policy.json
+  replicate: |-
+    #!/bin/sh
+    set -eu
+    grep -Eq '^CapBnd:[[:space:]]+0+$' /proc/self/status
+    source=$1
+    cd "$source"
+    test -n "$(find velero/backups -name velero-backup.json -type f -size +0c -print -quit)"
+    target="replica:$B2_BUCKET"
+    control="$target/mirror-control"
+    sh /scripts/identity "$source" "$(cat /enrollment/dataset-guid)" "$B2_BUCKET" > /run/mirror/source-identity
+    rclone cat "$control/enrollment" > /run/mirror/approved-identity
+    cmp /run/mirror/approved-identity /run/mirror/source-identity
+    identity=$(sha256sum /run/mirror/source-identity | cut -d " " -f 1)
+    rclone lsf --files-only "$control" > /run/mirror/control-files
+    set -- --include '/velero/**' --include '/workstations/**'
+    check_replica() {
+      rclone check "$source" "$target" "$@"
+      # rclone check tolerates unavailable hashes. Every object including B2 large files must have SHA-1.
+      rclone hashsum SHA1 "$target" "$@" > /run/mirror/hashes
+      awk 'length($1)!=40 || $1 ~ /[^0-9a-f]/ {bad=1} END {exit (bad || !NR)}' /run/mirror/hashes
+    }
+    if grep -Fxq last-verified /run/mirror/control-files; then
+      rclone cat "$control/last-verified" > /run/mirror/previous
+      if ! grep -Fxq "identity-sha256 $identity" /run/mirror/previous; then
+        # A replacement dataset must already match the offsite view before its first outbound write.
+        check_replica "$@"
+      fi
+      # A real sync stops only after hiding the first 1000 objects. Dry-run the cap before writing.
+      rclone sync "$source" "$target" "$@" --size-only --delete-after --max-delete 1000 --dry-run --log-level ERROR
+      rclone sync "$source" "$target" "$@" --checksum --delete-after --max-delete 1000
+    else
+      # The first seed can resume interrupted uploads. Conflicting or extra remote keys fail the check.
+      rclone copy "$source" "$target" "$@" --checksum --immutable
+    fi
+    check_replica "$@"
+    guid=$(cat /run/mirror/snapshot-guid)
+    printf 'verified-utc %s\nsnapshot-guid %s\nidentity-sha256 %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$guid" "$identity" > /run/mirror/receipt
+    rclone copyto /run/mirror/receipt "$control/last-verified" --ignore-times
+    rclone cat "$control/last-verified" > /run/mirror/published
+    cmp /run/mirror/receipt /run/mirror/published
+    printf '%s\n' "$guid" > /run/mirror/verified-guid
+  snapshot: |-
+    #!/bin/sh
+    set -eu
+    sh /scripts/mount-check
+    dataset=dpool/backups
+    name=$dataset@home-ops-b2-pending
+    fs() { chroot /host /usr/local/sbin/zfs "$@"; }
+    get() { fs get -Hp -o value "$1" "$2"; }
+    test "$(get guid "$dataset")" = "$(cat /enrollment/dataset-guid)"
+    test "$(get mounted "$dataset")" = yes
+    case "$1" in
+      freeze)
+        if ! fs list -Ht snapshot "$name" >/dev/null 2>&1; then
+          sh /scripts/identity /store/buckets/backups "$(cat /enrollment/dataset-guid)" "$(cat /enrollment/bucket)" >/dev/null
+          fs snapshot -o org.home-ops:policy=b2-mirror "$name"
+        fi
+        ;;
+      release) ;;
+      *) exit 1 ;;
+    esac
+    test "$(get org.home-ops:policy "$name")" = b2-mirror
+    test "$(fs get -H -o source org.home-ops:policy "$name")" = local
+    guid=$(get guid "$name")
+    case "$1" in
+      freeze)
+        cp "$(command -v rclone)" /run/mirror/rclone
+        printf '%s\n' "$guid" > /run/mirror/snapshot-guid ;;
+      release)
+        test "$guid" = "$(cat /run/mirror/verified-guid)"
+        fs destroy "$name"
+        ;;
+    esac

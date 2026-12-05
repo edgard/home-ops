@@ -51,6 +51,10 @@ Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
 For OpenTofu credentials, run `task tf:plan` to verify backend and provider access.
 
+## Backup credentials
+
+Keep the gateway administrator, Velero and workstation S3 identities in separate Homelab items. Preserve both Kopia repository passwords independently of the cluster. `backup_b2` holds the single bucket-scoped **Read and Write** key used by the nightly rclone mirror and offsite recovery. See the [backup store](../apps/backup-system/backup-store.md) and [workstation enrollment](../apps/backup-system/backup-checks.md) for field mappings and source registration.
+
 ## Provision ESO access
 
 Create a service account with `read_items` access to the `Homelab` vault alone.
