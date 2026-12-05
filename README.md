@@ -12,7 +12,6 @@ Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [1Passw
 | --- | --- |
 | First installation with empty appdata | Follow [first boot and pool enrollment](docs/wiki/architecture/talos-bootstrap.md#first-boot-and-pool-enrollment), then the [first-installation handoff](docs/wiki/architecture/gitops-delivery.md#first-installation-and-recovery). |
 | Rebuilding with application data to recover | [Bootstrap a fresh control plane and restore the application claims](docs/wiki/operations/velero-recovery.md#bootstrap-a-fresh-control-plane) before releasing GitOps. |
-| Rebuilding with a separately saved native etcd snapshot | Follow the [optional Talos etcd recovery procedure](docs/wiki/architecture/talos-bootstrap.md#optional-native-etcd-recovery) to preserve and verify the existing volume bindings. |
 
 ## Operate the homelab
 
