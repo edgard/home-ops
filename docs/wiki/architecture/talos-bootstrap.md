@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `f7fdf67c` and this revision.
 
 ## Identify the node
 
@@ -113,7 +113,7 @@ addresses before an interruption, rerun at the final address.
 fresh etcd. It pauses before platform installation while pool discovery is
 disabled. For an interrupted fresh bootstrap, `task talos:bootstrap` checks
 the local etcd member's health, voting status and advertised endpoints before
-issuing kubeconfig. Use a fresh bootstrap for the normal Git and Velero recovery. If deliberately recovering a separately saved etcd snapshot, choose that path before either fresh bootstrap command.
+issuing kubeconfig.
 
 To enroll storage, export the independently recorded `ZFS_POOL_GUID` and
 `ZFS_MEMBER_PARTUUIDS`. The latter is a space-separated list of four lowercase
@@ -142,21 +142,6 @@ records the expected GUID and system SSD by-id for subsequent checks. See
 ## Rebuild from Git and Velero
 
 Keep the GitOps root held, enroll the physical disks and pool, and restore the application claims from Velero before handoff. Inspect the bound CSI handle, dataset GUID and content of each restored claim. The [Velero recovery procedure](../operations/velero-recovery.md) covers the writable recovery bucket, destination checkpoints and handoff evidence.
-
-## Optional native etcd recovery
-
-For a deliberate maintenance capture, save a native snapshot to private off-node storage with the original Talos identity, component versions and physical storage records. Keep operator access and the archive on encrypted storage.
-
-```sh
-umask 077
-talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" etcd snapshot "$SNAPSHOT"
-```
-
-If choosing this recovery path, isolate the replacement node from application clients and remote writers before starting the API. Preserve the pool discovery restriction and the matching Talos identity. At the single-node bootstrap recovery stage use `talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" bootstrap --recover-from "$SNAPSHOT"`, then verify etcd membership and health. Restored Kubernetes controllers may already reference local storage. Keep Argo, workload writers and schedules paused until current physical enrollment and bindings have been verified.
-
-## Retire the former Talos backup grant
-
-On the running node, inspect the active and staged machine configuration. Apply a targeted Talos configuration patch removing only `os:etcd:backup` from `machine.features.kubernetesTalosAPIAccess.allowedRoles`. Preserve the existing `os:admin` grant for Tuppr, the `platform-system` namespace and unrelated machine configuration. Verify the effective configuration and Tuppr's Talos service account after the patch. A Git change updates generated configuration; applying the narrow live change is a separate operator action.
 
 ## Routine operation
 

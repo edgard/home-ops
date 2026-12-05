@@ -5,7 +5,7 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 ## [2026-12-05] revision | Retire the scheduled Restic and control-plane backups
 
-The cutover configuration uses Git, Velero and the checked B2 replica for recovery. The [current procedure](operations/velero-recovery.md) keeps application writers stopped until the restored claims pass handoff.
+[PR #574](https://github.com/edgard/home-ops/pull/574) retired the Restic schedules and the control-plane backup grant. The [recovery procedure](operations/velero-recovery.md) rebuilds the control plane from Git and keeps writers stopped until restored Velero claims pass handoff. [Workstation enrollment](architecture/backup-recovery.md#workstation-enrollment) covers Kopia setup and coverage.
 
 ## [2026-12-05] revision | Restore B2 mirror TLS trust
 
