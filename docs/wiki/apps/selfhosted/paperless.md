@@ -1,7 +1,7 @@
 # Paperless
 
 Purpose: Paperless manages documents, extraction, and optional AI processing.
-Status: current. Reviewed against: `bec6f23a0ad540fde038cdcdb7573473089102a0` with the container identity change in this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Dependencies
 
@@ -55,7 +55,7 @@ Keep Gotenberg within the compatible major constrained in
 Gotenberg 8 `pdfa` form field for Office-document PDF/A conversion; Gotenberg 9
 rejects that field with HTTP 400. Lift the constraint only after checking the
 bundled client and validating an Office-document import with PDF/A output.
-See the [Paperless conversion caller](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/paperless/parsers/tika.py),
+See the [Paperless conversion caller](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/paperless/parsers/tika.py),
 [client serializer](https://github.com/stumpylog/gotenberg-client/blob/1.0.0/src/gotenberg_client/options.py),
 and [Gotenberg upgrade guide](https://gotenberg.dev/docs/getting-started/upgrade).
 
@@ -82,10 +82,9 @@ and [Paperless GPT configuration](https://github.com/icereed/paperless-gpt/blob/
 Native AI uses a different client: suggestions call Chat Completions tools, so
 the configured model needs tool support on that endpoint and the explicit
 reasoning/temperature parameters in the values. A model listed by the provider
-is not proof of request compatibility or available billing credit. Native chat
-retrieves five text chunks per question; it is retrieval-assisted Q&A, not an
-exhaustive archive-wide calculation. See the [native client](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/paperless_ai/client.py)
-and [chat retrieval](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/src/paperless_ai/chat.py).
+is not proof of request compatibility or available billing credit. Native chat retrieves up to five text chunks per question. For archive-wide
+totals, check the full set of matching documents. See the [native client](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/paperless_ai/client.py)
+and [chat retrieval](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/src/paperless_ai/chat.py).
 
 Saved OCR defaults in `config/settings.json` override corresponding environment
 defaults. Verify the effective page limit and upload/replacement options through
@@ -116,7 +115,7 @@ private snapshots, or unsanitized application logs as verification evidence.
 - [OCR defaults and settings precedence](https://github.com/icereed/paperless-gpt/blob/v0.31.0/settings.go)
 - [Background processing and failure tags](https://github.com/icereed/paperless-gpt/blob/v0.31.0/background.go)
 - [Data preservation guards](../../../../validation/data.py)
-- [Native AI configuration](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.4/docs/advanced_usage.md#ai-features)
+- [Native AI configuration](https://github.com/paperless-ngx/paperless-ngx/blob/v3.5.1/docs/advanced_usage.md#ai-features)
 
 ## Related pages
 

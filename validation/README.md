@@ -18,10 +18,9 @@ here together; pytest does not run Helm or contact a cluster.
 Run `task deps` first. Python must satisfy the project metadata; uv never downloads
 an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint,
 ShellCheck, Helm, kubeconform, and Pluto. Operator tasks also need the 1Password
-CLI. Offline credential checks use synthetic inputs. Checks never install
-dependencies or rewrite locks.
-OpenTofu validation uses temporary provider data, no backend, and the committed
-root provider lock read-only.
+CLI. Offline credential checks use synthetic inputs. Kubernetes validation downloads charts and schemas. OpenTofu initializes locked
+providers in a temporary directory with the backend disabled and the committed
+provider lock read-only.
 
 CI keeps Format, Lint, Tests, and Quality Gate. All profiles synchronize the same
 Python lock; only Lint installs Ansible collections and Kubernetes validators.
@@ -36,9 +35,11 @@ results are retained even on failure; Quality Gate requires every job to succeed
 - Production secret delivery, reconciliation predicates and Talos identity validation.
 - Talos bootstrap installer tag and Tuppr target alignment, interpreter alignment,
   and the Cloudflare provider constraint relationship.
-- First GitOps handoff requires checksum evidence for manual retained-data
-  recovery. Cold recovery also fences writable direct mounts of shared pool
-  data in any namespace.
+- Platform and storage recovery checks cover committed input selection, retained-data
+  evidence, CSI binding identity and writable pool mounts. Empty-site preparation
+  rejects foreign or retained storage and only resumes matching pending claims.
+- Backup coverage checks match completed uploads to the source PVC and backup run,
+  track missed or partial runs and check enrolled workstation sources.
 - CRD schema conversion, wiki local links, and app-page coverage.
 - Raw/rendered populated Secrets; app-template PVC rollout replicas/strategy;
   shared-media group/ownership policy; Paperless GPT persistence, complete OCR,

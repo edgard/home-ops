@@ -1,7 +1,7 @@
 # Storage and shared media
 
 Purpose: explain appdata provisioning and the two shared filesystem mounts.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
@@ -9,7 +9,7 @@ deletion. Preserve the PV handle and claim UID to identify an existing copy.
 A replacement PVC receives a new UID. A restored PVC can bind a PV provisioned for a temporary restore claim. Resolve `spec.volumeName`, verify the PV claim reference, and follow its CSI `volumeHandle` to the OpenEBS volume and native dataset. The single-node pool provides local
 storage for Pods scheduled to this node.
 
-Media applications share the prebound `media/media` claim. The object gateway uses the retained `backup-system/backup-store` claim. Both use local volumes with hostname affinity. Verify the mounted ZFS datasets and this boot's physical pool identity before releasing writers. The media root requires GID 0 and mode 2770. Downloads and the media library share the filesystem for hardlinks. Jellyfin consumes the media library read-only.
+Media applications share the prebound `media/media` claim. The object gateway uses the retained `backup-system/backup-store` claim. Both use local volumes with hostname affinity. Verify the mounted ZFS datasets and this boot's physical pool identity before releasing writers. Set the media root to GID 0 and mode 2770. Foundation checks the group and the required permission bits. Inspect the full mode to detect extra permissions. Downloads and the media library share the filesystem for hardlinks. Jellyfin consumes the media library read-only.
 
 Keep the Talos identity, physical enrollment records and B2 credentials outside the cluster. On a rebuilt control plane, use [Velero recovery](../operations/velero-recovery.md) and verify each restored claim's actual CSI handle and native ZFS dataset before application handoff.
 The [Samba service](../apps/selfhosted/samba.md) mounts the media and dump

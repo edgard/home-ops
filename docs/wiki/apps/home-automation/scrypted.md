@@ -1,11 +1,11 @@
 # Scrypted
 
 Purpose: Scrypted hosts home video integrations.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `41fab18e`.
 
 ## Dependencies
 
-Uses the shared Gateway and OpenEBS ZFS appdata provisioning.
+Scrypted uses the shared Gateway and OpenEBS ZFS appdata provisioning. Its pod also requires the [Multus LAN bridge](../kube-system/multus.md) to attach its secondary interface with the IP and MAC addresses declared in the app values.
 
 ## Data and recovery
 

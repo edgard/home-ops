@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `41fab18e` and this revision.
 
 ## Setup without cluster access
 
@@ -41,10 +41,13 @@ The [scope files](../../../ansible/roles/cli_secrets/files) hold references only
 In `Homelab`, store credentials in the fields named by their consumers. Most items use a concealed `value` field. The multi-field backup items are described below. The router and OpenTofu share the Tailscale OAuth
 client secret. OpenTofu and cert-manager use separate Cloudflare credentials.
 
-After changing a workload credential, run `task secrets:refresh` with the cluster context and
-check the affected application's login, request or backup operation. This task
-uses existing Kubernetes access. It requests a fresh reconciliation of the direct
-ExternalSecrets and checks their target keys. Direct reads otherwise run on a six-hour interval. Updating
+Use the deployed Git revision and the intended `KUBECONFIG` and `KUBE_CONTEXT`
+for secret refresh and token rotation. Both commands take the ExternalSecret
+mappings from local committed `HEAD` and operate on the selected Kubernetes
+context. After changing a workload credential, run `task secrets:refresh`.
+It requests fresh reconciliation and checks the target keys using existing
+Kubernetes access. Then verify the affected application's login, request or
+backup operation. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
 For OpenTofu credentials, run `task tf:plan` to verify backend and provider access.
@@ -107,6 +110,7 @@ before accepting recovery.
 - [Task entry points](../../../Taskfile.yaml) and [CLI references](../../../ansible/roles/cli_secrets/files)
 - [1Password store](../../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml)
 - [Foundation preflight](../../../ansible/roles/platform/tasks/bootstrap.yml) and [application access check](../../../ansible/roles/platform/tasks/application_access.yml)
+- [Committed source export](../../../ansible/roles/platform/tasks/with_sources.yml) and [workload refresh](../../../ansible/roles/platform/tasks/refresh_secrets.yml)
 - [Token replacement](../../../ansible/roles/platform/tasks/sync_token.yml) and [fresh reconciliation](../../../ansible/roles/platform/tasks/verify_secrets.yml)
 - [ESO SDK provider](https://external-secrets.io/latest/provider/1password-sdk/) documents vault selection, token references and item field syntax.
 
