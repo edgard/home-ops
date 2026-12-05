@@ -1,5 +1,5 @@
 ---
-- name: Exclude simultaneous restore or handoff operations
+- name: Exclude simultaneous claim preparation or handoff
   ansible.builtin.command:
     argv:
       - kubectl
@@ -8,10 +8,10 @@
       - --context
       - "{{ kube_context }}"
       - --namespace
-      - selfhosted
+      - kube-system
       - create
       - configmap
-      - restic-restore-lock
+      - platform-storage-lock
       - "--from-literal=operation={{ platform_locked_task }}"
       - --output=json
   changed_when: true
@@ -28,8 +28,8 @@
         context: "{{ kube_context }}"
         api_version: v1
         kind: ConfigMap
-        namespace: selfhosted
-        name: restic-restore-lock
+        namespace: kube-system
+        name: platform-storage-lock
         state: absent
         delete_options:
           preconditions:

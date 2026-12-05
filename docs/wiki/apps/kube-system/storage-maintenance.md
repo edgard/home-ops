@@ -14,14 +14,9 @@ service exposes readiness to Blackbox Exporter. Pool errors, SMART failures and 
 maintenance make it unready. After first handoff, start one Job from each
 maintenance CronJob and check its successful completion before accepting the
 new alert path. A complete node outage requires independent observation.
-Keep an independent backup of any irreplaceable media and the Restic mirror
-off-node. A pool snapshot and its source share the same disks.
+Keep an independent backup of any irreplaceable media off-node and verify the checked B2 backup replica. A pool snapshot and its source share the same disks.
 
-The observer also publishes the boot ID, enrolled pool GUID, member partition
-UUIDs and native dataset GUIDs through a dedicated cluster-internal inventory
-Service. Collection and serving continue while a SMART error or overdue scrub
-makes the health Service unready. The [control-plane backup](../platform-system/control-plane-backup.md)
-requires fresh observations to match Kubernetes volume bindings to their storage.
+The readiness observer, hourly recursive snapshots, scrub and SMART tests continue independently of backup scheduling. Inspect the physical enrollment record and native ZFS state directly during recovery.
 
 ## Initialize SMART maintenance
 

@@ -120,16 +120,15 @@ controllers:
 
 ### Storage
 - Managed appdata uses the default `zfs-appdata` class on `dpool/k8s`.
-- Mount the existing `media` claim for shared media and `restic-repo` for the repository. Verify their mounted ZFS source before writers start.
-- Include each new appdata claim in its namespace backup and verify its restore path.
+- Mount the existing `media` claim for shared media and `backup-system/backup-store` for the backup bucket. Verify their mounted ZFS source before writers start.
+- Check each new eligible appdata claim appears in Velero’s completed DataUploads and verify its restore path.
 
 ### ArgoCD Sync Waves
 `-4` CRDs → `-3` Controllers/DNS → `-2` Ingress/PVCs → `-1` k8tz → `0` Apps
 
 ### ExternalSecret Pattern
 `refreshInterval → secretStoreRef (name, kind) → target → data`
-Direct reads use `onepassword-store` and a remote key of `<item>/value`.
-Home automation reads the Restic Kubernetes Secret through its restricted relay.
+Direct reads use `onepassword-store` and a remote key of `<item>/<field>`.
 
 ### Resource Naming
 - Manifest: `{app}-{descriptor}.{kind}.yaml`

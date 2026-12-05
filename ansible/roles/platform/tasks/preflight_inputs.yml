@@ -49,10 +49,6 @@
          + [platform_k8tz_app_metadata, platform_external_secrets_store_manifest,
             platform_gateway_crds_dir ~ '/app.yaml', platform_gateway_crds_dir ~ '/values.yaml',
             platform_argocd_repo_credentials_manifest, platform_argocd_root_application_manifest,
-            'apps/selfhosted/restic/app.yaml', 'apps/selfhosted/restic/values.yaml',
-            'apps/selfhosted/restic/manifests/restic-repo.persistentvolume.yaml',
-            'apps/selfhosted/restic/manifests/restic-repo.persistentvolumeclaim.yaml',
-            'apps/selfhosted/restic/manifests/restic-credentials.externalsecret.yaml',
             'ansible/roles/talos/files/controlplane-patch.yaml'] }}
 
 - name: Require bootstrap files and installed Kubernetes modules

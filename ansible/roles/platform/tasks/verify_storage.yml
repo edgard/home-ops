@@ -43,12 +43,7 @@
   ansible.builtin.set_fact:
     platform_bound_handles: >-
       {{ platform_claims | platform_storage_bindings(platform_binding_inventory.results, platform_mount_log.log,
-         platform_recovery_claims, platform_new_site, platform_binding_inventory.results[0].resources[0].metadata.uid,
-         not (platform_velero_recovery | bool)) }}
-
-- name: Verify repository credentials and recovery history
-  ansible.builtin.import_tasks: restic_repository.yml
-  when: not (platform_velero_recovery | bool)
+         platform_recovery_claims, platform_new_site, platform_binding_inventory.results[0].resources[0].metadata.uid) }}
 
 - name: Require every bound filesystem to be empty for a new site
   when: platform_new_site | bool

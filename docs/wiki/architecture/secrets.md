@@ -4,16 +4,14 @@ Purpose: explain 1Password value ownership, operator access and Kubernetes deliv
 Status: current. Reviewed against: `6b7d5bf2` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
-the item name referenced by its consumers and store the secret in a concealed
-field named `value`. Optional notes belong on the same item. Terraform and the
+the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. Terraform and the
 Tailscale router read the same OAuth client secret.
 
 | Consumer | How it gets its inputs |
 | --- | --- |
 | Talos and OpenTofu | The operator signs in to the native 1Password CLI. Task uses `op run` with the Talos, platform or Terraform references required for that playbook. Cluster creation uses the Talos and platform scopes together. |
 | Platform bootstrap and token rotation | The platform scope reads `ESO_OP_SERVICE_ACCOUNT_TOKEN` from `op://Personal/_home-ops-eso/token`. Ansible provisions the token in `platform-system/onepassword-credentials`. |
-| Kubernetes workloads | ESO uses its read-only service account and the `onepasswordSDK` provider in `onepassword-store`. Direct ExternalSecrets address `<item>/value` in Homelab. |
-| Home automation backups | A namespace-restricted Kubernetes store relays two fields from `selfhosted/restic-credentials` after the upstream Secret refreshes. |
+| Kubernetes workloads | ESO uses its read-only service account and the `onepasswordSDK` provider in `onepassword-store`. Direct ExternalSecrets address the named item and field in Homelab. |
 
 The service account can read every item in Homelab, including credentials
 used only by operators. Its token lives in the operator's Personal vault outside
@@ -28,7 +26,6 @@ covers service account access, token replacement and recovery.
 
 - [Operator tasks](../../../Taskfile.yaml) and [scoped CLI references](../../../ansible/roles/cli_secrets/files)
 - [1Password ClusterSecretStore](../../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml)
-- [Home automation relay](../../../apps/home-automation/home-automation-backup/manifests/restic-credentials.externalsecret.yaml)
 - [Platform bootstrap](../../../ansible/roles/platform/tasks/external_secrets.yml) and [reconciliation](../../../ansible/roles/platform/tasks/verify_secrets.yml)
 - [Terraform provider wiring](../../../terraform/main.tf)
 

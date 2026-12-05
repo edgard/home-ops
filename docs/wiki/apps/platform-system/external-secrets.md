@@ -25,9 +25,7 @@ ExternalSecret refresh time and the service account's rate-limit usage.
 ## Operational note
 
 The shared store allows the namespaces in its conditions to read Homelab.
-The home-automation Restic job gets a Kubernetes copy through its restricted
-reader. `task secrets:refresh` forces the direct ExternalSecrets to reconcile,
-checks their targets, then refreshes the relay. The
+Backup-system workloads read their specifically mapped 1Password fields. `task secrets:refresh` requests reconciliation of the direct ExternalSecrets and verifies the targets. The
 [runbook](../../operations/secrets-maintenance.md) covers token replacement and recovery after a failed rotation.
 
 ## Sources

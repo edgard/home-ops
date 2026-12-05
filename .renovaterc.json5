@@ -47,11 +47,11 @@
       managerFilePatterns: [
         ".github/actions/setup-toolchain/action.yml",
         "apps/platform-system/tuppr/manifests/**/*.{kubernetesupgrade,talosupgrade}.{yml,yaml}",
-        "ansible/roles/{restic,platform}/defaults/main.{yml,yaml}",
+        "ansible/roles/platform/defaults/main.{yml,yaml}",
       ],
       matchStrings: [
         "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*(?:version|IMAGE_TAG|kubeconform-version|YAMLFMT_VERSION|ACTIONLINT_VERSION):[ \\t]*[\"']?(?<currentValue>v?[0-9][^\\s\"']*)",
-        "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*(?:restic_restore_image|platform_check_image):[ \\t]*[\"']?[^:\\s]+:(?<currentValue>[^\\s@\"']+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+        "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*platform_check_image:[ \\t]*[\"']?[^:\\s]+:(?<currentValue>[^\\s@\"']+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
       ],
     },
   ],

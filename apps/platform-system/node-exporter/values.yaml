@@ -26,7 +26,6 @@ controllers:
           - --path.sysfs=/host/sys
           - --path.rootfs=/host/root
           - --path.udev.data=/host/root/run/udev/data
-          - --collector.textfile.directory=/metrics
           - --web.listen-address=:9100
           - --web.config.file=/etc/node-exporter/config/web.yaml
           - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/(docker|kubelet|containerd))($|/)
@@ -78,13 +77,6 @@ persistence:
       - path: /host/root
         readOnly: true
         mountPropagation: HostToContainer
-  integrity-metrics:
-    type: hostPath
-    hostPath: /var/lib/home-ops-restic-metrics
-    hostPathType: DirectoryOrCreate
-    globalMounts:
-      - path: /metrics
-        readOnly: true
   server-tls:
     type: secret
     name: node-exporter-server-tls

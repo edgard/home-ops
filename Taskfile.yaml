@@ -316,7 +316,7 @@ tasks:
   platform:foundation:
     aliases:
       - platform:create
-    desc: Install storage, networking, secrets, private Restic and Argo with workloads held
+    desc: Install storage, networking, secrets and Argo with workloads held
     dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
@@ -326,7 +326,7 @@ tasks:
           target: platform-bootstrap.yml
 
   platform:claims:
-    desc: Provision appdata claims before starting application writers
+    desc: Provision appdata claims for an explicitly empty new site
     dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
@@ -363,59 +363,6 @@ tasks:
       app: "{{.app | default \"\"}}"
     cmds:
       - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/argo-refresh.yml {{if .app}}--extra-vars {{dict \"app\" .app | toJson | shellQuote}}{{end}}"
-
-  restic:restore:
-    desc: Plan or run a restic restore for one Argo CD app
-    interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
-    vars:
-      app: "{{.app | default \"\"}}"
-      snapshot: "{{.snapshot | default \"latest\"}}"
-      confirm_restore: "{{.confirm_restore | default \"false\"}}"
-    requires:
-      vars:
-        - app
-    cmds:
-      - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/restic-restore.yml --extra-vars {{dict \"restic_restore_mode\" \"app\" \"restic_restore_app\" .app \"restic_restore_snapshot\" .snapshot \"restic_restore_confirm\" .confirm_restore | toJson | shellQuote}}"
-
-  restic:restore-all:
-    desc: Plan or restore appdata PVCs that support in-place file recovery
-    interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
-    vars:
-      snapshot: "{{.snapshot | default \"latest\"}}"
-      confirm_restore: "{{.confirm_restore | default \"false\"}}"
-    cmds:
-      - >-
-        "{{.ANSIBLE_PLAYBOOK}}" ansible/playbooks/restic-restore.yml --extra-vars
-        {{dict "restic_restore_mode" "all"
-        "restic_restore_snapshot" (ternary (.snapshot | fromJson) .snapshot (hasPrefix "{" (trim .snapshot)))
-        "restic_restore_confirm" .confirm_restore | toJson | shellQuote}}
-
-  restic:recover-claim:
-    desc: Preview or recover one appdata claim before starting Argo workloads
-    interactive: true
-    dir: "{{.TASKFILE_DIR}}"
-    deps:
-      - task: ansible:check
-    vars:
-      confirm_restore: "{{.confirm_restore | default \"false\"}}"
-    requires:
-      vars:
-        - namespace
-        - claim
-        - uid
-        - snapshot
-    cmds:
-      - >-
-        "{{.ANSIBLE_PLAYBOOK}}" ansible/playbooks/restic-restore.yml --extra-vars
-        {{dict "restic_restore_mode" "cold" "restic_recovery_namespace" .namespace
-        "restic_recovery_claim" .claim "restic_recovery_uid" .uid
-        "restic_restore_snapshot" .snapshot "restic_restore_confirm" .confirm_restore | toJson | shellQuote}}
 
   # Terraform operations
   tf:plan:

@@ -19,7 +19,7 @@ and recovery. Backblaze's web-console preset also grants permanent file
 version deletion. The nightly job uses native B2 hide-on-delete and leaves
 old versions for the configured lifecycle. Keep hard-delete and purge
 commands out of the mirror workflow. Keep the key and the bucket name in the `backup_b2`
-1Password item independently of the cluster. Confirm the effective lifecycle in the account console. It must keep all current files and delete versions 30 days after hiding, including prior receipts. Configure the native rclone B2
+1Password item independently of the cluster. Confirm the effective B2 lifecycle in the account console. It must keep all current files and delete versions 30 days after hiding, including prior receipts. Compare the observed date and policy with the incident recovery window. Configure the native rclone B2
 remote `replica:` with this key. Keep the local S3 client keys and both
 repository passwords independently recoverable as well.
 
@@ -62,7 +62,7 @@ writers.
 
 ```sh
 for prefix in velero workstations; do
-  rclone lsf "gateway-$prefix:backups/$prefix" -R --files-only > "$scratch/source"
+  rclone lsf "gateway-$prefix:backups/$prefix/" -R --files-only > "$scratch/source"
   rclone lsf "replica:$bucket/$prefix" -R --files-only > "$scratch/copy"
   LC_ALL=C sort "$scratch/source" > "$scratch/source.sorted"
   LC_ALL=C sort "$scratch/copy" > "$scratch/copy.sorted"

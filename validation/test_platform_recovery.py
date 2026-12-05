@@ -16,11 +16,11 @@ def test_manual_recovery_requires_retained_checksum(module_loader):
         "verification": "retained-checksum",
     }
     proof = {"pool_guid": "120", "claims": [record]}
-    assert storage.recovery_claims(proof, "120", []) == [record]
-    for method in ("restic-verify", "native-postgresql"):
+    assert storage.recovery_claims(proof, "120") == [record]
+    for method in ("unverified", "native-postgresql"):
         record["verification"] = method
         with pytest.raises(AnsibleFilterError, match="Manual evidence requires"):
-            storage.recovery_claims(proof, "120", [])
+            storage.recovery_claims(proof, "120")
 
 
 def test_direct_pool_writer_must_stop_before_restore(module_loader):
@@ -57,9 +57,9 @@ def test_rebound_csi_handle_is_the_data_identity(module_loader):
         "verification": "retained-checksum",
     }
     proof = {"pool_guid": "120", "claims": [source]}
-    assert storage.recovery_claims(proof, "120", []) == [source]
+    assert storage.recovery_claims(proof, "120") == [source]
     source["handle"] = "../dpool/other"
     with pytest.raises(
         AnsibleFilterError, match="Invalid or duplicate recovery identity"
     ):
-        storage.recovery_claims(proof, "120", [])
+        storage.recovery_claims(proof, "120")

@@ -41,15 +41,17 @@ spec:
             } END {exit !(n==1 && ok)}' /proc/self/mountinfo || fail "Wrong mount for $1"
           }
           mountcheck dpool/media
-{% if not (platform_velero_recovery | bool) %}
-          mountcheck dpool/restic
+          mountcheck dpool/backups
+{% if platform_new_site | default(false) | bool %}
+          catalog=/host/var/mnt/dpool/backups/buckets/backups/velero/backups
+          if [ -e "$catalog" ]; then
+            prior=$(find "$catalog" -type f -print -quit)
+            [ -z "$prior" ] || fail "Existing Velero backups require the recovery handoff"
+          fi
 {% endif %}
           [ "$(stat -c %g /host/var/mnt/dpool/media)" = 0 ] || fail "Wrong shared media group"
           mode=$(stat -c %a /host/var/mnt/dpool/media)
           [ "$((0$mode & 02770))" -eq "$((02770))" ] || fail "Unsafe shared media mode"
-{% if not (platform_velero_recovery | bool) %}
-          [ -s /host/var/mnt/dpool/restic/config ] && [ -s /host/var/mnt/dpool/restic/.htpasswd ] || fail "Repository missing"
-{% endif %}
           [ "$(zfs list -H -o type dpool/k8s)" = filesystem ] && [ "$(zfs get -H -o value readonly dpool/k8s)" = off ] &&
             [ "$(zfs get -H -o value mountpoint dpool/k8s)" = none ] || fail "Wrong CSI parent"
           zfs list -Hpr -t filesystem,volume -o name,type,guid dpool/k8s

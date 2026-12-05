@@ -38,22 +38,20 @@ startup files, `.envrc`, commands saved to history, and Git.
 | `terraform` | `task tf:plan` and `task tf:apply` read the OpenTofu backend and provider inputs. |
 
 The [scope files](../../../ansible/roles/cli_secrets/files) hold references only.
-In `Homelab`, store each credential in the concealed `value` field of the
-item named by its consumers. The router and OpenTofu share the Tailscale OAuth
+In `Homelab`, store credentials in the fields named by their consumers. Most items use a concealed `value` field. The multi-field backup items are described below. The router and OpenTofu share the Tailscale OAuth
 client secret. OpenTofu and cert-manager use separate Cloudflare credentials.
 
 After changing a workload credential, run `task secrets:refresh` with the cluster context and
 check the affected application's login, request or backup operation. This task
 uses existing Kubernetes access. It requests a fresh reconciliation of the direct
-ExternalSecrets, checks their target keys, then refreshes the home-automation
-Restic relay. Direct reads otherwise run on a six-hour interval. Updating
+ExternalSecrets and checks their target keys. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
 For OpenTofu credentials, run `task tf:plan` to verify backend and provider access.
 
 ## Backup credentials
 
-Keep the gateway administrator, Velero and workstation S3 identities in separate Homelab items. Preserve both Kopia repository passwords independently of the cluster. `backup_b2` holds the single bucket-scoped **Read and Write** key used by the nightly rclone mirror and offsite recovery. See the [backup store](../apps/backup-system/backup-store.md) and [workstation enrollment](../apps/backup-system/backup-checks.md) for field mappings and source registration.
+Keep the gateway administrator, Velero and workstation S3 identities in separate Homelab items. Preserve both Kopia repository passwords independently of the cluster. `backup_b2` holds the single bucket-scoped key used by the nightly rclone mirror and offsite recovery. See the [backup store](../apps/backup-system/backup-store.md) and [workstation enrollment](../apps/backup-system/backup-checks.md) for field mappings and source registration.
 
 ## Provision ESO access
 

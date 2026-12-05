@@ -24,35 +24,11 @@ retries while issuance completes. The foundation then checks the
 pool's four enrolled members, the actual shared filesystems and media root
 permissions, then records the boot disk and pool GUID in the immutable
 `kube-system/storage-identity` ConfigMap before starting the CSI driver. The
-existing encrypted Restic repository, its authentication file and matching
-1Password credentials are prerequisites. The foundation exposes the repository
-read-only inside the cluster while application writers are held.
+foundation verifies the mounted `dpool/media` and `dpool/backups` filesystems. It leaves the GitOps root absent during recovery.
 
-With no GitOps owners or application storage consumers, `task platform:claims`
-creates the app-owned PVCs rendered from the current charts. Temporary
-read-only Pods trigger OpenEBS first-consumer binding. The platform and restore
-tasks share an exclusive Kubernetes lock while preparing, restoring or releasing
-these volumes.
+Restore from Velero into fresh claims on the held cluster. Check the bound PV, actual CSI handle, OpenEBS volume, held native snapshot and restored contents before handoff. Supply the verified per-claim JSON evidence through `PLATFORM_RECOVERY_FILE`. The [recovery runbook](../operations/velero-recovery.md) describes the verification and data required. For an explicitly empty installation, use `PLATFORM_NEW_APPDATA=true task platform:claims` and the empty-site handoff path. The empty-site handoff checks that the CSI parent contains only the new empty filesystems and the local Velero catalog contains no prior backup objects.
 
-- **Rebuild from backups.** Restore each claim and verify its contents.
-  The Restic recovery task creates a held checkpoint and records its identity
-  for each verified file restore automatically. Supply `PLATFORM_RECOVERY_FILE`
-  for manually recovered datasets. Handoff matches
-  every receipt to its live PVC,
-  retained PV, OpenEBS record, filesystem and snapshot GUID and checks for
-  changes since verification. The [recovery runbook](../operations/restic-backup-restore.md)
-  describes the per-claim procedure.
-- **First-ever empty installation.** Set `PLATFORM_NEW_APPDATA=true` instead.
-  Each prepared claim must be empty on its actual filesystem. The CSI parent
-  must contain exactly these new datasets with no snapshots, and the verified
-  repository must have no previous homelab appdata backups.
-
-Use `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` after completing the
-appropriate path. It verifies the static media and repository PVs, current
-OpenEBS bindings and repository identity before releasing GitOps. A later
-handoff recognizes the running root by its repository sources, project and
-destination and checks the current storage owners. If an interrupted handoff
-already created the root, rerun it with the same checkout.
+After restore, use `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Handoff verifies the storage bindings and current owners before releasing the root Application. An interrupted handoff can be retried from the same revision.
 
 Bootstrap preflight requires a clean checkout matching remote `master`.
 Handoff verifies that the root synchronized the captured revision, generated

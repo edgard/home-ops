@@ -17,7 +17,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | App definitions | [Apps](../../apps) | [App catalog](index.md#applications) |
 | Monitoring | [Grafana](../../apps/platform-system/grafana), [collector](../../apps/platform-system/victoria-metrics) and [probes](../../apps/platform-system/blackbox-exporter) | [Uptime and cutover](architecture/uptime.md) |
 | Kubelet certificate issuance | [Talos rotation](../../ansible/roles/talos/files/controlplane-patch.yaml) and [CSR approval policy](../../apps/kube-system/kubelet-csr-approver/values.yaml) | [CSR approver](apps/kube-system/kubelet-csr-approver.md), [Talos migration](architecture/talos-bootstrap.md#kubelet-serving-certificates) |
-| Persistent storage | [OpenEBS and local volumes](../../apps/kube-system/zfs-localpv), [Restic roles](../../ansible/roles/restic) | [Storage](architecture/storage.md), [backup and restore](operations/restic-backup-restore.md) |
+| Persistent storage | [OpenEBS and local volumes](../../apps/kube-system/zfs-localpv), [storage gates](../../ansible/roles/platform/tasks) | [Storage](architecture/storage.md), [backup and restore](operations/velero-recovery.md) |
 | Backup and offsite replication | [Velero, VersityGW and Kopia jobs](../../apps/backup-system) | [Backup architecture](architecture/backup-recovery.md), [recovery runbook](operations/velero-recovery.md) |
 | Bootstrap and operations | [Ansible](../../ansible) and [Taskfile](../../Taskfile.yaml) | [Talos](architecture/talos-bootstrap.md), [recovery](architecture/backup-recovery.md) |
 | Secrets and CLI inputs | [CLI scope files](../../ansible/roles/cli_secrets/files), [1Password store](../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml), [platform tasks](../../ansible/roles/platform/tasks) | [Secrets](architecture/secrets.md), [maintenance](operations/secrets-maintenance.md) |
@@ -28,8 +28,6 @@ catalog is a guide to it, not a copy of all tracked files.
 ## Decision evidence
 
 - [Focused CI jobs, PR #258](https://github.com/edgard/home-ops/pull/258)
-- [Shared Restic repository hardening, PR #260](https://github.com/edgard/home-ops/pull/260)
-- [Restic restore automation, PR #261](https://github.com/edgard/home-ops/pull/261)
 - [Gluetun health incident, PR #383](https://github.com/edgard/home-ops/pull/383)
 - [Authenticated CrossWatch route, PR #387](https://github.com/edgard/home-ops/pull/387)
 - [Talos Image Factory installer, PR #394](https://github.com/edgard/home-ops/pull/394)
