@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `321e03e2` and this revision.
+Status: current. Reviewed against: `a1fd3d90` and this revision.
 
 ## Select a recovery point
 
@@ -87,10 +87,44 @@ shasum -a 256 "$PRIVATE/recovered-file"
 
 Use `--disable-tls` only for an explicitly local HTTP scratch endpoint. Select the root object ID for the correct host, path and snapshot time. Compare the digest and open the file. The separate configuration leaves the enrolled workstation’s writer configuration intact. [Kopia file restore](https://kopia.io/docs/reference/command-line/common/snapshot-restore/)
 
+## Coordinate cold storage operations
+
+On a replacement cluster, claim preparation, full-cluster restore and handoff all use the create-only `kube-system/platform-storage-lock`. A successful create owns that specific ConfigMap UID. Keep its UID in the private recovery directory. The isolated namespace drill above uses its own destination and does not take this cold-recovery lock.
+
+After foundation, before installing the temporary recovery services or submitting a full-cluster restore, acquire the lock on the checked target:
+
+```sh
+RESTORE_LOCK_UID=$(k -n kube-system create configmap platform-storage-lock \
+  --from-literal=operation=cold-restore --from-literal="holder=$(id -un)@$(hostname)" \
+  -o jsonpath='{.metadata.uid}') && printf '%s\n' "$RESTORE_LOCK_UID" > "$PRIVATE/cold-restore.lock-uid"
+```
+
+Continue only after successful creation and recording of the UID. If a lock exists, inspect it with `k -n kube-system get configmap platform-storage-lock -o yaml`. Leave a running or unknown holder in control. A stopped operator process can leave a lock and temporary observer or claim probe behind. Confirm with its holder that the run ended, inspect outstanding Restores, DataDownloads and Pods, and allow CSI provisioning to settle. On a cluster without the Velero CRDs, check which APIs exist first. Preserve partial claims and datasets. Remove an abandoned observer or probe only after confirming its identity and role.
+
+Use this function in the repository shell to release only the inspected lock UID. An API conflict means a different operation owns the name. If recovering an abandoned lock, use its independently checked current UID. Its age alone cannot establish that the holder finished.
+
+```sh
+release_storage_lock() {
+  .venv/bin/python - "${KUBECONFIG:?}" "${KUBE_CONTEXT:?}" "${1:?expected lock UID}" <<'PYTHON'
+import sys
+from kubernetes import client, config
+
+path, context, uid = sys.argv[1:]
+with config.new_client_from_config(config_file=path, context=context) as api:
+    client.CoreV1Api(api).delete_namespaced_config_map(
+        "platform-storage-lock", "kube-system",
+        body=client.V1DeleteOptions(preconditions=client.V1Preconditions(uid=uid)),
+    )
+PYTHON
+}
+```
+
+Keep the restore lock through transfers, content verification, checkpointing and recovery service shutdown. On interruption, resume under its recorded UID after checking ownership, or finish the abandoned-run procedure before another operation starts. Other restore clients must follow the same locking protocol to coordinate with Ansible.
+
 ## Bootstrap a fresh control plane
 
 1. Isolate the original node, disks, production endpoints and any competing writers. Use the independently saved Talos identity, recovery kubeconfig and 1Password access. Check the physical system disk and pool/member identities. On new media, prepare the required datasets and enroll the new GUIDs. On surviving media, verify the existing GUIDs and preserve its held snapshots. Follow the [Talos bootstrap and ZFS release procedure](../architecture/talos-bootstrap.md#identify-the-node) and [storage layout](../architecture/storage.md). CSIs and Velero cannot reconstruct shared media, dump contents or a lost backup store dataset.
-2. Run `task platform:foundation` after releasing the verified ZFS pool and rebooting. It installs Argo CD itself and the storage, network and secret foundations. Confirm that `argocd/root`, application writers and expected app PVCs are absent, and the CSI controller, node plugin and snapshot APIs are ready. Velero creates fresh claims during restore. The explicit empty-site `platform:claims` procedure is reserved for a new installation.
+2. Run `task platform:foundation` after releasing the verified ZFS pool and rebooting. It installs Argo CD itself and the storage, network and secret foundations. Confirm that `argocd/root`, application writers and expected app PVCs are absent, and the CSI controller, node plugin and snapshot APIs are ready. After these checks, acquire the [cold-recovery lock](#coordinate-cold-storage-operations). Velero creates fresh claims during restore. The explicit empty-site `platform:claims` procedure is reserved for a new installation.
 
 3. Set `S3_BUCKET`, `S3_URL`, `S3_REGION` and `S3_PREFIX` to the tested scratch location. Both the node agent and operator need to reach it. A scratch gateway uses its own local S3 credentials and `S3_PREFIX=velero`. For same-bucket B2 scratch use the actual regional S3 URL, current B2 key and `S3_PREFIX=recovery/$RECOVERY_UUID/velero`. Prepare a mode-0600 AWS shared-credentials file at `$PRIVATE/cloud` containing a `[default]` profile for that endpoint. Retrieve the original repository password directly into its own private file. Never use a fresh password for a recovery installation.
 
@@ -128,7 +162,7 @@ Use `--disable-tls` only for an explicitly local HTTP scratch endpoint. Select t
 - For every restored claim, walk the destination PVC UID and `.spec.volumeName` to the PV `claimRef` UID, `zfs.csi.openebs.io` `volumeHandle`, Ready OpenEBS `ZFSVolume`, and native `dpool/k8s/<handle>`. Record the current dataset GUID. The mover can bind a volume whose handle differs from `pvc-<destination UID>`. Confirm `Retain`, pool, node, ownership and mount permissions. Verify file checksums against an independent known-good manifest or a separately restored read-only reference of the same snapshot. Record one proof for each destination.
 - Test Atuin as above; open a scratch copy of the Paperless database, check SQLite integrity and read a known document plus its original file under `media`; start an isolated VictoriaMetrics instance against a writable clone of its data directory and query a known series across the backup timestamp’s preceding time window. Use application versions from Git, isolate external integrations and keep checks off production endpoints. Stop all verifiers before checkpointing. [Paperless mounts](../../../apps/selfhosted/paperless/values.yaml) · [VictoriaMetrics storage](../../../apps/platform-system/victoria-metrics/values.yaml)
 - For Grafana, start the restored database with the current provisioning files and notification egress blocked. Compare the UIDs returned by `GET /api/v1/provisioning/alert-rules` with the rules in the [Git configuration](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml). For an unexpected file-provisioned rule, confirm it is obsolete, add its UID and organization to a temporary `deleteRules` file, then restart Grafana or reload alert provisioning. Recheck the UIDs on the database that will serve production before enabling delivery. [Grafana file provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/)
-- On the verified pool, take a fresh **destination** snapshot for every claim and hold it with `zfs hold home-ops-recovery "$dataset@$snap"`. Record decimal-string pool, dataset and snapshot GUIDs with `zpool get -Hp -o value guid dpool` and `zfs get -Hp -o value guid`. Retain the snapshot name, actual CSI handle and new PVC UID. The handoff checks that the snapshot still has a hold and that `written@<snapshot>` is zero. In a mode-0600 JSON file, record the top-level `pool_guid` and a `claims` array. Each manually verified entry has `namespace`, `name`, `uid`, `handle`, `dataset_guid`, `snapshot`, `snapshot_guid` and `verification: "retained-checksum"`. Supply the actual handle whenever it differs from `pvc-<uid>`. Keep the backup/restore IDs, per-PVC transfer results and independent content checks alongside that file. [Handoff evidence](../../../ansible/roles/platform/filter_plugins/storage.py) · [Native checkpoint validation](../../../ansible/roles/platform/templates/storage-check.yml.j2)
+- On the verified pool, take a fresh **destination** snapshot for every claim and hold it with `zfs hold home-ops-recovery "$dataset@$snap"`. Record decimal-string pool, dataset and snapshot GUIDs with `zpool get -Hp -o value guid dpool` and `zfs get -Hp -o value guid`. Retain the snapshot name, actual CSI handle and new PVC UID. Handoff requires the exact `home-ops-recovery` hold on the recorded snapshot and zero `written@<snapshot>`. For an older checkpoint with another hold, recheck the independent content evidence, dataset and snapshot GUIDs, and zero writes, then add `home-ops-recovery` to that same snapshot while preserving its existing holds. If the evidence or identity cannot be verified, repeat the content checks and take a new checkpoint. In a mode-0600 JSON file, record the top-level `pool_guid` and a `claims` array. Each manually verified entry has `namespace`, `name`, `uid`, `handle`, `dataset_guid`, `snapshot`, `snapshot_guid` and `verification: "retained-checksum"`. Supply the actual handle whenever it differs from `pvc-<uid>`. Keep the backup/restore IDs, per-PVC transfer results and independent content checks alongside that file. [Handoff evidence](../../../ansible/roles/platform/filter_plugins/storage.py) · [Native checkpoint validation](../../../ansible/roles/platform/templates/storage-check.yml.j2)
 - Before handing first control to Argo, verify `media/media` is bound to the intended retained media PV, verify native `dpool/media` and `dpool/dump` mounts and their contents, and record a policy for any lost shared files. Recover them independently or keep their consumers fenced until their owner accepts an empty replacement. Fresh etcd also loses the Tailscale router's runtime state Secret. Arrange LAN access for recovery, then after handoff use its 1Password auth key to re-enroll and confirm the new node, advertised routes and tailnet approval. [Shared storage](../architecture/storage.md) · [Tailscale router](../apps/platform-system/tailscale-router.md)
 
 ## Rehydrate the primary and hand off
@@ -163,7 +197,7 @@ Use `--disable-tls` only for an explicitly local HTTP scratch endpoint. Select t
 
    Confirm all five repository markers, the selected backup, and the known workstation snapshot and file. Verify the new dataset's enrollment against the same B2 bucket using the [store procedure](../apps/backup-system/backup-store.md). Preserve earlier receipts. If a surviving local store is newer than the selected view, keep it intact and stage this recovery on isolated media. A restore to an earlier B2 generation can leave newer keys in the live B2 prefixes. Reconcile the intended primary generation with the current replica under operator review before resuming the outbound mirror; its replacement-identity check requires equality before overwriting cloud data.
 
-3. Close the port forward and remove the temporary gateway Deployment, then wait for its pods to terminate. Retain the verified PV, claim and dataset. The writer gate examines controller templates as well as running pods, so scaling a deployment to zero is insufficient when it mounts protected storage. Confirm there are no live or scheduled producers or test workloads with writable mounts. Stop the recovery Velero deployment and node agent once transfers finish. Remove only the two manually created scratch credential Secrets before the normal ExternalSecrets take ownership and confirm GitOps will set `homelab` to the verified local store. Set `PLATFORM_RECOVERY_FILE` to the absolute private evidence path and run `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. Observe Argo reconciliation, both Velero workloads, local BSL availability, application checks, a complete new local backup, and a checked B2 mirror. For a drill, record results and release only the identified scratch resources after checking the relevant `Retain` handles.
+3. Close the port forward and remove the temporary gateway Deployment, then wait for its pods to terminate. Retain the verified PV, claim and dataset. The writer gate examines controller templates as well as running pods, so scaling a deployment to zero is insufficient when it mounts protected storage. Confirm there are no live or scheduled producers or test workloads with writable mounts. Stop the recovery Velero deployment and node agent once transfers finish. Remove only the two manually created scratch credential Secrets before the normal ExternalSecrets take ownership and confirm GitOps will set `homelab` to the verified local store. Release the cold-restore lock with `release_storage_lock "$(cat "$PRIVATE/cold-restore.lock-uid")"` and require success. Handoff acquires its own lock and rechecks the writer fence and storage evidence. Set `PLATFORM_RECOVERY_FILE` to the absolute private evidence path and run `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. Observe Argo reconciliation, both Velero workloads, local BSL availability, application checks, a complete new local backup, and a checked B2 mirror. For a drill, record results and release only the identified scratch resources after checking the relevant `Retain` handles.
 
 ## Sources
 

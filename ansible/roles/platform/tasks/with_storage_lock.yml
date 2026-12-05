@@ -1,5 +1,5 @@
 ---
-- name: Exclude simultaneous claim preparation or handoff
+- name: Exclude simultaneous claim preparation, cold restore or handoff
   ansible.builtin.command:
     argv:
       - kubectl
@@ -13,6 +13,7 @@
       - configmap
       - platform-storage-lock
       - "--from-literal=operation={{ platform_locked_task }}"
+      - "--from-literal=holder={{ lookup('env', 'USER') }}@{{ lookup('pipe', 'hostname') }}"
       - --output=json
   changed_when: true
   register: platform_recovery_lock

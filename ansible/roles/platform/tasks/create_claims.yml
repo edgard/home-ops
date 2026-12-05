@@ -10,27 +10,41 @@
 - name: Require a writer-free cluster before creating claims
   ansible.builtin.import_tasks: writers_absent.yml
 
-- name: Verify the physical storage before binding claims
-  ansible.builtin.import_tasks: storage_mounts.yml
+- name: Admit an empty pool or this installation's partial preparation
+  ansible.builtin.import_tasks: inspect_bindings.yml
+  vars:
+    platform_storage_mode: prepare
 
-- name: Identify this Kubernetes installation
-  kubernetes.core.k8s_info:
-    kubeconfig: "{{ kubeconfig_path }}"
-    context: "{{ kube_context }}"
-    api_version: v1
-    kind: Namespace
-    name: kube-system
-  register: platform_kube_system
-
-- name: Create only absent claims with the installation UID
-  ansible.builtin.include_tasks: create_claim.yml
-  loop: "{{ platform_claims }}"
+- name: Create the fresh app-owned claim without adopting existing data
+  vars:
+    platform_annotation:
+      metadata:
+        annotations:
+          home-ops.edgard.org/recovery-claim: "{{ platform_binding_inventory.results[0].resources[0].metadata.uid }}"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - "{{ kubeconfig_path }}"
+      - --context
+      - "{{ kube_context }}"
+      - create
+      - -f
+      - "-"
+    stdin: "{{ platform_claim | combine(platform_annotation, recursive=true) | to_json }}"
+  changed_when: true
+  register: platform_claim_create
+  loop: "{{ platform_storage.missing }}"
   loop_control:
     loop_var: platform_claim
+    break_when: platform_claim_create is failed
     label: "{{ platform_claim.metadata.namespace }}/{{ platform_claim.metadata.name }}"
 
 - name: Bind the new PVCs with a short-lived read-only consumer
   ansible.builtin.include_tasks: claim_probe.yml
-  loop: "{{ platform_claims | map(attribute='metadata.namespace') | unique }}"
+  loop: "{{ platform_claims | map(attribute='metadata') | groupby('namespace') }}"
   loop_control:
-    loop_var: platform_claim_namespace
+    loop_var: platform_probe_group
+    label: "{{ platform_probe_group.0 }}"
+  vars:
+    platform_probe_check_contents: false

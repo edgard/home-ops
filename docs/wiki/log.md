@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Check empty-site storage before provisioning
+
+[First installation](architecture/gitops-delivery.md#first-installation-and-recovery) now inspects partial preparation before creating claims. The [cold-recovery procedure](operations/velero-recovery.md#coordinate-cold-storage-operations) coordinates manual restores and handoff under the same lock and verifies the named native snapshot hold.
+
 ## [2026-12-05] revision | Separate Talos recovery from platform installation
 
 [Cluster creation](architecture/talos-bootstrap.md) verifies the workstation checkout and finishes with a healthy control plane and kubeconfig. The [operator credential runbook](operations/secrets-maintenance.md) covers the separate Talos and platform phases. ZFS release stages only the verified policy from the live node.

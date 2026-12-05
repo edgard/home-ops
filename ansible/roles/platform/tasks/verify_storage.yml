@@ -20,34 +20,7 @@
 - name: Read current chart-owned PVC definitions
   ansible.builtin.import_tasks: render_claims.yml
 
-- name: Verify physical pool, filesystem mounts and any supplied recovery checkpoints
-  ansible.builtin.import_tasks: storage_mounts.yml
-
-- name: Read the cluster UID and storage inventory
-  kubernetes.core.k8s_info:
-    kubeconfig: "{{ kubeconfig_path }}"
-    context: "{{ kube_context }}"
-    api_version: "{{ item.api }}"
-    kind: "{{ item.kind }}"
-    namespace: "{{ item.namespace | default(omit) }}"
-    name: "{{ item.name | default(omit) }}"
-  loop:
-    - {api: v1, kind: Namespace, name: kube-system}
-    - {api: v1, kind: PersistentVolumeClaim}
-    - {api: v1, kind: PersistentVolume}
-    - {api: storage.k8s.io/v1, kind: StorageClass}
-    - {api: zfs.openebs.io/v1, kind: ZFSVolume, namespace: kube-system}
-  register: platform_binding_inventory
-
-- name: Match the chart claims to current retained PVs, CSI records and on-disk datasets
-  ansible.builtin.set_fact:
-    platform_bound_handles: >-
-      {{ platform_claims | platform_storage_bindings(platform_binding_inventory.results, platform_mount_log.log,
-         platform_recovery_claims, platform_new_site, platform_binding_inventory.results[0].resources[0].metadata.uid) }}
-
-- name: Require every bound filesystem to be empty for a new site
-  when: platform_new_site | bool
-  ansible.builtin.include_tasks: claim_probe.yml
-  loop: "{{ platform_claims | map(attribute='metadata.namespace') | unique }}"
-  loop_control:
-    loop_var: platform_claim_namespace
+- name: Inspect all current appdata bindings before releasing GitOps
+  ansible.builtin.import_tasks: inspect_bindings.yml
+  vars:
+    platform_storage_mode: "{{ 'empty' if platform_new_site else 'existing' }}"
