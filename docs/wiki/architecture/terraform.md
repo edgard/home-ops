@@ -1,20 +1,19 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `5d790431` and this revision.
+Status: current. Reviewed against: `6b7d5bf2` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
-Cloudflare and Tailscale providers. Its
-remote S3-compatible backend remains configured in Terraform. The Terraform
+Cloudflare and Tailscale providers and an S3-compatible B2 backend. The Terraform
 Task commands use `op run` to supply backend credentials and provider variables
-from the 1Password Homelab vault. Credential variables are sensitive. The zone
-ID is nonsensitive. Sensitivity masks display and does not encrypt state. The root module preserves the legacy sensitivity flag on
-managed zone-ID attributes, so changing secret delivery does not plan writes
-solely to remove state sensitivity. The input variable remains nonsensitive.
-After an operator credential rotation, run `task tf:plan`. Investigate any
-unexpected change before applying. See [secret recovery](../operations/secrets-maintenance.md#recover-an-operator-machine)
-when restoring a historical state backup.
+from the 1Password Homelab vault. Credential variables are sensitive. The
+root module accepts the zone ID as a nonsensitive input and marks it sensitive
+when passing it to the Cloudflare module. OpenTofu masks sensitive attributes
+in its output. State, plans and crash logs can still contain credential values.
+Keep them outside Git and protect the B2 state versions when restoring a backup.
+After rotating an operator credential, run `task tf:plan` and review any
+unexpected changes before applying.
 
 The offline Terraform lint target initializes without a backend in temporary
 provider data and validates with the committed root provider lock read-only.

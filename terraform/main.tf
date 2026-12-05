@@ -37,6 +37,6 @@ provider "cloudflare" {
 module "cloudflare" {
   source = "./cloudflare"
 
-  # Preserve the existing resource-state sensitivity flag during secret migration.
+  # DNS resources store the zone ID as a sensitive attribute in state.
   zone_id = sensitive(var.cloudflare_zone_id)
 }

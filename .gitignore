@@ -7,14 +7,14 @@
 /terraform/**/terraform.tfstate
 /terraform/**/terraform.tfstate.backup
 /terraform/**/*.tfplan
-/terraform/**/.bw-provider-state
+/terraform/**/.*-state
 /ansible/roles/talos/files/secrets.yaml
 __pycache__/
 /terraform/**/crash.log
 /terraform/**/crash.*.log
 /terraform/**/terraform.tfstate.*
 /terraform/**/*.tfplan.*
-/.secrets-migration/
+/.secrets-*/
 /.superpowers/
 /.envrc.*
 /.envrc~

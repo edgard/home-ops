@@ -1,12 +1,12 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `5d790431` and this revision.
+Status: current. Reviewed against: `6b7d5bf2` and this revision.
 
-The deployment targets one 1Password vault, `Homelab`. Each source record has
-its own item, named for the original key, with a concealed field named `value`.
-Notes belong on the same item. A shared credential such as the Tailscale OAuth
-client secret has a single item for both Terraform and the router.
+The `Homelab` vault holds one item per workload or operator credential. Use
+the item name referenced by its consumers and store the secret in a concealed
+field named `value`. Optional notes belong on the same item. Terraform and the
+Tailscale router read the same OAuth client secret.
 
 | Consumer | How it gets its inputs |
 | --- | --- |
@@ -15,8 +15,8 @@ client secret has a single item for both Terraform and the router.
 | Kubernetes workloads | ESO uses its read-only service account and the `onepasswordSDK` provider in `onepassword-store`. Direct ExternalSecrets address `<item>/value` in Homelab. |
 | Home automation backups | A namespace-restricted Kubernetes store relays two fields from `selfhosted/restic-credentials` after the upstream Secret refreshes. |
 
-The service account can read every item in Homelab, including operator and
-unreferenced records. Its token lives in the operator's Personal vault outside
+The service account can read every item in Homelab, including credentials
+used only by operators. Its token lives in the operator's Personal vault outside
 that grant. The 1Password store restricts which namespaces can use it. Every
 namespace admitted to that store can request fields from the same vault.
 
