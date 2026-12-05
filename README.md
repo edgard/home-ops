@@ -1,6 +1,6 @@
 # Home Ops
 
-A single-node Talos Linux homelab managed by Argo CD. OpenEBS provisions application volumes on ZFS. Velero protects Kubernetes application volumes and Kopia backs up workstation Documents. The local ZFS-backed S3 store mirrors both to Backblaze B2. Separate ZFS datasets hold the files shared over SMB. Ansible bootstraps the node and platform, and OpenTofu manages external infrastructure.
+This repository contains the configuration and runbooks for a single-node Kubernetes homelab running Talos Linux.
 
 The [knowledge wiki](docs/wiki/index.md) covers the architecture, applications and operating procedures.
 
