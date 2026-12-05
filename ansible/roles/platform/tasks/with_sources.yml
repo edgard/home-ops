@@ -1,0 +1,33 @@
+---
+- name: Create a private directory for committed deployment inputs
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: home-ops-platform
+  register: platform_source_temp
+  check_mode: false
+
+- name: Use the same Git commit throughout this operation
+  vars:
+    platform_source_dir: "{{ platform_source_temp.path }}"
+    platform_source: "{{ platform_source_export.stdout | from_json }}"
+    platform_bootstrap_revision: "{{ platform_source.revision }}"
+  block:
+    - name: Export only committed application and Argo CD files
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_python_interpreter }}"
+          - "{{ role_path }}/files/sources.py"
+          - "{{ repo_root }}"
+          - "{{ platform_source_dir }}"
+      register: platform_source_export
+      changed_when: false
+      check_mode: false
+
+    - name: Run the platform operation with the captured revision
+      ansible.builtin.include_tasks: "{{ platform_source_operation }}"
+  always:
+    - name: Remove the private deployment inputs
+      ansible.builtin.file:
+        path: "{{ platform_source_dir }}"
+        state: absent
+      check_mode: false

@@ -4,7 +4,7 @@
     argv:
       - "{{ ansible_python_interpreter }}"
       - "{{ role_path }}/files/claims.py"
-      - "{{ repo_root }}"
+      - "{{ platform_source_dir }}"
   changed_when: false
   register: platform_rendered_claims
 

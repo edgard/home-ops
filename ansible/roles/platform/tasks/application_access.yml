@@ -1,18 +1,17 @@
 ---
-- name: Build tracked application secret inventory
-  ansible.builtin.include_tasks: secret_inventory.yml
-
 - name: Validate application credential access without exposing provider output
   no_log: true
   block:
     - name: Load the application store and its field references
       ansible.builtin.set_fact:
-        platform_application_store: "{{ lookup('ansible.builtin.file', repo_root ~ '/' ~ platform_external_secrets_store_manifest) | from_yaml }}"
+        platform_application_store: "{{ lookup('ansible.builtin.file', platform_source_dir ~ '/' ~ platform_external_secrets_store_manifest) | from_yaml }}"
         platform_application_keys: >-
-          {{ platform_secret_manifests | selectattr('spec.secretStoreRef.name', 'equalto', platform_external_secrets_store_name)
+          {{ ([(lookup('file', platform_source_dir ~ '/' ~ platform_argocd_repo_credentials_manifest) | from_yaml)]
+              if platform_git_fields_only | default(false) else platform_secret_manifests)
+             | selectattr('spec.secretStoreRef.name', 'equalto', platform_external_secrets_store_name)
              | map(attribute='spec.data') | flatten | map(attribute='remoteRef.key') | unique | list }}
 
-    - name: Read every required field with the ESO service account
+    - name: Read the fields required by this operation with the ESO service account
       ansible.builtin.command:
         argv: >-
           {{ [ansible_python_interpreter, role_path ~ '/files/application_access.py',

@@ -1,4 +1,7 @@
 ---
+- name: Load the committed workload credential requirements
+  ansible.builtin.import_tasks: secret_inventory.yml
+
 - name: Validate replacement credential before cluster mutation
   ansible.builtin.include_tasks: application_access.yml
 

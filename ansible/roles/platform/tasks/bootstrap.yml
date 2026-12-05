@@ -1,6 +1,12 @@
 ---
-- name: Run platform bootstrap preflight
-  ansible.builtin.import_tasks: preflight.yml
+- name: Validate local foundation inputs before mutation
+  ansible.builtin.import_tasks: preflight_inputs.yml
+
+- name: Identify committed workload credential requirements
+  ansible.builtin.import_tasks: secret_inventory.yml
+
+- name: Validate all workload fields and the merged Git revision
+  ansible.builtin.import_tasks: verify_repository.yml
 
 - name: Verify the physical node and Kubernetes context
   ansible.builtin.import_tasks: target.yml
@@ -32,9 +38,6 @@
 
 - name: Ensure bootstrap namespaces
   ansible.builtin.import_tasks: namespaces.yml
-
-- name: Warm bootstrap images
-  ansible.builtin.import_tasks: k8tz_warmup.yml
 
 - name: Install foundational bootstrap releases
   ansible.builtin.include_tasks: install_release_with_manifests.yml

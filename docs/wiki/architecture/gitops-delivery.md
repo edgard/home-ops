@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `a1fd3d90` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -28,11 +28,11 @@ foundation verifies the mounted `dpool/media` and `dpool/backups` filesystems. I
 
 Restore from Velero into fresh claims on the held cluster. Check the bound PV, actual CSI handle, OpenEBS volume, held native snapshot and restored contents before handoff. Supply the verified per-claim JSON evidence through `PLATFORM_RECOVERY_FILE`. The [recovery runbook](../operations/velero-recovery.md) describes the verification and data required. For an explicitly empty installation, use `PLATFORM_NEW_APPDATA=true task platform:claims` and the empty-site handoff path. The empty-site handoff checks that the CSI parent contains only the new empty filesystems and the local Velero catalog contains no prior backup objects.
 
-After restore, use `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Handoff verifies the storage bindings and current owners before releasing the root Application. An interrupted handoff can be retried from the same revision.
+After restore, use `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Handoff verifies the storage bindings and current owners before releasing the root Application. Keep merges paused from the start of first handoff until it completes. Immediately before creating the root, Ansible checks that remote `master` still names the revision whose storage it verified. The root and ApplicationSet then follow `master` independently.
 
-Bootstrap preflight requires a clean checkout matching remote `master`.
-Handoff verifies that the root synchronized the captured revision, generated
-children belong to the expected ApplicationSet, and External Secrets refreshed.
+Foundation, claim preparation and handoff require a clean tracked checkout matching authenticated remote `master`. Each operation reads application metadata, Helm values and raw manifests from a private export of the captured Git commit. Handoff checks that the root synced that commit, each expected child belongs to the observed ApplicationSet, and External Secrets delivered fresh target keys.
+
+If handoff stops before creating the root, correct the reported problem and rerun with the original storage evidence. Once the root exists, workloads can already be running. Inspect the root, child Applications, and current storage bindings before retrying. Keep the same merged revision for the retry. If `master` advanced, review the intervening storage and workload changes before retrying from the new merged checkout.
 The [agent workflow](../agent-workflow.md) covers changes and validation.
 
 ## Sources

@@ -6,4 +6,6 @@
     - name: Prepare claims for recovery or a new installation
       ansible.builtin.include_role:
         name: platform
-        tasks_from: prepare_claims
+        tasks_from: with_sources
+      vars:
+        platform_source_operation: prepare_claims.yml

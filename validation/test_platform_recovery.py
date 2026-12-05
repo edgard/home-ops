@@ -1,5 +1,7 @@
 """Prevent data loss or incomplete application recovery at first handoff."""
 
+import subprocess
+
 import pytest
 from ansible.errors import AnsibleFilterError
 
@@ -63,3 +65,48 @@ def test_rebound_csi_handle_is_the_data_identity(module_loader):
         AnsibleFilterError, match="Invalid or duplicate recovery identity"
     ):
         storage.recovery_claims(proof, "120")
+
+
+def test_platform_inputs_stay_at_captured_commit(module_loader, tmp_path):
+    sources = module_loader("platform/files/sources.py")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(repo), *args], text=True)
+
+    git("init", "--quiet")
+    files = (
+        "apps/system/sample/values.yaml",
+        "apps/system/sample/manifests/extra.yml",
+        "argocd/root.app.yaml",
+    )
+    for name in files:
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("committed")
+    git("add", ".")
+    git(
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.org",
+        "-c",
+        "commit.gpgSign=false",
+        "commit",
+        "--quiet",
+        "-m",
+        "sources",
+    )
+    (repo / files[0]).write_text("staged edit")
+    git("add", files[0])
+    (repo / files[1]).write_text("unstaged edit")
+    extra = "apps/system/sample/manifests/local.yaml"
+    (repo / extra).write_text("untracked")
+    dest = tmp_path / "export"
+    dest.mkdir()
+    result = sources.export_sources(repo, dest)
+    assert result["revision"] == git("rev-parse", "HEAD").strip()
+    assert set(result["paths"]) == set(files)
+    assert all((dest / name).read_text() == "committed" for name in files)
+    assert not (dest / extra).exists()

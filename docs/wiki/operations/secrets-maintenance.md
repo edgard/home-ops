@@ -57,9 +57,7 @@ Keep the gateway administrator, Velero and workstation S3 identities in separate
 
 Create a service account with `read_items` access to the `Homelab` vault alone.
 Save its token in the concealed `token` field of `Personal/_home-ops-eso`.
-The platform scope supplies this recovery copy to foundation bootstrap. Preflight
-checks the vault grant and reads every required application field before it
-changes the cluster. Verify the store reaches Ready and run `task secrets:refresh`
+The platform scope supplies this recovery copy to foundation bootstrap. Foundation and token rotation verify the vault grant and read every committed workload field with the service account. Claim preparation and handoff read the Argo CD Git credential fields to authenticate the canonical repository and verify the merged revision. Handoff then checks fresh delivery through ESO after workload release. Verify the store reaches Ready and run `task secrets:refresh`
 after restoring a cluster.
 
 Check the service account's actual hourly and daily usage in 1Password when
@@ -108,7 +106,7 @@ before accepting recovery.
 
 - [Task entry points](../../../Taskfile.yaml) and [CLI references](../../../ansible/roles/cli_secrets/files)
 - [1Password store](../../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml)
-- [Bootstrap preflight](../../../ansible/roles/platform/tasks/preflight.yml) and [application access check](../../../ansible/roles/platform/tasks/application_access.yml)
+- [Foundation preflight](../../../ansible/roles/platform/tasks/bootstrap.yml) and [application access check](../../../ansible/roles/platform/tasks/application_access.yml)
 - [Token replacement](../../../ansible/roles/platform/tasks/sync_token.yml) and [fresh reconciliation](../../../ansible/roles/platform/tasks/verify_secrets.yml)
 - [ESO SDK provider](https://external-secrets.io/latest/provider/1password-sdk/) documents vault selection, token references and item field syntax.
 

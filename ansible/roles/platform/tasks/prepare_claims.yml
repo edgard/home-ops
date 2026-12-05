@@ -1,6 +1,8 @@
 ---
 - name: Verify the merged repository and scoped credentials
-  ansible.builtin.import_tasks: preflight.yml
+  ansible.builtin.import_tasks: verify_repository.yml
+  vars:
+    platform_git_fields_only: true
 
 - name: Verify the physical node and Kubernetes context
   ansible.builtin.import_tasks: target.yml

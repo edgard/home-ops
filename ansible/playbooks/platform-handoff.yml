@@ -6,4 +6,6 @@
     - name: Apply the verified GitOps handoff
       ansible.builtin.include_role:
         name: platform
-        tasks_from: release_root
+        tasks_from: with_sources
+      vars:
+        platform_source_operation: release_root.yml

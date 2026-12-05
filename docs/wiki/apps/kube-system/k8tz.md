@@ -1,7 +1,7 @@
 # k8tz
 
 Purpose: k8tz sets timezone behavior for workloads through an admission webhook.
-Status: current. Reviewed against: `8b3bfc0792a0532ee6d27bea1802d0642db102ae`.
+Status: current. Reviewed against: `a1fd3d90` and this revision.
 
 ## Dependencies
 
@@ -18,7 +18,7 @@ No routed HTTP endpoint is declared in this app values file; inspect raw manifes
 
 ## Operational note
 
-Its sync wave and webhook failure policy protect bootstrap order and availability.
+Argo CD installs k8tz once the operator releases the root Application. Its PreSync job waits for cert-manager, and kubelet pulls the k8tz image when the workload starts. The API server can admit Pods while the webhook is unavailable because its failure policy is `Ignore`.
 
 ## Sources
 

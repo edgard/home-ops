@@ -1,16 +1,22 @@
 ---
-- name: Wait for Kubernetes resources
-  ansible.builtin.include_tasks: wait_condition.yml
+- name: Wait for each required Kubernetes object and condition
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ kube_context }}"
+    api_version: "{{ item.api_version }}"
+    kind: "{{ item.kind }}"
+    name: "{{ item.name }}"
+    namespace: "{{ item.namespace | default(omit) }}"
   loop: "{{ platform_wait_items }}"
   loop_control:
-    loop_var: platform_wait_item
-    label: "{{ platform_wait_item.kind }}/{{ platform_wait_item.name }}"
-  vars:
-    platform_wait_api_version: "{{ platform_wait_item.api_version }}"
-    platform_wait_kind: "{{ platform_wait_item.kind }}"
-    platform_wait_name: "{{ platform_wait_item.name }}"
-    platform_wait_namespace: "{{ platform_wait_item.namespace | default('') }}"
-    platform_wait_condition_type: "{{ platform_wait_item.condition_type }}"
-    platform_wait_condition_status: "{{ platform_wait_item.condition_status | default('True') }}"
-    platform_wait_retries: "{{ platform_wait_item.retries | default(platform_wait_default_retries) }}"
-    platform_wait_delay: "{{ platform_wait_item.delay | default(platform_wait_default_delay) }}"
+    label: "{{ item.kind }}/{{ item.name }}"
+  register: platform_required_object
+  failed_when: >-
+    platform_required_object is failed or not platform_required_object.api_found | default(false) or
+    platform_required_object.resources | default([]) | length != 1 or
+    platform_required_object.resources[0].status.conditions | default([])
+    | selectattr('type', 'equalto', item.condition_type)
+    | selectattr('status', 'equalto', item.condition_status | default('True')) | list | length == 0
+  until: platform_required_object is succeeded
+  retries: "{{ item.retries | default(platform_wait_default_retries) }}"
+  delay: "{{ item.delay | default(platform_wait_default_delay) }}"
