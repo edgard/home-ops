@@ -3,7 +3,7 @@
   hosts: localhost
   gather_facts: false
   tasks:
-    - name: Prepare claims for recovery or a new installation
+    - name: Prepare claims for an explicitly empty installation
       ansible.builtin.include_role:
         name: platform
         tasks_from: with_sources

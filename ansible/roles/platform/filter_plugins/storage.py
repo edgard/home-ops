@@ -4,6 +4,7 @@ import re
 from uuid import UUID
 
 from ansible.errors import AnsibleFilterError
+from kubernetes.utils.quantity import parse_quantity
 
 
 def require(condition, message):
@@ -58,15 +59,81 @@ def recovery_claims(document, pool_guid):
     return rows
 
 
-def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_uid):
+def empty_appdata_spec(spec):
+    return (
+        spec.get("storageClassName") == "zfs-appdata"
+        and spec.get("accessModes") == ["ReadWriteOnce"]
+        and spec.get("volumeMode", "Filesystem") == "Filesystem"
+        and not any(
+            spec.get(k)
+            for k in (
+                "dataSource",
+                "dataSourceRef",
+                "selector",
+                "volumeAttributesClassName",
+            )
+        )
+    )
+
+
+def require_prepared_claim(claim, desired_spec, cluster_uid):
+    """Only this installation's original, chart-compatible PVC may be resumed."""
+    meta, spec = claim["metadata"], claim["spec"]
+    phase = claim.get("status", {}).get("phase")
+    size = spec.get("resources", {}).get("requests", {}).get("storage")
+    require(
+        meta.get("annotations", {}).get("home-ops.edgard.org/recovery-claim")
+        == cluster_uid
+        and not meta.get("deletionTimestamp")
+        and str(UUID(meta["uid"])) == meta["uid"]
+        and empty_appdata_spec(spec)
+        and size
+        and parse_quantity(size)
+        == parse_quantity(desired_spec["resources"]["requests"]["storage"])
+        and (
+            phase == "Bound"
+            or (
+                phase == "Pending"
+                and not spec.get("volumeName")
+                and not meta.get("annotations", {}).get(
+                    "volume.kubernetes.io/selected-node"
+                )
+            )
+        ),
+        f"Cannot resume {claim_key(claim)}: ownership, claim spec or provisioning state differs",
+    )
+
+
+def require_empty_site_inventory(pvs, zvols, datasets, bound_pvs, handles):
+    """All appdata records must be accounted for before issuing a create."""
+    appdata_pvs = {
+        name
+        for name, pv in pvs.items()
+        if pv["spec"].get("storageClassName") == "zfs-appdata"
+        or pv["spec"].get("csi", {}).get("driver") == "zfs.csi.openebs.io"
+    }
+    require(
+        appdata_pvs == set(bound_pvs)
+        and set(zvols) == set(handles)
+        and set(datasets)
+        == {"dpool/k8s"} | {"dpool/k8s/" + handle for handle in handles},
+        "Empty-site preparation found unaccounted PVs, OpenEBS volumes or native datasets; inspect existing storage",
+    )
+
+
+def storage_bindings(desired, inventory, dataset_log, recovery, mode):
+    preparing = mode == "prepare"
+    fresh = preparing or mode == "empty"
     resources = {r["item"]["kind"]: r["resources"] for r in inventory}
     require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
+    cluster_uid = resources["Namespace"][0]["metadata"]["uid"]
     datasets = {}
     for line in dataset_log.splitlines():
         path, kind, identity = line.split("\t")
         require(guid(identity) and path not in datasets, "Invalid native ZFS inventory")
         datasets[path] = (kind, identity)
-    expected = {claim_key(c) for c in desired}
+    manifests = {claim_key(c): c for c in desired}
+    expected = set(manifests)
     require(
         expected and len(expected) == len(desired),
         "Missing or duplicated desired claim",
@@ -100,12 +167,12 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
     managed = {
         k
         for k, v in pvcs.items()
-        if v["metadata"]["namespace"] != "backup-system"
+        if (fresh or v["metadata"]["namespace"] != "backup-system")
         and v["spec"].get("storageClassName") == "zfs-appdata"
     }
     if fresh or recovery:
         require(
-            managed == expected,
+            managed <= expected if preparing else managed == expected,
             "Unexpected or missing appdata claims before first release",
         )
     evidence = {f"{r['namespace']}/{r['name']}": r for r in recovery}
@@ -114,9 +181,24 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
             set(evidence) == expected,
             "Supply recovery evidence for every current appdata claim",
         )
-    bound = {}
+    bound, missing = [], []
+    bound_pvs, handles = set(), set()
     for key in sorted(expected | managed | set(static)):
         claim = pvcs.get(key, {})
+        if fresh and key in expected:
+            desired_spec = manifests[key]["spec"]
+            require(
+                empty_appdata_spec(desired_spec) and not desired_spec.get("volumeName"),
+                f"Chart claim {key} requests a different storage source",
+            )
+        if preparing and not claim and key in expected:
+            missing.append(manifests[key])
+            continue
+        if fresh and key in expected:
+            require(claim, f"Missing claim {key}")
+            require_prepared_claim(claim, manifests[key]["spec"], cluster_uid)
+            if preparing and claim["status"]["phase"] == "Pending":
+                continue
         require(claim.get("status", {}).get("phase") == "Bound", f"Unbound claim {key}")
         meta, spec = claim["metadata"], claim["spec"]
         uid, volume = meta["uid"], spec.get("volumeName")
@@ -167,7 +249,7 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
         handle = csi.get("volumeHandle", "")
         require(
             re.fullmatch(r"pvc-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", handle)
-            and handle not in bound.values(),
+            and handle not in handles,
             f"Missing, invalid or shared CSI volume handle for {key}",
         )
         ds = datasets.get("dpool/k8s/" + handle, ("", ""))
@@ -193,9 +275,8 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
         )
         if fresh:
             require(
-                meta.get("annotations", {}).get("home-ops.edgard.org/recovery-claim")
-                == cluster_uid,
-                f"{key} was not prepared for this Kubernetes installation",
+                handle == "pvc-" + uid,
+                f"Fresh PVC {key} has a different provisioning UID",
             )
         if recovery:
             require(
@@ -204,14 +285,14 @@ def storage_bindings(desired, inventory, dataset_log, recovery, fresh, cluster_u
                 and evidence[key]["dataset_guid"] == ds[1],
                 f"Recovered handle or dataset changed for {key}",
             )
-        bound[key] = handle
-    if fresh:
-        require(
-            set(datasets)
-            == {"dpool/k8s"} | {"dpool/k8s/" + handle for handle in bound.values()},
-            "Existing appdata datasets require recovery",
+        bound.append(
+            {"namespace": meta["namespace"], "name": meta["name"], "handle": handle}
         )
-    return bound
+        bound_pvs.add(volume)
+        handles.add(handle)
+    if fresh:
+        require_empty_site_inventory(pvs, zvols, datasets, bound_pvs, handles)
+    return {"bound": bound, "missing": missing}
 
 
 def recovery_consumers(results, namespaces):

@@ -1,0 +1,35 @@
+---
+- name: Verify physical pool, filesystem mounts and any supplied recovery checkpoints
+  ansible.builtin.import_tasks: storage_mounts.yml
+
+- name: Read the cluster UID and storage inventory
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ kube_context }}"
+    api_version: "{{ item.api }}"
+    kind: "{{ item.kind }}"
+    namespace: "{{ item.namespace | default(omit) }}"
+    name: "{{ item.name | default(omit) }}"
+  loop:
+    - {api: v1, kind: Namespace, name: kube-system}
+    - {api: v1, kind: PersistentVolumeClaim}
+    - {api: v1, kind: PersistentVolume}
+    - {api: storage.k8s.io/v1, kind: StorageClass}
+    - {api: zfs.openebs.io/v1, kind: ZFSVolume, namespace: kube-system}
+  register: platform_binding_inventory
+
+- name: Match the chart claims to current retained PVs, CSI records and on-disk datasets
+  ansible.builtin.set_fact:
+    platform_storage: >-
+      {{ platform_claims | platform_storage_bindings(platform_binding_inventory.results, platform_mount_log.log,
+         platform_recovery_claims, platform_storage_mode) }}
+
+- name: Inspect the mounted contents of every existing empty-site binding
+  when: platform_storage_mode in ['prepare', 'empty']
+  ansible.builtin.include_tasks: claim_probe.yml
+  loop: "{{ platform_storage.bound | groupby('namespace') }}"
+  loop_control:
+    loop_var: platform_probe_group
+    label: "{{ platform_probe_group.0 }}"
+  vars:
+    platform_probe_check_contents: true

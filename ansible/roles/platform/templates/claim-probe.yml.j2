@@ -17,10 +17,10 @@ spec:
         - sh
         - -ec
         - |
-{% if platform_new_site | default(false) | bool %}
+{% if platform_probe_check_contents | bool %}
 {% for claim in platform_probe_claims %}
-          path=/claims/{{ claim.metadata.name }}
-          source=dpool/k8s/{{ platform_bound_handles[platform_claim_namespace ~ '/' ~ claim.metadata.name] }}
+          path=/claims/{{ claim.name }}
+          source=dpool/k8s/{{ claim.handle }}
           awk -v p="$path" -v src="$source" '$5==p {n++
             if ($4=="/" && $6 ~ /(^|,)ro(,|$)/) for(i=7;i<NF;i++) if($i=="-" && $(i+1)=="zfs" && $(i+2)==src) ok=1
           } END {exit !(n==1 && ok)}' /proc/self/mountinfo
@@ -33,13 +33,13 @@ spec:
       volumeMounts:
 {% for claim in platform_probe_claims %}
         - name: claim-{{ loop.index }}
-          mountPath: /claims/{{ claim.metadata.name }}
+          mountPath: /claims/{{ claim.name }}
           readOnly: true
 {% endfor %}
   volumes:
 {% for claim in platform_probe_claims %}
     - name: claim-{{ loop.index }}
       persistentVolumeClaim:
-        claimName: "{{ claim.metadata.name }}"
+        claimName: "{{ claim.name }}"
         readOnly: true
 {% endfor %}

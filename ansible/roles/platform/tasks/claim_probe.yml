@@ -1,7 +1,8 @@
 ---
 - name: Inspect this namespace's PVC mounts without starting workloads
   vars:
-    platform_probe_claims: "{{ platform_claims | selectattr('metadata.namespace', 'equalto', platform_claim_namespace) }}"
+    platform_claim_namespace: "{{ platform_probe_group.0 }}"
+    platform_probe_claims: "{{ platform_probe_group.1 }}"
   block:
     - name: Start a read-only PVC consumer
       kubernetes.core.k8s:

@@ -42,7 +42,7 @@ spec:
           }
           mountcheck dpool/media
           mountcheck dpool/backups
-{% if platform_new_site | default(false) | bool %}
+{% if platform_storage_mode | default('') in ['prepare', 'empty'] %}
           catalog=/host/var/mnt/dpool/backups/buckets/backups/velero/backups
           if [ -e "$catalog" ]; then
             prior=$(find "$catalog" -type f -print -quit)
@@ -55,7 +55,7 @@ spec:
           [ "$(zfs list -H -o type dpool/k8s)" = filesystem ] && [ "$(zfs get -H -o value readonly dpool/k8s)" = off ] &&
             [ "$(zfs get -H -o value mountpoint dpool/k8s)" = none ] || fail "Wrong CSI parent"
           zfs list -Hpr -t filesystem,volume -o name,type,guid dpool/k8s
-{% if platform_new_site | default(false) | bool %}
+{% if platform_storage_mode | default('') in ['prepare', 'empty'] %}
           snapshots=$(zfs list -H -r -t snapshot -o name dpool/k8s)
           [ -z "$snapshots" ] || fail "The appdata parent already contains snapshots"
 {% endif %}
@@ -66,7 +66,7 @@ spec:
             [ "$(zfs get -Hp -o value guid "$snap")" = '{{ row.snapshot_guid }}' ] &&
             [ "$(zfs get -Hp -o value 'written@{{ row.snapshot }}' "$fs")" = 0 ] || fail "Recovery checkpoint changed for $fs"
           holds=$(zfs holds -H "$snap")
-          printf '%s\n' "$holds" | awk -F '\t' -v snap="$snap" '$1==snap && length($2) {ok=1} END {exit !ok}' || fail "Recovery hold missing for $fs"
+          printf '%s\n' "$holds" | awk -F '\t' -v snap="$snap" '$1==snap && $2=="home-ops-recovery" {ok=1} END {exit !ok}' || fail "Recovery hold missing for $fs"
 {% endfor %}
       env:
         - name: POOL_GUID

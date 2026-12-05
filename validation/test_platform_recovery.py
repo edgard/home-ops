@@ -110,3 +110,39 @@ def test_platform_inputs_stay_at_captured_commit(module_loader, tmp_path):
     assert set(result["paths"]) == set(files)
     assert all((dest / name).read_text() == "committed" for name in files)
     assert not (dest / extra).exists()
+
+
+def test_pending_preparation_requires_its_original_owner_and_inputs(module_loader):
+    storage = module_loader("platform/filter_plugins/storage.py")
+    spec = {
+        "storageClassName": "zfs-appdata",
+        "accessModes": ["ReadWriteOnce"],
+        "resources": {"requests": {"storage": "1Gi"}},
+    }
+    claim = {
+        "metadata": {
+            "uid": "f75ad2e5-0023-4a7e-8132-49fe8c8e68cf",
+            "namespace": "selfhosted",
+            "name": "atuin",
+            "annotations": {"home-ops.edgard.org/recovery-claim": "our-cluster"},
+        },
+        "spec": dict(spec),
+        "status": {"phase": "Pending"},
+    }
+    storage.require_prepared_claim(claim, spec, "our-cluster")
+    with pytest.raises(AnsibleFilterError):
+        storage.require_prepared_claim(claim, spec, "another-cluster")
+    claim["spec"]["dataSourceRef"] = {"kind": "VolumeSnapshot", "name": "prior"}
+    with pytest.raises(AnsibleFilterError):
+        storage.require_prepared_claim(claim, spec, "our-cluster")
+
+
+def test_retained_appdata_cannot_enter_empty_site_preparation(module_loader):
+    storage = module_loader("platform/filter_plugins/storage.py")
+    pvs = {"old": {"spec": {"storageClassName": "zfs-appdata"}}}
+    with pytest.raises(AnsibleFilterError, match="unaccounted"):
+        storage.require_empty_site_inventory(pvs, {}, {"dpool/k8s"}, {}, {})
+    with pytest.raises(AnsibleFilterError, match="unaccounted"):
+        storage.require_empty_site_inventory(
+            {}, {}, {"dpool/k8s", "dpool/k8s/old"}, {}, {}
+        )
