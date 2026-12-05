@@ -1,7 +1,7 @@
 # External Secrets
 
 Purpose: deliver 1Password values as Kubernetes Secrets consumed by the homelab.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `5d790431` and this revision.
 
 ## Dependencies
 
@@ -13,9 +13,8 @@ condition before handing workloads to Argo CD.
 ## Data and recovery
 
 1Password holds the original values and the operator's copy of the service
-account token. Recreate the store and refresh its targets after recovery. Keep
-the previous Bitwarden credentials, store, SDK server, and its TLS resources
-available on the existing cluster throughout the migration rollback window.
+account token. Restore `platform-system/onepassword-credentials` during foundation
+bootstrap, wait for the store to become Ready, then refresh its targets.
 
 ## Networking and monitoring
 
@@ -29,7 +28,7 @@ The shared store allows the namespaces in its conditions to read Homelab.
 The home-automation Restic job gets a Kubernetes copy through its restricted
 reader. `task secrets:refresh` forces the direct ExternalSecrets to reconcile,
 checks their targets, then refreshes the relay. The
-[runbook](../../operations/secrets-maintenance.md) covers token replacement and rollback.
+[runbook](../../operations/secrets-maintenance.md) covers token replacement and recovery after a failed rotation.
 
 ## Sources
 

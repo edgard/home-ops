@@ -24,8 +24,3 @@ livenessProbe:
 certController:
   startupProbe:
     enabled: true
-
-bitwarden-sdk-server:
-  enabled: true
-  deploymentAnnotations:
-    reloader.stakater.com/auto: "true"

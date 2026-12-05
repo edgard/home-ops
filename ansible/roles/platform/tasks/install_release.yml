@@ -8,8 +8,8 @@
     chart_ref: "{{ platform_release_spec.chart_ref }}"
     chart_repo_url: "{{ platform_release_spec.chart_repo_url | default(None) or omit }}"
     chart_version: "{{ platform_release_spec.chart_version }}"
-    values_files: "{{ [platform_release_spec.values_file] if platform_release_values is undefined else omit }}"
-    release_values: "{{ platform_release_values | default(omit) }}"
+    values_files:
+      - "{{ platform_release_spec.values_file }}"
     create_namespace: true
     atomic: true
     wait: true

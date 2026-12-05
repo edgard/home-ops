@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Remove the Bitwarden deployment from the homelab configuration
+
+The External Secrets chart and foundation bootstrap now use the same release
+values. Removed the old store, SDK server configuration and its TLS manifests.
+The [operator runbook](operations/secrets-maintenance.md) covers provisioning
+and token rotation and links the historical migration and state-recovery procedures.
+
 ## [2026-12-04] review | December semantic review and staged 1Password migration
 
 Reviewed the wiki's linked source changes through `bcbbe16f` and this revision.
