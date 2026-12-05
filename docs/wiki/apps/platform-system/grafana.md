@@ -11,7 +11,8 @@ The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/g
 own the uptime, Talos and workload views. Keep the uptime dashboard UID and
 its `target` variable stable so Telegram links open the affected target.
 The [alert configuration](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml)
-provisions the rules, Telegram contact point and message format. Its `deleteRules` entry removes the retired backup-integrity alert if a restored Grafana database contains it. See the
+provisions the rules, Telegram contact point and message format. After a database restore, verify the rule UIDs before enabling notifications. See the
+[recovery checks](../../operations/velero-recovery.md#verify-and-release-writers) and the
 [monitoring runbook](../../architecture/uptime.md) for how to interpret the results.
 
 ## Credentials and access

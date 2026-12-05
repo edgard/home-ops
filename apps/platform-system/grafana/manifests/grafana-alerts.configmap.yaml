@@ -70,9 +70,6 @@ data:
         repeat_interval: 120h
   rules.yaml: |-
     apiVersion: 1
-    deleteRules:
-      - orgId: 1
-        uid: restic-integrity-overdue
     groups:
       - orgId: 1
         name: Local monitoring

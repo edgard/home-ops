@@ -13,9 +13,8 @@ The [backup checks](../apps/backup-system/backup-checks.md) compare completed up
 
 Install the Documents backup on each workstation and add its exact Kopia source
 identity to the private roster. On macOS, grant the installed Kopia executable
-Full Disk Access so the root launch daemon can read Documents. The Windows installer starts the first backup,
-schedules the daily task as SYSTEM, and removes the former Documents task if its
-action matches the old installer. Verify the source path, exclusions, scheduler
+Full Disk Access so the root launch daemon can read Documents. The Windows installer starts the first backup
+and schedules the daily task as SYSTEM. Verify the source path, exclusions, scheduler
 exit status and a known file restored from the first snapshot. Update the roster
 when a source moves or a machine retires. [Workstation installers](https://github.com/edgard/dotfiles#standalone-backups) · [Coverage and enrollment](../apps/backup-system/backup-checks.md#workstation-enrollment-and-maintenance)
 
