@@ -10,7 +10,7 @@
     context: "{{ kube_context }}"
     state: present
     apply: true
-    src: "{{ repo_root }}/{{ platform_argocd_repo_credentials_manifest }}"
+    src: "{{ platform_source_dir }}/{{ platform_argocd_repo_credentials_manifest }}"
 
 - name: Wait for Argo CD resources
   ansible.builtin.include_tasks: wait_items.yml

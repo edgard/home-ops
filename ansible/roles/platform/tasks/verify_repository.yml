@@ -1,0 +1,53 @@
+---
+- name: Require a clean tracked checkout at the captured revision
+  ansible.builtin.command:
+    argv:
+      - git
+      - status
+      - --porcelain=v2
+      - --branch
+      - --untracked-files=no
+    chdir: "{{ repo_root }}"
+  register: platform_repository_status
+  changed_when: false
+  failed_when: >-
+    platform_repository_status.rc != 0 or
+    ('# branch.oid ' ~ platform_bootstrap_revision) not in platform_repository_status.stdout_lines or
+    platform_repository_status.stdout_lines | reject('match', '^# ') | list | length > 0
+
+- name: Require each root source to use this repository's master branch
+  vars:
+    platform_root_sources: "{{ (lookup('file', platform_source_dir ~ '/' ~ platform_argocd_root_application_manifest) | from_yaml).spec.sources }}"
+  ansible.builtin.assert:
+    that:
+      - platform_root_sources | length > 0
+      - platform_root_sources | rejectattr('repoURL', 'equalto', platform_repository_url) | list | length == 0
+      - platform_root_sources | rejectattr('targetRevision', 'equalto', 'master') | list | length == 0
+    fail_msg: Every GitOps root source must track master in the canonical home-ops repository.
+
+- name: Validate scoped application access before mutation
+  ansible.builtin.import_tasks: application_access.yml
+
+- name: Authenticate the configured Argo CD GitHub credential
+  no_log: true
+  block:
+    - name: Verify the credential identifies a GitHub account
+      ansible.builtin.uri:
+        url: "{{ platform_repository_identity_url }}"
+        url_username: "{{ platform_application_values.argocd_repo_username }}"
+        url_password: "{{ platform_application_values.argocd_repo_password }}"
+        force_basic_auth: true
+        headers:
+          Accept: application/vnd.github+json
+          User-Agent: home-ops-bootstrap
+        timeout: 30
+      register: platform_repository_user
+      failed_when: platform_repository_user.status != 200 or not platform_repository_user.json.login | default('')
+  rescue:
+    - name: Report unsuccessful GitHub authentication
+      ansible.builtin.fail:
+        msg: The configured Argo CD Git credential could not authenticate to GitHub.
+      no_log: false
+
+- name: Verify the merged repository revision
+  ansible.builtin.import_tasks: verify_remote_revision.yml

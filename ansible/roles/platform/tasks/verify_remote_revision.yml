@@ -1,0 +1,35 @@
+---
+- name: Require the authenticated remote master to match the captured commit
+  no_log: true
+  block:
+    - name: Read remote master with the Argo CD credential
+      timeout: 30
+      ansible.builtin.command:
+        argv:
+          - git
+          - -c
+          - credential.helper=
+          - -c
+          - http.followRedirects=false
+          - "--config-env=http.{{ platform_repository_url }}.extraHeader=HOME_OPS_GIT_HEADER"
+          - ls-remote
+          - --exit-code
+          - "{{ platform_repository_url }}"
+          - refs/heads/master
+        chdir: "{{ platform_source_dir }}"
+      environment:
+        HOME_OPS_GIT_HEADER: "Authorization: Basic {{ (platform_application_values.argocd_repo_username ~ ':' ~ platform_application_values.argocd_repo_password) | b64encode }}"
+        GIT_TERMINAL_PROMPT: "0"
+        GIT_CONFIG_GLOBAL: /dev/null
+        GIT_CONFIG_NOSYSTEM: "1"
+      register: platform_repository_remote
+      changed_when: false
+
+    - name: Check the exact advertised ref and commit
+      ansible.builtin.assert:
+        that: platform_repository_remote.stdout.split() == [platform_bootstrap_revision, 'refs/heads/master']
+  rescue:
+    - name: Report the failed revision check
+      ansible.builtin.fail:
+        msg: Cannot confirm the captured revision is remote master. Check repository access and the checkout before retrying.
+      no_log: false

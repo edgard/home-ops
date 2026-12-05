@@ -11,6 +11,10 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 The [recovery procedure](operations/velero-recovery.md) rebuilds the control plane from Git, verifies restored Velero claims before releasing writers, and checks Grafana’s provisioned alert rules before enabling notifications. [Workstation enrollment](architecture/backup-recovery.md#workstation-enrollment) covers Kopia setup and coverage.
 
+## [2026-12-05] revision | Verify committed platform inputs through first handoff
+
+The [GitOps recovery procedure](architecture/gitops-delivery.md#first-installation-and-recovery) describes the captured Git inputs, the merge-free handoff window and recovery after root creation. The [ESO runbook](operations/secrets-maintenance.md#provision-eso-access) records which platform commands verify the Git credential and which require every workload field. The [k8tz deployment](apps/kube-system/k8tz.md) now pulls its image during GitOps startup.
+
 ## [2026-12-05] revision | Restore B2 mirror TLS trust
 
 Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies its transfer container with rclone’s packaged public CA bundle.

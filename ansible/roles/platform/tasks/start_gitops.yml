@@ -5,7 +5,7 @@
 - name: Confirm the running root belongs to this repository and cluster
   when: platform_existing_root.resources | length > 0
   vars:
-    platform_expected_root: "{{ (lookup('file', repo_root ~ '/' ~ platform_argocd_root_application_manifest) | from_yaml).spec }}"
+    platform_expected_root: "{{ (lookup('file', platform_source_dir ~ '/' ~ platform_argocd_root_application_manifest) | from_yaml).spec }}"
     platform_live_root: "{{ platform_existing_root.resources[0] }}"
   ansible.builtin.assert:
     that:
@@ -25,13 +25,17 @@
   when: not platform_existing_root.resources
   ansible.builtin.import_tasks: writers_absent.yml
 
+- name: Recheck remote master immediately before first release
+  when: not platform_existing_root.resources
+  ansible.builtin.import_tasks: verify_remote_revision.yml
+
 - name: Apply Argo CD root application
   kubernetes.core.k8s:
     kubeconfig: "{{ kubeconfig_path }}"
     context: "{{ kube_context }}"
     state: present
     apply: true
-    src: "{{ repo_root }}/{{ platform_argocd_root_application_manifest }}"
+    src: "{{ platform_source_dir }}/{{ platform_argocd_root_application_manifest }}"
 
 - name: Verify committed GitOps handoff and fresh application secrets
   ansible.builtin.include_tasks: handoff.yml
