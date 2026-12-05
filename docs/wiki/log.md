@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-05] revision | Restore B2 mirror TLS trust
+
+Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies its transfer container with rclone’s packaged public CA bundle.
+
 ## [2026-12-05] revision | Stage the Velero and Kopia migration
 
 Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore. Existing Restic schedules continue through the parallel rollout.

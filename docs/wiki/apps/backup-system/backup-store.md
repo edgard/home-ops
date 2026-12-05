@@ -74,7 +74,9 @@ done
 
 The nightly Job freezes `dpool/backups@home-ops-b2-pending`. It mounts this
 exact snapshot read-only in a private container mount namespace, then drops
-all Linux capabilities before running rclone. The B2 key sees only the
+all Linux capabilities before running rclone. The freeze container stages its packaged
+CA bundle alongside rclone so the transfer can verify the B2 HTTPS certificate.
+The B2 key sees only the
 dedicated bucket. A failed transfer or check preserves the snapshot for the
 next attempt. Snapshot retention can consume pool space while writes
 continue. Inspect the Job status, pool capacity and snapshot usage before
