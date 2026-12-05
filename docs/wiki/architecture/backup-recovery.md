@@ -1,7 +1,7 @@
 # Backup and recovery
 
 Purpose: connect deployed backup resources with the operator restore procedure.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `6b7d5bf2` and this revision.
 
 The original Restic repository stays on the retained `dpool/restic` dataset
 and serves the Kubernetes cluster and existing workstation clients. Separate
@@ -32,12 +32,14 @@ also seed a new claim from a known held snapshot. First handoff verifies
 per-claim destination evidence. [Fresh-cluster recovery](../operations/restic-backup-restore.md#new-cluster-or-lost-etcd-state)
 
 Cluster recovery requires human 1Password access to the existing Talos identity
-in Homelab and the ESO bootstrap token in Private. The operator tasks read their
-scoped references at runtime. See [secret recovery](../operations/secrets-maintenance.md#recover-an-operator-machine)
-for a replacement machine and historical infrastructure-state backups.
+at `op://Homelab/talos_secrets_yaml/value` and the ESO bootstrap token at
+`op://Personal/_home-ops-eso/token`. Operator tasks resolve both references at
+runtime. Follow the [operator recovery procedure](../operations/secrets-maintenance.md#recover-an-operator-machine)
+when setting up a replacement machine.
 
 ## Sources
 
+- [Talos identity](../../../ansible/roles/cli_secrets/files/talos.env) and [platform token](../../../ansible/roles/cli_secrets/files/platform.env)
 - [Restic values](../../../apps/selfhosted/restic/values.yaml)
 - [Restore planning tasks](../../../ansible/roles/restic/tasks/plan.yml)
 - [Fresh-claim recovery](../../../ansible/roles/restic/tasks/cold.yml)

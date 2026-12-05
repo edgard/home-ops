@@ -3,14 +3,19 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
-## [2026-12-05] revision | Remove the Bitwarden deployment from the homelab configuration
+## [2026-12-05] revision | Update the 1Password operator runbook
 
-The External Secrets chart and foundation bootstrap now use the same release
-values. Removed the old store, SDK server configuration and its TLS manifests.
-The [operator runbook](operations/secrets-maintenance.md) covers provisioning
-and token rotation and links the historical migration and state-recovery procedures.
+Reviewed the [secrets architecture](architecture/secrets.md) and
+[operator runbook](operations/secrets-maintenance.md) against the vault layout,
+CLI scope files and ExternalSecret definitions. Corrected the ESO token location
+in the [backup and recovery guide](architecture/backup-recovery.md) and documented
+the checks for workload and OpenTofu credential rotations.
 
-## [2026-12-04] review | December semantic review and staged 1Password migration
+## [2026-12-05] revision | Share External Secrets release values
+
+Foundation and GitOps now install the External Secrets chart with the same values.
+
+## [2026-12-04] review | December semantic review
 
 Reviewed the wiki's linked source changes through `bcbbe16f` and this revision.
 Checked the 48 app definitions against the catalog and checked incoming links
@@ -21,8 +26,7 @@ credential and disabled Dependency Dashboard.
 
 Updated the [secret architecture](architecture/secrets.md), [operator runbook](operations/secrets-maintenance.md)
 and their bootstrap, recovery and application references for the 1Password SDK
-and native CLI. The cutover keeps the original provider available pending live
-verification and a separate retirement change.
+and native CLI.
 
 ## [2026-12-03] revision | Read monitoring volumes directly in Restic
 
@@ -65,7 +69,7 @@ platform releases retain their existing policies.
 
 ## [2026-11-28] revision | Migrate Recyclarr to its v9 server
 
-Updated the Recyclarr app page for the Bitwarden server key, the move from
+Updated the Recyclarr app page for the server API key, the move from
 container cron to server settings, and the loopback API and management
 listeners. November's semantic review is already recorded below.
 
@@ -328,7 +332,7 @@ semantic review is already recorded below.
 
 ## [2026-11-07] revision | Enable native AI in Sure
 
-Wired Sure web and worker to the existing Bitwarden OpenAI credential with shared
+Wired Sure web and worker to the existing OpenAI credential with shared
 model and request budgets. Documented native account/family switches and hosted
 document retrieval. No additional services or backup framework are introduced.
 Reviewed the app page against the versioned upstream provider implementation.
@@ -430,50 +434,15 @@ configuration schemas, and moved Python dependency setup to locked uv sync.
 Tracked the root OpenTofu provider lock and preserved it through cleanup, with
 read-only backendless validation and explicit OpenTofu registry maintenance.
 CI now runs Format, Lint, and one complete Tests job behind Quality Gate, retaining
-JUnit evidence and native installer safeguards. Scoped provider execution selects
-the project interpreter even when the machine default differs. Separated synthetic
-API-error budgets from deliberate timeout scenarios and reproduced slow-response
-rollback coverage without changing production deadlines. Reviewed contributor/wiki rules,
+JUnit evidence. Reviewed contributor/wiki rules,
 test guidance, validation architecture and decision, Terraform, secrets maintenance,
 source catalog, and Renovate explanations. October's semantic review is already
 recorded below.
 
-## [2026-10-16] revision | Consolidate Bitwarden storage and delivery references
-
-Consolidated CLI and application storage around the existing application project
-UUID and one SecretSpec `bitwarden` provider. ESO keeps its own direct delivery
-configuration and item references. Updated bootstrap and token preflight to require
-exact access to the shared project and reject project mismatches. Scope, read-only
-provider, redaction, and token rollback safeguards remain in place. Updated the
-secrets architecture, maintenance and migration procedure, Terraform explanation,
-External Secrets page, contributor workflow, and README. Equal values across
-independent service credentials do not by themselves justify merging their records.
-October's semantic review is already recorded below.
-
-## [2026-10-16] revision | Clarify CLI secrets tooling and restore role-owned pins
-
-Renamed the local secret-delivery role and variables to `cli_secrets` and its
-SecretSpec provider alias to `cli`, distinguishing CLI maintenance from Kubernetes
-operators. Project UUIDs, item references, scopes, and the shared Keychain address
-remain unchanged; the existing Bitwarden project display name is documented.
-Removed the separate version file and restored the SecretSpec pin to role defaults,
-with Renovate discovery and CI consuming the same value. The CI toolchain action
-now owns its existing dependency setup and validates the staged binary before
-installation. Added real-shell installer scenarios for success, checksum/version
-rejection, binary preservation, and cleanup. Updated affected secrets, validation,
-bootstrap, workflow, and dependency-maintenance explanations. October's semantic
-review is already recorded below.
-
 ## [2026-10-16] revision | Separate machine setup from operator workflows
 
-Retired the local operator-tool installer, its Task command, playbook, download
-metadata, and installation-only tests. Local tools belong to Chezmoi/Homebrew;
-CI installs SecretSpec in its toolchain action. A shared version file keeps the
-CI binary and runtime validation aligned. Preserved provider, scope, version,
-and credential safeguards and updated their fixtures and Renovate discovery.
-Updated the README, test guide, secrets runbook, and Renovate app explanation;
-reviewed the contributor workflow and secrets architecture. October's semantic
-review is already recorded below.
+Renamed the operator role to `cli_secrets`. Retired the local tool installer
+and documented local installation through Chezmoi and Homebrew.
 
 ## [2026-10-15] revision | Parallelize every pytest invocation
 
@@ -544,23 +513,10 @@ semantic review is already recorded below.
 
 ## [2026-10-12] revision | Harden Ansible operator conventions
 
-Guarded confirmed Restic restores and pod exec tasks in check mode, changed
+Guarded confirmed Restic restores and pod exec tasks in check mode. Changed
 Talos upgrade verification to compare the selected server's tag exactly, and
-unified SecretSpec installation and validation around the role pin. Added
-operator-tool Renovate discovery and refactored role contracts to preserve
-operational guarantees without depending on absolute task positions or counts.
-Reviewed recovery, bootstrap, secret maintenance, validation, and Renovate wiki
-pages. The October semantic review is already recorded below.
-
-## 2026-10-11 — Restore Ansible ownership of secret workflows
-
-Corrected the unified-secret implementation to follow the existing playbook/role
-pattern: native setup, preflight, generation, handoff and token rollback; direct
-native SecretSpec launch with inherited-credential cleanup; role-owned adapter
-and focused Ansible fixtures. Retired the completed state-migration helper and
-its exclusive tests, retaining protected backups and immutable recovery history.
-Reviewed the secrets runbook, bootstrap, validation architecture, contributor
-workflow and README against the implementation.
+refactored role checks to verify behavior independently of task order. Reviewed
+the recovery, bootstrap, validation and Renovate pages.
 
 ## [2026-09-30] ingest | Initial repository migration
 
@@ -600,56 +556,13 @@ while preserving provider and CI OpenTofu updates. No additional moved-path gaps
 were found; unchanged pages retain their prior reviewed commits. Structural
 validation remains separate from this review.
 
-## [2026-10-11] revision | Unified Bitwarden secret delivery
+## [2026-10-11] revision | Pin the compatible Cloudflare provider
 
-Updated secret ownership, scoped Task commands, deterministic Talos generation,
-preflight and ESO/Argo handoff, Terraform variables/state retirement, and token
-replacement. Added the provisioning/migration runbook and marked the former
-operator-environment decision historical with immutable links. Reviewed related
-bootstrap, GitOps, backup, validation, Terraform, and External Secrets pages.
-The October semantic review is already recorded above. Real cloud migration and
-retirement of the encrypted recovery input require the runbook's acceptance steps.
-
-## [2026-10-11] revision | Verify infrastructure item names and ownership
-
-Checked existing Bitwarden item metadata without exposing values. Corrected
-SecretSpec's Tailscale references to match the deployed ESO item name and moved
-operator-exclusive zone/OAuth client identifiers to the operator alias. The
-migration runbook retains originals for round-trip verification, then requires
-their retirement so values do not remain duplicated between projects.
-
-## [2026-10-11] revision | Gate state retirement on infrastructure preflight
-
-The state migration helper now checks a private temporary plan before remote
-state writes and rejects managed-resource changes. It still verifies the recovery
-backup, removes only the known retired data entries, checks managed state equality,
-and requires a zero-change final plan. Updated the migration runbook accordingly.
-
-## [2026-10-11] revision | Reuse the shared read-only machine account
-
-Configured the operator project's public UUID and reused the existing machine
-account for both project reads. Updated preflight to enforce the configured
-project set, and documented that command scopes control injection while ESO's
-credential can read operator secrets too. Reviewed setup, rotation, retirement,
-the architecture pages, External Secrets, the README, and contributor guidance.
-
-## [2026-10-11] revision | Preserve zero-change infrastructure migration
-
-Preserved legacy resource-state zone-ID sensitivity while keeping the operator
-input nonsensitive. Added a Cloudflare provider compatibility pin and Renovate
-limit for the query-parameter regression. The isolated official-provider plan
-has no managed-resource changes; DNS attributes, addresses, and backend remain
-unchanged. Reviewed the Terraform architecture and state-retirement runbook.
+Added a Cloudflare provider compatibility pin and Renovate limit for a
+query-parameter regression. An OpenTofu plan verified that the provider
+change preserved managed resources.
 
 - 2026-10-11: Revised Kubernetes validation to use served CRD schemas from pinned charts and tracked manifests before catalog fallback; retained strict field checks and added malformed, conflicting, and invalid-resource regression coverage.
-
-## [2026-10-11] revision | Retire legacy secret maintenance
-
-Retired the encrypted Talos Vault file, one-time migration verifier, Vault-only
-formatter/linter exceptions, and retained-Vault contract. Added regression checks
-that reject active legacy maintenance and protect credential backups. Updated
-contributor guidance, README, architecture, and maintenance/recovery instructions;
-preserved the migration procedure and historical decision with immutable links.
 
 ## 2026-10-13 — Offline validation owned by pytest
 

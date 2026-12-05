@@ -26,7 +26,6 @@ catalog is a guide to it, not a copy of all tracked files.
 
 ## Decision evidence
 
-- [Operator credential split, PR #225](https://github.com/edgard/home-ops/pull/225)
 - [Focused CI jobs, PR #258](https://github.com/edgard/home-ops/pull/258)
 - [Shared Restic repository hardening, PR #260](https://github.com/edgard/home-ops/pull/260)
 - [Restic restore automation, PR #261](https://github.com/edgard/home-ops/pull/261)

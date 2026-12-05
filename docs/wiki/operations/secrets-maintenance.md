@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `5d790431` and this revision.
+Status: current. Reviewed against: `6b7d5bf2` and this revision.
 
 ## Setup without cluster access
 
@@ -38,17 +38,18 @@ startup files, `.envrc`, commands saved to history, and Git.
 | `terraform` | `task tf:plan` and `task tf:apply` read the OpenTofu backend and provider inputs. |
 
 The [scope files](../../../ansible/roles/cli_secrets/files) hold references only.
-Application values use `op://Homelab/<item>/value`. Maintain each credential
-on its owning item. The Tailscale OAuth client secret feeds two consumers.
-The Cloudflare DNS and cert-manager credentials can rotate independently.
+In `Homelab`, store each credential in the concealed `value` field of the
+item named by its consumers. The router and OpenTofu share the Tailscale OAuth
+client secret. OpenTofu and cert-manager use separate Cloudflare credentials.
 
-After changing a value, run `task secrets:refresh` with the cluster context and
+After changing a workload credential, run `task secrets:refresh` with the cluster context and
 check the affected application's login, request or backup operation. This task
 uses existing Kubernetes access. It requests a fresh reconciliation of the direct
 ExternalSecrets, checks their target keys, then refreshes the home-automation
 Restic relay. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
+For OpenTofu credentials, run `task tf:plan` to verify backend and provider access.
 
 ## Provision ESO access
 
@@ -96,21 +97,6 @@ Preflight checks the service account's access and authenticates Git against the
 merged checkout before node mutation. Foundation brings up the 1Password store.
 Handoff verifies the captured Git revision, generated children and fresh credentials
 before accepting recovery.
-
-Preserve protected OpenTofu state backups and historical B2 versions. For
-recovery from a state containing retired Bitwarden data sources, follow the
-[historical state migration](https://github.com/edgard/home-ops/blob/8a41b43d2b9ec1d0eaa815500132e42ef9b5abe1/docs/wiki/operations/secrets-maintenance.md)
-and protect newer state from overwrite. Credential, state, plan, crash and
-backup artifacts belong outside Git.
-
-## Historical Secrets Manager recovery
-
-Preserve the normal recovery window for records already in Secrets Manager
-Trash. Keep the project and organization access required for restoration until
-that window expires. Remove the empty project only after the window has closed.
-The [migration inventory and retirement procedure](https://github.com/edgard/home-ops/blob/5d79043117397834ab2324f241d6af7d15b025c0/docs/wiki/operations/secrets-maintenance.md#stage-the-bitwarden-migration)
-records the owner/admin inventory, including unassigned records, and how to
-verify source IDs against the migrated items before retiring access.
 
 ## Sources
 

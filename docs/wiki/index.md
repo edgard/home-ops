@@ -35,7 +35,6 @@ remain authoritative; verify the running system separately.
 - [Talos Image Factory installer](decisions/talos-image-factory.md)
 - [Restic restore transaction](decisions/restic-restore-transaction.md)
 - [Validation architecture](decisions/validation-architecture.md)
-- [Operator credential split](decisions/operator-credentials.md)
 - [Gluetun health](decisions/gluetun-health.md)
 
 ## Applications
