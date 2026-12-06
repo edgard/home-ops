@@ -43,6 +43,8 @@ On 2026-12-06, added [namespace enrollment](apps/backup-system/velero.md#enroll-
 
 The [Terraform workflow](architecture/terraform.md) shows the default-workspace plan and applies a private plan through the scoped 1Password launcher.
 
+December 6 follow-up: the [Terraform guide](architecture/terraform.md) records where OpenTofu enforces the DNS provider ceiling and when to lift it alongside the Renovate filter.
+
 ## [2026-12-05] revision | Update the 1Password operator runbook
 
 Reviewed the [secrets architecture](architecture/secrets.md) and

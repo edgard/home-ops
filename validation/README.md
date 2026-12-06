@@ -33,8 +33,7 @@ results are retained even on failure; Quality Gate requires every job to succeed
 - Scoped credential references, access boundaries and ignored/untracked sensitive artifacts.
 - Kubelet CSR approval credentials cannot approve Kubernetes API client certificates.
 - Production secret delivery, reconciliation predicates and Talos identity validation.
-- Talos bootstrap installer tag and Tuppr target alignment, interpreter alignment,
-  and the Cloudflare provider constraint relationship.
+- Talos bootstrap installer tag and Tuppr target alignment, and interpreter alignment.
 - Platform and storage recovery checks cover committed input selection, retained-data
   evidence, CSI binding identity and writable pool mounts. Empty-site preparation
   rejects foreign or retained storage and only resumes matching pending claims.

@@ -143,7 +143,6 @@
         "jsonschema",
         "packaging",
         "pytest",
-        "python-hcl2",
         "rhysd/actionlint",
         "ruff",
         "us-docker.pkg.dev/fairwinds-ops/oss/pluto",
