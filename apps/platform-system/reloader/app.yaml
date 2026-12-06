@@ -3,5 +3,3 @@ chart:
   repo: oci://ghcr.io/stakater/charts/reloader
   path: "."
   version: 2.2.21
-sync:
-  wave: "-4"

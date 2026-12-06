@@ -39,7 +39,10 @@ results are retained even on failure; Quality Gate requires every job to succeed
   evidence, CSI binding identity and writable pool mounts. Empty-site preparation
   rejects foreign or retained storage and only resumes matching pending claims.
 - Backup coverage checks match completed uploads to the source PVC and backup run,
-  track missed or partial runs and check enrolled workstation sources.
+  track missed or partial runs and check enrolled workstation sources. The
+  [Velero enrollment check](test_backup_coverage.py) compares both schedules
+  with the runtime namespace list, recovery fence and B2 descriptor identity.
+  Rendered schedules must retain DataUploads and select the OpenEBS snapshot class.
 - CRD schema conversion, wiki local links, and app-page coverage.
 - Raw/rendered populated Secrets; app-template PVC rollout replicas/strategy;
   shared-media group/ownership policy; Paperless GPT persistence, complete OCR,

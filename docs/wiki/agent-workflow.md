@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -125,7 +125,9 @@ controllers:
 
 ### Argo CD sync waves
 
-The [ApplicationSet](../../argocd/appsets/apps.appset.yaml) assigns wave `0` when an app omits `sync.wave`, as [Velero](../../apps/backup-system/velero/app.yaml) does. Negative waves order dependencies such as cert-manager, the Envoy Gateway CRDs and controller, and k8tz ahead of ordinary workloads.
+The [ApplicationSet](../../argocd/appsets/apps.appset.yaml) creates independently
+reconciled Applications. Within an Application, resource sync waves order objects
+such as the [media volume and claim](../../apps/kube-system/zfs-localpv/manifests).
 
 ### ExternalSecret Pattern
 `refreshInterval → secretStoreRef (name, kind) → target → data`
