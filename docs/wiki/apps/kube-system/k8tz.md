@@ -1,7 +1,7 @@
 # k8tz
 
 Purpose: k8tz sets timezone behavior for workloads through an admission webhook.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -10,11 +10,11 @@ from cert-manager, with raw manifests that wait for certificate prerequisites.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+cert-manager provides the webhook certificate. The webhook has no appdata claim.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+The Kubernetes API server calls the admission webhook through its cluster Service.
 
 ## Operational note
 

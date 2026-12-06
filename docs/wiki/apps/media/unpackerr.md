@@ -1,7 +1,7 @@
 # Unpackerr
 
 Purpose: Unpackerr extracts completed downloads for media managers.
-Status: current. Reviewed against: `8595d9d1cc7f418c2836b866809c06665e2487dc`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ It mounts shared media and receives application credentials through an ExternalS
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless. It also mounts the shared media claim, which is outside the appdata restore set.
+Downloads live on the shared media claim, outside the appdata restore set.
 
 ## Networking and monitoring
 

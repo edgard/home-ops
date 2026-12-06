@@ -7,6 +7,8 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 The [cold recovery runbook](operations/velero-recovery.md) now checks destinations under the storage lock and verifies the replacement backup store before writing to it. The [Talos runbook](architecture/talos-bootstrap.md), [Argo CD page](apps/argocd/argocd.md) and [Terraform guide](architecture/terraform.md) describe the merged operator commands. The review also updated [monitoring recovery](architecture/uptime.md), [LAN attachments](apps/kube-system/multus.md), [Paperless retrieval limits](operations/paperless-ai.md#native-index-and-answer-validation) and [validation coverage](architecture/validation.md).
 
+December 6 follow-up: the [agent workflow](agent-workflow.md#build--test) now links to the validation commands. App pages identify their storage and network dependencies in place of generic instructions to inspect chart output.
+
 ## [2026-12-05] revision | Check empty-site storage before provisioning
 
 [First installation](architecture/gitops-delivery.md#first-installation-and-recovery) now inspects partial preparation before creating claims. The [cold-recovery procedure](operations/velero-recovery.md#coordinate-cold-storage-operations) coordinates manual restores and handoff under the same lock and verifies the named native snapshot hold.

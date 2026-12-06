@@ -1,7 +1,7 @@
 # k8s-gateway
 
 Purpose: k8s-gateway answers DNS for HTTPRoute names in the homelab zone.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,11 +9,11 @@ CoreDNS forwards the zone to its static service address; unknown names fall thro
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+The DNS service rebuilds its answers from HTTPRoutes.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+CoreDNS sends queries to the static ClusterIP on port 53. Unmatched names are forwarded to the local resolver.
 
 ## Operational note
 

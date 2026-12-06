@@ -1,7 +1,7 @@
 # Echo
 
 Purpose: Echo is a small routed HTTP diagnostic service.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ It uses the shared Gateway without an appdata claim in values.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Redeploy Echo from Git. It has no application data volume.
 
 ## Networking and monitoring
 

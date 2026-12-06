@@ -1,7 +1,7 @@
 # Recyclarr
 
 Purpose: Recyclarr synchronizes declarative quality and naming configuration into media managers.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -16,7 +16,7 @@ when recovering the app.
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `recyclarr` PVC holds `/config`. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

@@ -1,7 +1,7 @@
 # Changedetection
 
 Purpose: Changedetection tracks changes to selected pages.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ Its main app and browser sidecar share the app deployment; an appdata claim and 
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `changedetection` PVC holds `/datastore`. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

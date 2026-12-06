@@ -1,7 +1,7 @@
 # cert-manager
 
 Purpose: cert-manager issues and renews certificates used by platform components.
-Status: current. Reviewed against: `b898924ceaf8be0a1b00e20fed8f57369259f669`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -11,11 +11,11 @@ Envoy references the resulting TLS Secret in the same namespace.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Issuers and Certificates are Kubernetes resources. Issued certificates and their private keys live in Secrets.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+The webhook serves the Kubernetes API server. ACME issuance uses the Cloudflare DNS challenge.
 
 ## Operational note
 

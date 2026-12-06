@@ -1,7 +1,7 @@
 # Bambuddy
 
 Purpose: Bambuddy manages 3D-printer related application data.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ It uses an appdata claim and a temporary log volume behind the shared Gateway.
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `bambuddy` PVC holds `/app/data`. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

@@ -1,7 +1,7 @@
 # CoreDNS
 
 Purpose: CoreDNS resolves cluster names and forwards the homelab zone.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,11 +9,11 @@ Depends on the Kubernetes DNS service and the k8s-gateway service configured in 
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Git supplies the Corefile ConfigMap. There is no application volume to restore.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+CoreDNS serves cluster DNS and forwards queries for the homelab zone to k8s-gateway.
 
 ## Operational note
 

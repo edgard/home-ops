@@ -1,7 +1,7 @@
 # FlareSolverr
 
 Purpose: FlareSolverr provides an internal browser-challenge helper for media services.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,11 +9,11 @@ It is an internal service without a declared appdata claim or routed endpoint in
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Browser sessions use container-local storage. This deployment has no PVC to restore.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+Media clients reach the internal ClusterIP Service on port 8191.
 
 ## Operational note
 

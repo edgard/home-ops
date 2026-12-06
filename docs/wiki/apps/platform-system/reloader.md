@@ -1,7 +1,7 @@
 # Reloader
 
 Purpose: Reloader restarts workloads when referenced configuration changes.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,11 +9,11 @@ Controllers in other apps opt in through annotations.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Reloader watches configuration in Kubernetes and has no appdata claim.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+The controller watches the Kubernetes API for changes to Secrets and ConfigMaps.
 
 ## Operational note
 

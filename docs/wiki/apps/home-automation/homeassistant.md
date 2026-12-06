@@ -1,7 +1,7 @@
 # Home Assistant
 
 Purpose: Home Assistant hosts home automation state and integrations.
-Status: current. Reviewed against: `41fab18e`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ Home Assistant uses the shared Gateway, OpenEBS ZFS appdata class and a reposito
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `homeassistant` PVC holds `/config`. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

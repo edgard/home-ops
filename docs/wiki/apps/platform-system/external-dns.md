@@ -1,7 +1,7 @@
 # External DNS
 
 Purpose: External DNS synchronizes route-derived names to the local DNS provider.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,11 +9,11 @@ It watches HTTPRoutes and uses a credential from External Secrets for the UniFi 
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+UniFi holds the DNS records. The controller tracks ownership with TXT records.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+The UniFi webhook publishes records for the configured domain from HTTPRoutes and DNS records declared in Kubernetes.
 
 ## Operational note
 
