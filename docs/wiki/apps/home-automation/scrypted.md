@@ -1,7 +1,7 @@
 # Scrypted
 
 Purpose: Scrypted hosts home video integrations.
-Status: current. Reviewed against: `41fab18e`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ Scrypted uses the shared Gateway and OpenEBS ZFS appdata provisioning. Its pod a
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `scrypted` PVC holds `/server/volume`. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

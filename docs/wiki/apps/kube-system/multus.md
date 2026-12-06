@@ -1,7 +1,7 @@
 # Multus
 
 Purpose: Multus enables secondary network attachments.
-Status: current. Reviewed against: `41fab18e`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -10,11 +10,11 @@ The [LAN bridge](../../../../apps/kube-system/multus/manifests/multus-lan-bridge
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Multus installs CNI files on the node. Its network attachment definition lives in Git.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+Pods request the LAN bridge through a network attachment annotation.
 
 ## Operational note
 

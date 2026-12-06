@@ -1,7 +1,7 @@
 # metrics-server
 
 Purpose: metrics-server supplies Kubernetes resource metrics.
-Status: current. Reviewed against: `15c898cf` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -12,11 +12,11 @@ the mounted cluster CA; kubelet TLS verification remains enabled.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+After a restart, metrics-server collects fresh samples from the kubelets.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+Consumers query the aggregated Kubernetes Metrics API.
 
 ## Operational note
 

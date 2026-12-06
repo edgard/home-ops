@@ -1,7 +1,7 @@
 # Twitch Drops Miner
 
 Purpose: Twitch Drops Miner runs a persistent streaming-reward session.
-Status: current. Reviewed against: `2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -9,7 +9,7 @@ It uses an appdata claim and a routed interface.
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `twitch-drops-miner` PVC holds the config and cache directories. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

@@ -29,20 +29,13 @@ to discover operator tasks and their descriptions.
 
 ## Build & Test
 
-- Format: `task fmt`
-- Format check: `task fmt:check`
-- Dependencies: `task deps` uses Python 3.14 by default (`PYTHON_BIN` override) and synchronizes locked Python dependencies into `.venv` and installs pinned Ansible collections; uv never downloads Python
-- Tests: `task test` runs the small serial offline suite in `validation/`
-- `task lint` checks YAML, Python, schemas, workflows, Ansible and OpenTofu. It also renders every application and validates Kubernetes resources and data safeguards.
-- Complete gate: `task check` runs formatting checks, lint, then the small offline suite once
-- Focused native checks: `task lint:yaml`, `task lint:python`, `task lint:config`, `task lint:workflows`, `task lint:ansible`, `task lint:terraform`, `task lint:kubernetes`; focus pytest with `task test -- <path or options>`
-- Local prerequisites include OpenTofu and native Kubernetes CLIs. Operators also need the 1Password CLI. See the [test guide](../../validation/README.md)
-- Wiki check: `task test -- validation/test_wiki.py` runs pytest checks for local links and app-page coverage
-- Native adapters and small `test_*.py` files share `validation/`; pytest never renders charts or simulates lifecycle operations
-- Native validators retain syntax, schema, and deprecation checks; pytest owns the small offline checks
-- CI runs Format, Lint, and the offline Tests job and requires their combined `Quality Gate`
-- Before committing, run `task fmt` followed by `task check`. The native checks fetch charts, schemas and locked providers.
-- `task argo:sync [app=<name>]` requests a hard refresh of one Argo CD Application or all Applications. Argo’s automated sync policy applies changes merged into `master`.
+Run `task fmt` then `task check` before committing. The gate checks formatting,
+runs native linters, renders the applications and runs the serial offline suite.
+It downloads charts, schemas and locked providers. The [validation guide](../../validation/README.md)
+lists focused commands and prerequisites. Use `task test -- validation/test_wiki.py`
+for wiki links and application coverage.
+
+`task argo:sync [app=<name>]` requests a hard refresh of one Argo CD Application or all Applications. Argo’s automated sync policy applies changes merged into `master`.
 
 ## Developer Loop
 
@@ -56,8 +49,6 @@ to discover operator tasks and their descriptions.
 3. Recheck affected wiki explanations. Update them in the same PR when the
    change alters their meaning; a version-only bump does not require prose
    churn. Record which pages were checked in the PR.
-4. Use focused native checks or `task test -- <path>` while iterating. Run
-   `task fmt` and `task check` before commit or PR update.
 
 For repository questions and durable source ingests, follow the
 [wiki query, ingest, and review workflow](AGENTS.md). A query starts at the
@@ -143,20 +134,11 @@ Direct reads use `onepassword-store` and a remote key of `<item>/<field>`.
 - YAML: 2 spaces, `---` on line 1
 - Field order: `apiVersion → kind → metadata → spec`
 - Metadata order: `name → namespace → labels → annotations`
-- Validation split:
-  - Native validators own standard syntax, schema, formatting, and deprecation requirements
-  - Python dependencies and tools are declared in `pyproject.toml` and locked in `uv.lock`; the supported Python range is manually managed
-  - yamlfmt owns YAML formatting, Ruff owns Python/import formatting, and OpenTofu owns Terraform formatting
-  - `task check` runs formatting checks, native lint, and the small offline suite once; CI uses the same commands in three jobs
-  - Small offline assertions read sources directly or test production secret/schema functions; lifecycle simulations are retired
-  - Assert operational invariants and cross-file relationships, not duplicated versions, task names, positions, comments, or equivalent source spelling
-  - Preserve runtime assertions for operator inputs and live state; offline tests supplement them
-  - The [test guide](../../validation/README.md) defines which permanent checks may remain
+- Use native validators for syntax, schemas and formatting. Keep live input and state
+  checks in the operator path. The [validation guide](../../validation/README.md#development-cycle)
+  defines when a permanent offline check belongs in the repository.
 - Kubernetes target version comes from `apps/platform-system/tuppr/manifests/tuppr-kubernetes.kubernetesupgrade.yaml`
 - Talos target version comes from `apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml`; Tuppr applies both upgrade types after GitOps sync
-- The native Kubernetes adapter owns a private temporary workspace and runs Helm,
-  kubeconform, and Pluto serially; served CRD schemas retain precedence. No
-  pytest rendering fixtures, worker locks, or shared snapshots remain.
 - Ansible roles:
   - Keep operator orchestration in playbooks and roles. Task may launch native
     CLIs such as `op run` to resolve the required credential scope.
@@ -184,15 +166,11 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 - Local + Tailscale only (192.168.1.0/24)
 - Single-node → `replicas: 1`, `strategy: Recreate`
 - s6-overlay: run as root + SETUID/SETGID; ports <1024: +NET_BIND_SERVICE
-- Never commit directly to `master`
 
 ## Git Workflow
 
-1. Branch from `master` with descriptive name
-2. Verify changes during implementation; retain only justified minimal permanent checks
-3. Run `task check` before committing
-4. All changes via PR only
-5. Force pushes allowed only on feature branches using `--force-with-lease`
+Branch from `master` and submit changes through a pull request. If you need
+to force-push, use `--force-with-lease` on a feature branch.
 
 ## Sources
 

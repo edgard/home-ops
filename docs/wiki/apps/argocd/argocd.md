@@ -1,7 +1,7 @@
 # Argo CD
 
 Purpose: Argo CD reconciles the applications generated from repository metadata.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -12,7 +12,7 @@ before installing that release.
 
 ## Data and recovery
 
-No app-owned PVC is declared in these values. Check chart defaults and raw manifests before treating the workload as stateless.
+Git holds the application definitions. Restore access to the repository and the operator-managed credentials during foundation.
 
 ## Networking and monitoring
 

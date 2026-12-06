@@ -1,15 +1,15 @@
 # Karakeep
 
 Purpose: Karakeep saves and indexes bookmarks and captured content.
-Status: current. Reviewed against: `cdb8067ec7dd54be6afb5d4ee9c698a9db17c8d5`.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
-The app, Chrome, and Meilisearch controllers share an appdata claim and credential ExternalSecret.
+The app uses Chrome for browser capture and Meilisearch for search. The app and Meilisearch mount the shared appdata PVC and read credentials from the same Secret.
 
 ## Data and recovery
 
-The values declare app-owned PVC (`data`). Check [restore eligibility](../../architecture/backup-recovery.md) against the current claim and storage class.
+The `karakeep` PVC holds `/data` and the Meilisearch index at `/meili_data`. [Velero coverage](../backup-system/velero.md#data-and-recovery).
 
 ## Networking and monitoring
 

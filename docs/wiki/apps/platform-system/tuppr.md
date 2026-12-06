@@ -1,7 +1,7 @@
 # Tuppr
 
 Purpose: Tuppr applies the declared Talos and Kubernetes upgrade targets.
-Status: current. Reviewed against: `46c0ab2a` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
@@ -25,7 +25,7 @@ are logged and do not fail the run.
 
 ## Networking and monitoring
 
-No routed HTTP endpoint is declared in this app values file; inspect raw manifests and chart output for other exposure.
+Use the upgrade resource status, Kubernetes events and controller logs to follow an upgrade.
 
 ## Operational note
 
