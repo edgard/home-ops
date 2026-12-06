@@ -113,13 +113,19 @@ def check_velero_coverage(rendered_apps, raw):
         if doc["kind"] == "ConfigMap"
         and doc["metadata"].get("namespace") == "backup-system"
     }
+    snapshot_classes = {
+        doc["metadata"]["name"]: doc["driver"]
+        for doc in raw
+        if doc["kind"] == "VolumeSnapshotClass"
+    }
+    required_resources = {"persistentvolumeclaims", "datauploads.velero.io"}
     for name in ("velero-daily", "velero-monthly"):
         backup = schedules[name]
         assert backup["snapshotMoveData"] and backup["snapshotVolumes"] is False, (
             f"{name}: expected policy-driven data movement"
         )
-        assert "persistentvolumeclaims" in backup["includedNamespaceScopedResources"], (
-            f"{name}: missing PVCs"
+        assert required_resources <= set(backup["includedNamespaceScopedResources"]), (
+            f"{name}: PVCs and DataUploads must be included"
         )
         assert backup["resourcePolicy"]["kind"] == "ConfigMap", (
             f"{name}: missing volume policy"
@@ -134,17 +140,26 @@ def check_velero_coverage(rendered_apps, raw):
             and first["action"]["type"] == "snapshot"
             and first["action"]["parameters"]["dataMover"] == "velero-fs"
         ), f"{name}: expected CSI filesystem mover for bound appdata"
+        snapshot_class = first["action"]["parameters"].get("snapshotClass")
+        assert (
+            snapshot_class == "velero-zfs"
+            and snapshot_classes.get(snapshot_class) == "zfs.csi.openebs.io"
+        ), f"{name}: expected the velero-zfs OpenEBS snapshot class"
         # These schedules protect every appdata claim in the selected namespaces.
         # Extra selectors would require evaluating other resources or labels.
         assert not any(
             backup.get(field)
-            for field in ("labelSelector", "orLabelSelectors", "excludedNamespaces")
+            for field in (
+                "labelSelector",
+                "orLabelSelectors",
+                "excludedNamespaces",
+                "includedResources",
+                "excludedResources",
+                "excludedNamespaceScopedResources",
+            )
         ) and not policy.get("includeExcludePolicy"), (
             f"{name}: cannot verify extra backup filters"
         )
-        assert not {"*", "persistentvolumeclaims"}.intersection(
-            backup.get("excludedNamespaceScopedResources", [])
-        ), f"{name}: PVCs excluded"
         excluded = set()
         for entry in policy.get("namespacedFilterPolicies", []):
             assert set(entry) == {"namespaces", "resourceFilters"}, (

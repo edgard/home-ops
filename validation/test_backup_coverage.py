@@ -1,7 +1,9 @@
 """Preserve evidence for each backup and enrolled workstation across later successes."""
 
+import hashlib
 import io
 import json
+import subprocess
 import tarfile
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
@@ -24,6 +26,45 @@ def checks(repo_root):
         namespace,
     )
     return namespace
+
+
+def test_velero_namespace_enrollment(repo_root, checks, tmp_path):
+    apps = repo_root / "apps/backup-system"
+    schedules = yaml.safe_load((apps / "velero/values.yaml").read_text())["schedules"]
+    enrolled = set(checks["NAMESPACES"])
+    for name in ("daily", "monthly"):
+        assert set(schedules[name]["template"]["includedNamespaces"]) == enrolled, (
+            f"{name}: Velero schedule and runtime coverage namespaces differ"
+        )
+    defaults = yaml.safe_load(
+        (repo_root / "ansible/roles/platform/defaults/main.yml").read_text()
+    )
+    assert enrolled <= set(defaults["platform_bootstrap_namespaces"]), (
+        "every enrolled namespace needs the recovery writer fence"
+    )
+
+    # B2 compares these exact bytes with an independently approved enrollment.
+    scripts = apps / "backup-store/manifests/backup-store-scripts.configmap.yaml"
+    identity = yaml.safe_load(scripts.read_text())["data"]["identity"]
+    expected = ["dataset dpool/backups 123", "bucket example"]
+    repos = ["workstations", *(f"velero/kopia/{ns}" for ns in sorted(enrolled))]
+    for repo in repos:
+        descriptor = tmp_path / repo / "kopia.repository"
+        descriptor.parent.mkdir(parents=True)
+        descriptor.write_bytes(repo.encode())
+        digest = hashlib.sha256(descriptor.read_bytes()).hexdigest()
+        expected.append(f"{digest}  {repo}/kopia.repository")
+    result = subprocess.run(
+        ["sh", "-s", "--", str(tmp_path), "123", "example"],
+        input=identity,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    )
+    assert result.stdout == "\n".join(expected) + "\n", (
+        "B2 repository enrollment differs"
+    )
 
 
 def test_exact_upload_identity_and_completion(checks):

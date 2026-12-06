@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-06] revision | Clarify application and route ownership
+
+The [GitOps guide](architecture/gitops-delivery.md) describes independent child reconciliation. The [agent workflow](agent-workflow.md#argo-cd-sync-waves) identifies where resource sync waves apply. The [Gateway page](apps/platform-system/envoy-gateway.md) identifies listener policy as the owner of route attachment.
+
 ## [2026-12-05] revision | Check recovery and operator documentation
 
 The [cold recovery runbook](operations/velero-recovery.md) now checks destinations under the storage lock and verifies the replacement backup store before writing to it. The [Talos runbook](architecture/talos-bootstrap.md), [Argo CD page](apps/argocd/argocd.md) and [Terraform guide](architecture/terraform.md) describe the merged operator commands. The review also updated [monitoring recovery](architecture/uptime.md), [LAN attachments](apps/kube-system/multus.md), [Paperless retrieval limits](operations/paperless-ai.md#native-index-and-answer-validation) and [validation coverage](architecture/validation.md).
@@ -25,6 +29,8 @@ The [recovery procedure](operations/velero-recovery.md) rebuilds the control pla
 
 The [GitOps recovery procedure](architecture/gitops-delivery.md#first-installation-and-recovery) describes the captured Git inputs, the merge-free handoff window and recovery after root creation. The [ESO runbook](operations/secrets-maintenance.md#provision-eso-access) records which platform commands verify the Git credential and which require every workload field. The [k8tz deployment](apps/kube-system/k8tz.md) now pulls its image during GitOps startup.
 
+On 2026-12-06, [platform foundation](architecture/gitops-delivery.md#first-installation-and-recovery) began deriving chart and values paths from each release’s namespace and name. Teardown uses the same ordered list.
+
 ## [2026-12-05] revision | Restore B2 mirror TLS trust
 
 Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies its transfer container with rclone’s packaged public CA bundle.
@@ -33,9 +39,13 @@ Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies 
 
 Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore.
 
+On 2026-12-06, added [namespace enrollment](apps/backup-system/velero.md#enroll-an-application-namespace) checks for Velero coverage, the recovery writer fence and B2 repository identity.
+
 ## [2026-12-05] revision | Run operator OpenTofu commands directly
 
 The [Terraform workflow](architecture/terraform.md) shows the default-workspace plan and applies a private plan through the scoped 1Password launcher.
+
+December 6 follow-up: the [Terraform guide](architecture/terraform.md) records where OpenTofu enforces the DNS provider ceiling and when to lift it alongside the Renovate filter.
 
 ## [2026-12-05] revision | Update the 1Password operator runbook
 

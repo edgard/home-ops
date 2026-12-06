@@ -13,13 +13,13 @@ controllers:
       concurrencyPolicy: Forbid
     containers:
       app:
-        image:
+        image: &smartctlImage
           repository: ghcr.io/prometheus-community/smartctl-exporter
           tag: v0.15.0@sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
-        securityContext:
+        securityContext: &smartctlSecurity
           privileged: true
           runAsUser: 0
-        env:
+        env: &storageIdentity
           POOL_GUID:
             valueFrom:
               configMapKeyRef:
@@ -42,23 +42,9 @@ controllers:
       concurrencyPolicy: Forbid
     containers:
       app:
-        image:
-          repository: ghcr.io/prometheus-community/smartctl-exporter
-          tag: v0.15.0@sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
-        securityContext:
-          privileged: true
-          runAsUser: 0
-        env:
-          POOL_GUID:
-            valueFrom:
-              configMapKeyRef:
-                name: storage-identity
-                key: pool-guid
-          SYSTEM_DISK:
-            valueFrom:
-              configMapKeyRef:
-                name: storage-identity
-                key: system-disk
+        image: *smartctlImage
+        securityContext: *smartctlSecurity
+        env: *storageIdentity
         command:
           - "/bin/sh"
           - "/scripts/run"
@@ -71,23 +57,9 @@ controllers:
       concurrencyPolicy: Forbid
     containers:
       app:
-        image:
-          repository: ghcr.io/prometheus-community/smartctl-exporter
-          tag: v0.15.0@sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
-        securityContext:
-          privileged: true
-          runAsUser: 0
-        env:
-          POOL_GUID:
-            valueFrom:
-              configMapKeyRef:
-                name: storage-identity
-                key: pool-guid
-          SYSTEM_DISK:
-            valueFrom:
-              configMapKeyRef:
-                name: storage-identity
-                key: system-disk
+        image: *smartctlImage
+        securityContext: *smartctlSecurity
+        env: *storageIdentity
         command:
           - "/bin/sh"
           - "/scripts/run"
@@ -96,23 +68,9 @@ controllers:
     strategy: Recreate
     containers:
       check:
-        image:
-          repository: ghcr.io/prometheus-community/smartctl-exporter
-          tag: v0.15.0@sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
-        securityContext:
-          privileged: true
-          runAsUser: 0
-        env:
-          POOL_GUID:
-            valueFrom:
-              configMapKeyRef:
-                name: storage-identity
-                key: pool-guid
-          SYSTEM_DISK:
-            valueFrom:
-              configMapKeyRef:
-                name: storage-identity
-                key: system-disk
+        image: *smartctlImage
+        securityContext: *smartctlSecurity
+        env: *storageIdentity
         command:
           - tail
           - -f
