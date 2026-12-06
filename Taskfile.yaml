@@ -34,7 +34,6 @@ tasks:
 
   deps:
     desc: Synchronize locked Python dependencies and pinned Ansible collections
-    dir: "{{.TASKFILE_DIR}}"
     env:
       UV_PROJECT_ENVIRONMENT: "{{.VENV_DIR}}"
       UV_PYTHON_DOWNLOADS: never
@@ -64,7 +63,6 @@ tasks:
 
   secrets:invoke:
     internal: true
-    dir: "{{.TASKFILE_DIR}}"
     vars:
       action: "{{.action | default \"run\"}}"
       target: "{{.target | default \"cluster\"}}"
@@ -115,7 +113,6 @@ tasks:
   # Quality gate and local development
   fmt:
     desc: Format YAML, Python imports/code, and Terraform
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     cmds:
@@ -126,7 +123,6 @@ tasks:
 
   fmt:check:
     desc: Check formatting without modifying files
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     cmds:
@@ -137,7 +133,6 @@ tasks:
 
   lint:
     desc: Run static analysis and backendless configuration validation
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - task: lint:yaml
       - task: lint:python
@@ -149,7 +144,6 @@ tasks:
 
   lint:yaml:
     desc: Lint YAML syntax and conventions
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     cmds:
@@ -157,7 +151,6 @@ tasks:
 
   lint:python:
     desc: Check Python code and dependency lock freshness
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     env:
@@ -168,7 +161,6 @@ tasks:
 
   lint:config:
     desc: Validate Taskfile and Renovate configuration schemas
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     cmds:
@@ -177,7 +169,6 @@ tasks:
 
   lint:workflows:
     desc: Validate workflows, their shell scripts, and composite action schemas
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     preconditions:
@@ -189,7 +180,6 @@ tasks:
 
   lint:ansible:
     desc: Run production-profile Ansible lint
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - ansible:check
     cmds:
@@ -197,7 +187,6 @@ tasks:
 
   lint:terraform:
     desc: Validate OpenTofu configuration using locked providers without a backend
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - |
         tf_data_dir=$(mktemp -d)
@@ -208,7 +197,6 @@ tasks:
 
   lint:kubernetes:
     desc: Render all apps and validate raw/rendered Kubernetes manifests
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     cmds:
@@ -216,7 +204,6 @@ tasks:
 
   test:
     desc: Run the small offline pytest suite, or forward arguments after --
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - python:check
     cmds:
@@ -224,7 +211,6 @@ tasks:
 
   check:
     desc: Check formatting, native deployment validation, and offline safety tests
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - task: fmt:check
       - task: lint
@@ -233,7 +219,6 @@ tasks:
   # High-level cluster lifecycle
   cluster:create:
     desc: Bootstrap Talos and Kubernetes and issue kubeconfig
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     requires:
@@ -249,7 +234,6 @@ tasks:
   cluster:destroy:
     desc: Destroy platform and reset Talos node
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     requires:
@@ -261,7 +245,6 @@ tasks:
   # Talos operations
   talos:gen:
     desc: Generate Talos config using configured client paths
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     requires:
@@ -276,7 +259,6 @@ tasks:
 
   talos:apply:
     desc: Apply Talos config while preserving the verified ZFS discovery policy
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     requires:
@@ -287,7 +269,6 @@ tasks:
 
   talos:release-zfs:
     desc: Stage ZFS import restricted to the verified four dpool members for the next reboot
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     requires:
@@ -302,7 +283,6 @@ tasks:
   talos:bootstrap:
     desc: Bootstrap Talos control plane and kubeconfig
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     requires:
@@ -317,7 +297,6 @@ tasks:
     aliases:
       - platform:create
     desc: Install storage, networking, secrets and Argo with workloads held
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     cmds:
@@ -327,7 +306,6 @@ tasks:
 
   platform:claims:
     desc: Provision appdata claims for an explicitly empty new site
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     cmds:
@@ -337,7 +315,6 @@ tasks:
 
   platform:handoff:
     desc: Verify appdata and storage bindings before starting Argo workloads
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     cmds:
@@ -348,7 +325,6 @@ tasks:
   platform:destroy:
     desc: Destroy platform components via Ansible
     interactive: true
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     cmds:
@@ -356,7 +332,6 @@ tasks:
 
   argo:sync:
     desc: Force Argo CD Applications to refresh
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: ansible:check
     vars:
@@ -367,7 +342,6 @@ tasks:
   # Terraform operations
   tf:plan:
     desc: Show the OpenTofu plan
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: python:check
     cmds:
@@ -377,7 +351,6 @@ tasks:
 
   tf:apply:
     desc: Plan and apply OpenTofu changes
-    dir: "{{.TASKFILE_DIR}}"
     deps:
       - task: python:check
     cmds:
@@ -387,7 +360,6 @@ tasks:
 
   tf:clean:
     desc: Clean local OpenTofu cache, state artifacts, and saved plans
-    dir: "{{.TASKFILE_DIR}}"
     cmds:
       - |-
         cd "$TERRAFORM_DIR"

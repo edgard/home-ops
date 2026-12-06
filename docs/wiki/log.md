@@ -23,6 +23,8 @@ The [recovery procedure](operations/velero-recovery.md) rebuilds the control pla
 
 The [GitOps recovery procedure](architecture/gitops-delivery.md#first-installation-and-recovery) describes the captured Git inputs, the merge-free handoff window and recovery after root creation. The [ESO runbook](operations/secrets-maintenance.md#provision-eso-access) records which platform commands verify the Git credential and which require every workload field. The [k8tz deployment](apps/kube-system/k8tz.md) now pulls its image during GitOps startup.
 
+On 2026-12-06, [platform foundation](architecture/gitops-delivery.md#first-installation-and-recovery) began deriving chart and values paths from each release’s namespace and name. Teardown uses the same ordered list.
+
 ## [2026-12-05] revision | Restore B2 mirror TLS trust
 
 Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies its transfer container with rclone’s packaged public CA bundle.
