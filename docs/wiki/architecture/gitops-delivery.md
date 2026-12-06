@@ -19,7 +19,7 @@ uses this to let External Secrets manage fields on `argocd-secret`.
 Run `task platform:foundation` against the verified Talos node. It first installs
 the [kubelet CSR approver](../apps/kube-system/kubelet-csr-approver.md) using the
 same chart and values later owned by Argo CD. Before the first install, foundation
-checks the chart metadata and values in each [bootstrap release’s application directory](../../../ansible/roles/platform/defaults/main.yml).
+checks the chart metadata and values for [all six Helm releases and the separately rendered Gateway CRDs](../../../ansible/roles/platform/defaults/main.yml).
 The storage and Multus phases apply their full manifest directories. The
 External Secrets and Argo CD phases apply the store and repository credential
 individually after their CRDs are ready. A fresh kubelet needs its initial

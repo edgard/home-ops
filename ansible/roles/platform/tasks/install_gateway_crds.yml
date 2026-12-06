@@ -1,15 +1,15 @@
 ---
 - name: Render the gateway CRDs from the same release and values as Argo CD
   vars:
-    platform_gateway_chart: "{{ (lookup('ansible.builtin.file', platform_source_dir ~ '/' ~ platform_gateway_crds_dir ~ '/app.yaml') | from_yaml).chart }}"
+    platform_release: "{{ platform_gateway_crds }}"
   kubernetes.core.helm_template:
-    release_name: "{{ platform_gateway_crds_dir | basename }}"
-    release_namespace: platform-system
-    chart_ref: "{{ platform_gateway_chart.repo }}"
-    chart_version: "{{ platform_gateway_chart.version }}"
+    release_name: "{{ platform_release.name }}"
+    release_namespace: "{{ platform_release.namespace }}"
+    chart_ref: "{{ platform_release_chart.repo }}"
+    chart_version: "{{ platform_release_chart.version }}"
     include_crds: true
     values_files:
-      - "{{ platform_source_dir }}/{{ platform_gateway_crds_dir }}/values.yaml"
+      - "{{ platform_release_dir }}/values.yaml"
   check_mode: false
   register: platform_gateway_render
   changed_when: false

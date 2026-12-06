@@ -45,6 +45,12 @@ platform_bootstrap_releases:
     namespace: argocd
     phase: argocd
 
+# Rendered and applied directly, outside the Helm install/uninstall lifecycle.
+platform_gateway_crds:
+  name: envoy-gateway-crds
+  namespace: platform-system
+  phase: gateway-crds
+
 # Resolved from the captured commit for the release currently being checked or installed.
 platform_release_dir: "{{ platform_source_dir }}/apps/{{ platform_release.namespace }}/{{ platform_release.name }}"
 platform_release_chart: "{{ (lookup('ansible.builtin.file', platform_release_dir ~ '/app.yaml') | from_yaml).chart }}"
@@ -78,7 +84,6 @@ platform_external_secrets_waits:
 platform_external_secrets_store_name: onepassword-store
 platform_external_secrets_store_manifest: "apps/platform-system/external-secrets/manifests/{{ platform_external_secrets_store_name }}.clustersecretstore.yaml"
 
-platform_gateway_crds_dir: apps/platform-system/envoy-gateway-crds
 platform_argocd_repo_credentials_manifest: apps/argocd/argocd/manifests/argocd-repo-credentials.externalsecret.yaml
 platform_argocd_root_application_manifest: argocd/root.app.yaml
 
