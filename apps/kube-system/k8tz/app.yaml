@@ -3,5 +3,3 @@ chart:
   repo: https://k8tz.github.io/k8tz
   name: k8tz
   version: 0.22.0
-sync:
-  wave: "-1"

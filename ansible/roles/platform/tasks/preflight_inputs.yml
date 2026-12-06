@@ -18,24 +18,28 @@
       - "import kubernetes"
   changed_when: false
 
-- name: Record required bootstrap input paths
-  ansible.builtin.set_fact:
-    platform_required_yaml_paths: >-
-      {{ platform_bootstrap_releases | map(attribute='app_metadata') | list
-         + platform_bootstrap_releases | map(attribute='values_file') | list
-         + [platform_external_secrets_store_manifest,
-            platform_gateway_crds_dir ~ '/app.yaml', platform_gateway_crds_dir ~ '/values.yaml',
-            platform_argocd_repo_credentials_manifest, platform_argocd_root_application_manifest] }}
+- name: Validate every bootstrap chart and values file before installing any release
+  vars:
+    platform_release_values: "{{ lookup('ansible.builtin.file', platform_release_dir ~ '/values.yaml') | from_yaml }}"
+  ansible.builtin.assert:
+    that:
+      - platform_release_chart.repo is string
+      - platform_release_chart.version is string and platform_release_chart.version | trim | length > 0
+      - >-
+        (platform_release_chart.repo is match('^oci://[^/\s]+/\S+$') and platform_release_chart.name is undefined)
+        or (platform_release.phase != 'gateway-crds' and platform_release_chart.repo is match('^https?://[^/\s]+(?:/\S*)?$')
+            and platform_release_chart.name is string and platform_release_chart.name | trim | length > 0)
+      - platform_release_values is none or platform_release_values is mapping
+      - platform_release.phase not in ['storage', 'networking'] or (platform_release_dir ~ '/manifests') is directory
+  loop: "{{ platform_bootstrap_releases + [platform_gateway_crds] }}"
+  loop_control:
+    loop_var: platform_release
+    label: "{{ platform_release.namespace }}/{{ platform_release.name }}"
 
-- name: Parse all required bootstrap YAML before mutation
+- name: Parse standalone bootstrap inputs before mutation
   ansible.builtin.set_fact:
     platform_validated_yaml: "{{ lookup('ansible.builtin.file', platform_source_dir ~ '/' ~ item) | from_yaml_all | list }}"
-  loop: "{{ platform_required_yaml_paths }}"
-
-- name: Require bootstrap manifest directories
-  ansible.builtin.assert:
-    that: (platform_source_dir ~ '/' ~ item.manifests_dir) is directory
-    fail_msg: Required bootstrap manifest directory is missing.
-  loop: "{{ platform_bootstrap_releases | selectattr('manifests_dir', 'defined') | list }}"
-  loop_control:
-    label: "{{ item.manifests_dir }}"
+  loop:
+    - "{{ platform_external_secrets_store_manifest }}"
+    - "{{ platform_argocd_repo_credentials_manifest }}"
+    - "{{ platform_argocd_root_application_manifest }}"

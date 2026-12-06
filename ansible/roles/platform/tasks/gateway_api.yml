@@ -5,7 +5,7 @@
     context: "{{ kube_context }}"
     api_version: argoproj.io/v1alpha1
     kind: Application
-    name: "{{ platform_gateway_crds_dir | basename }}"
+    name: "{{ platform_gateway_crds.name }}"
     namespace: argocd
   register: platform_gateway_app
   until: >-
