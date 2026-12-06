@@ -31,6 +31,8 @@ Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies 
 
 Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore.
 
+On 2026-12-06, added [namespace enrollment](apps/backup-system/velero.md#enroll-an-application-namespace) checks for Velero coverage, the recovery writer fence and B2 repository identity.
+
 ## [2026-12-05] revision | Run operator OpenTofu commands directly
 
 The [Terraform workflow](architecture/terraform.md) shows the default-workspace plan and applies a private plan through the scoped 1Password launcher.
