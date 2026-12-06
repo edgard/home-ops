@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -28,9 +28,11 @@ repository's `terraform/` directory by default), it removes `.terraform/`
 and top-level, nonhidden files matching `*.tfplan` or `terraform.tfstate*`.
 It preserves the provider lock file and the remote B2 state.
 
-The Cloudflare provider pin and Renovate compatibility limit avoid the
+The Cloudflare child module requires a provider below 5.26.0. OpenTofu checks
+the root pin against that ceiling during initialization. Renovate applies the
+same ceiling to proposed updates. Both guard against the
 [query-parameter regression](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396)
-that forces updates to unchanged DNS records. Lift the limit only after a real
+that forces updates to unchanged DNS records. Lift both limits only after a real
 zero-change plan verifies a fixed provider. DNS attributes and resource addresses
 remain unchanged; no lifecycle rule suppresses DNS changes.
 
@@ -41,7 +43,7 @@ remain unchanged; no lifecycle rule suppresses DNS changes.
 - [Terraform root module](../../../terraform/main.tf)
 - [Provider lock](../../../terraform/.terraform.lock.hcl)
 - [Dependency compatibility limits](../../../.renovaterc.json5)
-- [Cloudflare module](../../../terraform/cloudflare/dns.tf)
+- [Cloudflare module constraint](../../../terraform/cloudflare/main.tf) and [DNS records](../../../terraform/cloudflare/dns.tf)
 - [Tailscale resources](../../../terraform/tailscale.tf)
 - [Scoped native commands](../../../ansible/roles/cli_secrets/files/scoped.py)
 - [CLI tasks](../../../Taskfile.yaml)

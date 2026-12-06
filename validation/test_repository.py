@@ -5,64 +5,13 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-import hcl2
-from hcl2.utils import SerializationOptions
 from packaging.specifiers import SpecifierSet
-from packaging.version import Version as SemanticVersion
 
-from validation.sources import read_json5, read_yaml
+from validation.sources import read_yaml
 
 
 def read_toml(path):
     return tomllib.loads(Path(path).read_text())
-
-
-def terraform_sources(root):
-    root = Path(root)
-    tracked = subprocess.run(
-        ["git", "ls-files", "-z", "--", "terraform"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    )
-    paths = [root / path for path in tracked.stdout.split("\0") if path.endswith(".tf")]
-    assert paths, "tracked Terraform sources"
-    options = SerializationOptions(
-        strip_string_quotes=True, with_comments=False, explicit_blocks=False
-    )
-    result = {}
-    for path in paths:
-        with path.open() as source:
-            result[path.relative_to(root)] = hcl2.load(
-                source, serialization_options=options
-            )
-    return result
-
-
-def assert_terraform(root):
-    documents = terraform_sources(root)
-    pins = [
-        provider["version"]
-        for document in documents.values()
-        for block in document.get("terraform", [])
-        for required in block.get("required_providers", [])
-        for provider in required.values()
-        if provider.get("source") == "cloudflare/cloudflare" and "version" in provider
-    ]
-    rules = read_json5(Path(root) / ".renovaterc.json5")["packageRules"]
-    limits = [
-        rule["allowedVersions"][1:]
-        for rule in rules
-        if "terraform-provider" in rule.get("matchDatasources", [])
-        and "cloudflare/cloudflare" in rule.get("matchPackageNames", [])
-        and rule.get("allowedVersions", "").startswith("<")
-    ]
-    assert len(pins) == len(limits) == 1, "unambiguous Cloudflare compatibility pin"
-    assert SemanticVersion(pins[0]) < SemanticVersion(limits[0]), (
-        "Cloudflare compatibility limit"
-    )
 
 
 def test_secret_scopes_and_shared_vault(repo_root, module_loader):
@@ -212,10 +161,6 @@ def test_python_interpreter_alignment(repo_root):
     assert preferred in supported, (
         "Task interpreter must satisfy the supported Python range"
     )
-
-
-def test_cloudflare_provider_stays_below_renovate_limit(repo_root):
-    assert_terraform(repo_root)
 
 
 def test_kubelet_approver_cannot_issue_other_credentials(repo_root):

@@ -23,41 +23,37 @@ platform_bootstrap_namespaces:
 platform_bootstrap_releases:
   - name: kubelet-csr-approver
     namespace: kube-system
-    app_metadata: apps/kube-system/kubelet-csr-approver/app.yaml
-    values_file: apps/kube-system/kubelet-csr-approver/values.yaml
     phase: kubelet-certificates
 
   - name: zfs-localpv
     namespace: kube-system
-    app_metadata: apps/kube-system/zfs-localpv/app.yaml
-    values_file: apps/kube-system/zfs-localpv/values.yaml
-    manifests_dir: apps/kube-system/zfs-localpv/manifests
     phase: storage
 
   - name: multus
     namespace: kube-system
-    app_metadata: apps/kube-system/multus/app.yaml
-    values_file: apps/kube-system/multus/values.yaml
-    manifests_dir: apps/kube-system/multus/manifests
     phase: networking
 
   - name: cert-manager
     namespace: platform-system
-    app_metadata: apps/platform-system/cert-manager/app.yaml
-    values_file: apps/platform-system/cert-manager/values.yaml
     phase: certificates
 
   - name: external-secrets
     namespace: platform-system
-    app_metadata: apps/platform-system/external-secrets/app.yaml
-    values_file: apps/platform-system/external-secrets/values.yaml
     phase: external-secrets
 
   - name: argocd
     namespace: argocd
-    app_metadata: apps/argocd/argocd/app.yaml
-    values_file: apps/argocd/argocd/values.yaml
     phase: argocd
+
+# Rendered and applied directly, outside the Helm install/uninstall lifecycle.
+platform_gateway_crds:
+  name: envoy-gateway-crds
+  namespace: platform-system
+  phase: gateway-crds
+
+# Resolved from the captured commit for the release currently being checked or installed.
+platform_release_dir: "{{ platform_source_dir }}/apps/{{ platform_release.namespace }}/{{ platform_release.name }}"
+platform_release_chart: "{{ (lookup('ansible.builtin.file', platform_release_dir ~ '/app.yaml') | from_yaml).chart }}"
 
 platform_cert_manager_waits:
   - api_version: apiextensions.k8s.io/v1
@@ -88,7 +84,6 @@ platform_external_secrets_waits:
 platform_external_secrets_store_name: onepassword-store
 platform_external_secrets_store_manifest: "apps/platform-system/external-secrets/manifests/{{ platform_external_secrets_store_name }}.clustersecretstore.yaml"
 
-platform_gateway_crds_dir: apps/platform-system/envoy-gateway-crds
 platform_argocd_repo_credentials_manifest: apps/argocd/argocd/manifests/argocd-repo-credentials.externalsecret.yaml
 platform_argocd_root_application_manifest: argocd/root.app.yaml
 

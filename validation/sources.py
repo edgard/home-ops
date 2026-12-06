@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-import json5
 import yaml
 
 
@@ -32,10 +31,6 @@ def read_yaml(path, multiple=False):
         f"empty or multiple documents: {path}"
     )
     return documents[0]
-
-
-def read_json5(path):
-    return json5.loads(Path(path).read_text(), allow_duplicate_keys=False)
 
 
 @dataclass(frozen=True)
