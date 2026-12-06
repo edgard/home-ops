@@ -3,5 +3,3 @@ chart:
   repo: oci://ghcr.io/home-operations/charts/tuppr
   path: "."
   version: 0.5.16
-sync:
-  wave: "-3"

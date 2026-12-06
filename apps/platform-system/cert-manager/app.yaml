@@ -3,5 +3,3 @@ chart:
   repo: oci://quay.io/jetstack/charts/cert-manager
   path: "."
   version: v1.21.3
-sync:
-  wave: "-4"
