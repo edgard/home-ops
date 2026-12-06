@@ -23,40 +23,16 @@ controllers:
           runAsUser: 0
           runAsGroup: 0
           runAsNonRoot: false
-        env:
-          PAPERLESS_OCR_LANGUAGES: eng por pol
         command:
-          - /bin/bash
-          - -c
-        args:
+          - /bin/sh
+          - -ec
           - |
-            set -e
-
-            echo "Installing tesseract language packages..."
-
             apt-get update
-
-            PACKAGES="tesseract-ocr"
-            for lang in $PAPERLESS_OCR_LANGUAGES; do
-              PACKAGES="$PACKAGES tesseract-ocr-$lang"
-              echo "  - Adding tesseract-ocr-$lang"
-            done
-
-            apt-get install -y --no-install-recommends $PACKAGES
-
-            TESSDIR=/shared-tessdata
-            mkdir -p "$TESSDIR"
-            cp -r /usr/share/tesseract-ocr/5/tessdata/* "$TESSDIR/"
-
-            chown -R 1000:1000 "$TESSDIR"
-
-            echo "Installed tesseract data files:"
-            ls -lh "$TESSDIR"
-
+            apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-por tesseract-ocr-pol
+            cp -R /usr/share/tesseract-ocr/5/tessdata/* /shared-tessdata/
+            chown -R 1000:1000 /shared-tessdata
             apt-get clean
             rm -rf /var/lib/apt/lists/*
-
-            echo "Tesseract language packages installed successfully"
     containers:
       app:
         image:
