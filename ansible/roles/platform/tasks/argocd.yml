@@ -2,7 +2,7 @@
 - name: Install argocd bootstrap release
   ansible.builtin.include_tasks: install_release.yml
   vars:
-    platform_release_spec: "{{ platform_bootstrap_release_specs | selectattr('phase', 'equalto', 'argocd') | first }}"
+    platform_release: "{{ platform_bootstrap_releases | selectattr('phase', 'equalto', 'argocd') | first }}"
 
 - name: Apply Argo CD repo credentials ExternalSecret
   kubernetes.core.k8s:

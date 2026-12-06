@@ -1,9 +1,8 @@
 ---
-- name: Install bootstrap release {{ platform_release_spec.name }}
+- name: Install bootstrap release {{ platform_release.name }}
   ansible.builtin.include_tasks: install_release.yml
 
-- name: Apply bootstrap manifests for {{ platform_release_spec.name }}
-  when: platform_release_spec.manifests_dir is defined
+- name: Apply bootstrap manifests for {{ platform_release.name }}
   ansible.builtin.include_tasks: apply_manifest_dir.yml
   vars:
-    platform_manifest_dir: "{{ platform_release_spec.manifests_dir }}"
+    platform_manifest_dir: "{{ platform_release_dir }}/manifests"
