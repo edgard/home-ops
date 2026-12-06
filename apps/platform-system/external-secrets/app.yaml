@@ -3,5 +3,3 @@ chart:
   repo: oci://ghcr.io/external-secrets/charts/external-secrets
   path: "."
   version: 2.15.0
-sync:
-  wave: "-4"
