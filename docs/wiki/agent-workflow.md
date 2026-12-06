@@ -167,8 +167,8 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 
 ## Git Workflow
 
-Branch from `master` and submit changes through a pull request. Use
-`--force-with-lease` only on a feature branch.
+Branch from `master` and submit changes through a pull request. If you need
+to force-push, use `--force-with-lease` on a feature branch.
 
 ## Sources
 
