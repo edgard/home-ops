@@ -16,7 +16,7 @@ data:
         maintenance) kopia repository connect "$@" ;;
         snapshots)
             kopia repository connect "$@" --readonly
-            exec kopia snapshot list --all --show-identical --max-results=1 --json > /work/snapshots.json
+            exec kopia snapshot list --all --show-identical --json > /work/snapshots.json
             ;;
         *) exit 2 ;;
     esac
