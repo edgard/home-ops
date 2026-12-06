@@ -1,11 +1,33 @@
 # Velero
 
 Purpose: Protect application PVCs and restore them independently of the original Kubernetes control plane.
-Status: current. Reviewed against: `321e03e2` and this revision.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Data and recovery
 
 Velero selects claims in the four application namespaces. A volume policy takes an OpenEBS CSI snapshot of each bound `zfs-appdata` claim and streams its filesystem into the namespace’s Kopia repository. The snapshot captures a crash-consistent point for one volume. The schedules share one backup template and alternate daily and monthly retention. The catalog and repository objects live together in the `velero/` prefix of the local store. Replication copies those objects to B2. Application manifests and secrets come from Git and 1Password. [Schedules and storage location](../../../../apps/backup-system/velero/values.yaml) · [Volume policy](../../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.yaml)
+
+## Enroll an application namespace
+
+Before adding its first appdata claim, record the UTC effective time and first
+scheduled backup that must cover the namespace. Include it in both
+[schedules](../../../../apps/backup-system/velero/values.yaml), the
+[coverage checker](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml),
+the [recovery writer fence](../../../../ansible/roles/platform/defaults/main.yml),
+and the [mirror identity](../../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.yaml).
+At expansion, update the checker to apply the new namespace only to backups
+from its enrollment onward. Verify a retained pre-enrollment backup still
+passes and that the first eligible backup has one completed DataUpload with
+the original PVC UID and a Kopia snapshot ID for each bound appdata claim.
+
+Suspend the scheduled mirror and let any running mirror finish before the
+enrollment change. Compare the existing approved descriptors and the new Kopia
+descriptor with the verified repositories. A changed identity requires the
+source and current B2 replica to match before the next automatic transfer.
+Reconcile new objects under operator control, verify equality, and approve
+the expanded identity independently in B2. Resume the mirror, compare its
+new receipt with that approval and retain the prior generation for recovery.
+See the [mirror and re-enrollment procedure](backup-store.md).
 
 ## Dependencies and operations
 

@@ -3,6 +3,10 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-06] revision | Clarify application and route ownership
+
+The [GitOps guide](architecture/gitops-delivery.md) describes independent child reconciliation. The [agent workflow](agent-workflow.md#argo-cd-sync-waves) identifies where resource sync waves apply. The [Gateway page](apps/platform-system/envoy-gateway.md) identifies listener policy as the owner of route attachment.
+
 ## [2026-12-05] revision | Check recovery and operator documentation
 
 The [cold recovery runbook](operations/velero-recovery.md) now checks destinations under the storage lock and verifies the replacement backup store before writing to it. The [Talos runbook](architecture/talos-bootstrap.md), [Argo CD page](apps/argocd/argocd.md) and [Terraform guide](architecture/terraform.md) describe the merged operator commands. The review also updated [monitoring recovery](architecture/uptime.md), [LAN attachments](apps/kube-system/multus.md), [Paperless retrieval limits](operations/paperless-ai.md#native-index-and-answer-validation) and [validation coverage](architecture/validation.md).
@@ -32,6 +36,8 @@ Documented how the [backup mirror](apps/backup-system/backup-store.md) supplies 
 ## [2026-12-05] revision | Add Velero and Kopia protection
 
 Documented the local S3 store, verified B2 mirror, workstation repository and CSI data movement. The [recovery runbook](operations/velero-recovery.md) follows the bound CSI handle across a Velero restore.
+
+On 2026-12-06, added [namespace enrollment](apps/backup-system/velero.md#enroll-an-application-namespace) checks for Velero coverage, the recovery writer fence and B2 repository identity.
 
 ## [2026-12-05] revision | Run operator OpenTofu commands directly
 
