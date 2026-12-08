@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-08] revision | Detect missing alert input
+
+The [monitoring guide](architecture/uptime.md) describes Git-derived target
+and Application coverage, shared scrape outage ownership, and synthetic rule
+verification.
+
 ## [2026-12-08] revision | Document OpenSpec wiki review
 
 The [agent workflow](agent-workflow.md#openspec) connects OpenSpec planning to

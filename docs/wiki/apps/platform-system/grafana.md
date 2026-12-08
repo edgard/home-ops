@@ -1,7 +1,7 @@
 # Grafana
 
 Purpose: serve host, workload and uptime dashboards and evaluate alerts against VictoriaMetrics.
-Status: current. Reviewed against: `f7fdf67c` and this revision.
+Status: current. Reviewed against: `7452e475` and this revision.
 
 Use the private Gateway route for Grafana. Git provisions the dashboards, data source and alerting configuration. The appdata volume holds SQLite and UI state across pod replacements. Velero protects that claim for pool recovery. Grafana routes confirmed incidents and recoveries to Telegram. Open [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) directly and sign in. Anonymous access and public dashboard sharing are disabled.
 
@@ -11,7 +11,10 @@ The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/g
 own the uptime, Talos and workload views. Keep the uptime dashboard UID and
 its `target` variable stable so Telegram links open the affected target.
 The [alert configuration](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml)
-provisions the rules, Telegram contact point and message format. After a database restore, verify the rule UIDs before enabling notifications. See the
+provisions the rules, Telegram contact point and message format. Scrape and
+Argo CD coverage use inventories generated from Git. The scrape rule notifies
+on shared controller and kube-state-metrics outages, while dependent rules show
+No Data. After a database restore, verify the rule UIDs before enabling notifications. See the
 [recovery checks](../../operations/velero-recovery.md#verify-and-release-writers) and the
 [monitoring runbook](../../architecture/uptime.md) for how to interpret the results.
 

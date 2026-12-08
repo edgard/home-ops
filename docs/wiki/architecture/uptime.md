@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `41fab18e`.
+Status: current. Reviewed against: `7452e475` and this revision.
 
 Grafana owns Telegram notifications and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -17,11 +17,15 @@ separately detect a loss of samples.
 
 Grafana also watches GitOps and backup delivery. An application that stays
 out of sync, unhealthy, or in a failed or errored sync operation for 15 minutes
-raises an alert named for the application. Open the application in Argo CD
+raises an alert named for the application. Missing metrics for a Git-managed
+Application also raise this alert while the controller reports the root Application. Open the application in Argo CD
 and inspect its health, sync result and operation message. A deliberately
 suspended application is exempt. The controller metrics scrape checks for
 the root Application and allows initial enrollment and an intentional
-controller scale-down during a restore.
+controller scale-down during a restore. The scrape rule owns controller and
+kube-state-metrics outage notifications. During those outages Grafana shows
+No Data for dependent rules and suppresses their duplicate No Data notifications.
+A fresh CronJob suspension report keeps that job quiet during maintenance.
 
 For a backup alert, inspect the relevant backup-system CronJob, its latest Job's status, logs and last successful execution. Check Velero's daily and monthly backup phases and per-claim DataUploads, the enrolled workstation sources and the external mirror receipt. See the [backup checks](../apps/backup-system/backup-checks.md), [mirror runbook](../apps/backup-system/backup-store.md) and [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml).
 
@@ -71,8 +75,12 @@ not measurements. [VictoriaMetrics retention](https://docs.victoriametrics.com/v
 
 A Service with no ready pods remains discoverable and Blackbox keeps probing
 its routed URL. Deleting the Service or removing its opt-in label withdraws
-the target. Its old label set ages out of missing-scrape detection after
-one hour. Review the Service metadata with each route change.
+the live target. The missing-scrape rule retains that identity while Git expects
+it, even if it has never reported. After changing a declared target or adding
+or removing an Application, run `python -m validation.alert_inventory` from the
+repository environment and include the regenerated rule inventory in the change.
+The offline check compares the embedded inventory with its configuration sources.
+Review the Service metadata with each route change.
 Grafana groups notifications by instance and repeats an ongoing incident after
 five days.
 
@@ -80,7 +88,10 @@ five days.
 
 Verify a controlled target fires after five failed checks, stays firing through
 an isolated success and resolves after two consecutive successes. Test missing
-scrapes separately. Open the uptime dashboard in a signed-out session and verify that Grafana asks
+scrapes separately. With the pinned VictoriaMetrics release's `vmalert-tool`
+available locally, run `VMALERT_TOOL=/absolute/path/to/vmalert-tool task test -- validation/test_alert_coverage.py`
+to evaluate the provisioned MetricsQL and pending windows against synthetic inputs.
+Open the uptime dashboard in a signed-out session and verify that Grafana asks
 for a login. Sign in and check that the uptime dashboard loads.
 
 For a bad monitoring configuration change, revert the affected change in Git
@@ -95,6 +106,7 @@ notification delivery blocked. Follow the [Velero recovery procedure](../operati
 - [VictoriaMetrics collection](../../../apps/platform-system/victoria-metrics)
 - [Blackbox modules](../../../apps/platform-system/blackbox-exporter)
 - [Grafana dashboards and alerting](../../../apps/platform-system/grafana)
+- [Alert inventory generator](../../../validation/alert_inventory.py)
 - [Storage readiness](../../../apps/kube-system/storage-maintenance/values.yaml)
 
 ## Related pages
