@@ -40,9 +40,20 @@ def test_dependency_no_data_has_one_notification_owner(alert_config):
         assert rule["noDataState"] == "NoData"
         assert rule["execErrState"] == "Error"
         names.append(rule["title"])
-    assert notifications["muteTimes"][0]["time_intervals"] == [
-        {"weekdays": ["monday:sunday"]}
-    ]
+    # Grafana numbers Sunday first; a Monday-to-Sunday range wraps and
+    # fails provisioning. List each day explicitly instead.
+    (interval,) = notifications["muteTimes"][0]["time_intervals"]
+    assert interval == {
+        "weekdays": [
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+        ]
+    }
     assert ["alertname", "=", "DatasourceNoData"] in route["object_matchers"]
     assert ["rulename", "=~", "|".join(names)] in route["object_matchers"]
 
