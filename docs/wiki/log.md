@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-08] revision | Document OpenSpec wiki review
+
+The [agent workflow](agent-workflow.md#openspec) connects OpenSpec planning to
+the wiki and the pull request's **Wiki review** section.
+
 ## [2026-12-06] revision | Clarify application and route ownership
 
 The [GitOps guide](architecture/gitops-delivery.md) describes independent child reconciliation. The [agent workflow](agent-workflow.md#argo-cd-sync-waves) identifies where resource sync waves apply. The [Gateway page](apps/platform-system/envoy-gateway.md) identifies listener policy as the owner of route attachment.
