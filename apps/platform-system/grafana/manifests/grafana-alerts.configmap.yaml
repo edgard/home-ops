@@ -67,7 +67,7 @@ data:
       - orgId: 1
         name: shared-scrape-no-data
         time_intervals:
-          - weekdays: [monday:sunday]
+          - weekdays: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
     policies:
       - orgId: 1
         receiver: Telegram
