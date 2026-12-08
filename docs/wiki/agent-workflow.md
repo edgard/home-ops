@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `ea9268f6` and this revision.
+Status: current. Reviewed against: `ee32605b` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -54,6 +54,17 @@ For repository questions and durable source ingests, follow the
 [wiki query, ingest, and review workflow](AGENTS.md). A query starts at the
 index; wiki pages guide navigation, while current configuration and tests
 settle current facts.
+
+### OpenSpec
+
+When planning with OpenSpec, read the relevant pages from the [wiki index](index.md)
+and name any affected pages in the change's tasks. During implementation, update
+pages whose explanation changes in the same PR. Record the pages checked or
+updated under **Wiki review** in the [PR template](../../.github/pull_request_template.md).
+OpenSpec records agreed behavior and acceptance scenarios in `openspec/specs/`
+as changes are archived. Use the wiki for rationale and operator guidance, and
+follow its source links to the current manifests and tasks for configuration
+facts.
 
 ## Project Layout
 
@@ -178,6 +189,7 @@ to force-push, use `--force-with-lease` on a feature branch.
 - [pytest configuration](../../pyproject.toml) defines the serial offline test suite.
 - [Pull request workflow](../../.github/workflows/ci.yml) defines the CI jobs.
 - [Pull request template](../../.github/pull_request_template.md) prompts for wiki impact.
+- [OpenSpec guide for existing projects](https://github.com/Fission-AI/OpenSpec/blob/main/docs/existing-projects.md) explains how archived changes update the main specs.
 - [ApplicationSet](../../argocd/appsets/apps.appset.yaml) defines app discovery.
 - [VictoriaMetrics scrapes](../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.yaml) define application Service discovery and explicit infrastructure probes.
 
