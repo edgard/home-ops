@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-09] revision | Deliver Grafana alerts to Slack
+
+The [Grafana procedure](apps/platform-system/grafana.md#slack-webhook-rollout-and-rollback)
+documents the 1Password webhook, credential-first rollout and receiver deletion
+in Grafana. The Slack integration shares the existing contact point and
+notification policy with Telegram.
+
 ## [2026-12-08] revision | Detect missing alert input
 
 The [monitoring guide](architecture/uptime.md) describes Git-derived target

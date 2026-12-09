@@ -1,7 +1,7 @@
 # Argo CD
 
 Purpose: Argo CD reconciles the applications generated from repository metadata.
-Status: current. Reviewed against: `7452e475` and this revision.
+Status: current. Reviewed against: `6287438e` and this revision.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Git holds the application definitions. Restore access to the repository and the 
 The [app values](../../../../apps/argocd/argocd/values.yaml) define the Gateway route and declare its Blackbox probe URL on the web Service.
 VictoriaMetrics scrapes the controller's private metrics Service for each
 Application's sync, health and most recent operation phase. Grafana sends
-alerts for persistent failures through Telegram. The coverage rule expects the
+alerts for persistent failures through its [provisioned contact point](../platform-system/grafana.md#dashboards-and-notifications). The coverage rule expects the
 root Application and the Applications generated from Git. A missing child metric
 can alert while the root still reports. During a controller-wide outage the scrape
 rule owns the notification.

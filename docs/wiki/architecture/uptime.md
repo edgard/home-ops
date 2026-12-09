@@ -1,9 +1,9 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `7452e475` and this revision.
+Status: current. Reviewed against: `6287438e` and this revision.
 
-Grafana owns Telegram notifications and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
+Grafana sends notifications through [Telegram and Slack](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
 
 ## Inspect monitoring
@@ -45,9 +45,9 @@ the HTTPRoute and that the application appears once in the collector's
 The uptime dashboard lists affected targets first. Select a target name to
 open its probe history. Failed HTTP checks show the response code or
 “No response” when the probe received none. Filter by group to compare latency. A failed probe means the check ran and
-failed. Unknown means the result is missing or stale. Telegram waits for
-confirmation before reporting a service failure or recovery, so its state
-can briefly differ from the latest probe.
+failed. Unknown means the result is missing or stale. Grafana waits for
+confirmation before reporting a service failure or recovery, so notifications
+can briefly differ from the latest probe result.
 
 For a storage readiness alert, open the target history and check the
 [storage maintenance workload](../apps/kube-system/storage-maintenance.md).

@@ -30,6 +30,35 @@ def test_alert_inventory_matches_desired_configuration(repo_root):
     )
 
 
+def test_grafana_slack_webhook_comes_from_onepassword(repo_root, alert_config):
+    _, notifications = alert_config
+    (contact_point,) = (
+        point for point in notifications["contactPoints"] if point["name"] == "Telegram"
+    )
+    (slack,) = (
+        receiver
+        for receiver in contact_point["receivers"]
+        if receiver["type"] == "slack"
+    )
+    key = "GRAFANA_SLACK_WEBHOOK_URL"
+    assert slack["settings"] == {"url": f"${key}"}
+
+    credentials = read_yaml(
+        repo_root / ALERTS.with_name("grafana-credentials.externalsecret.yaml")
+    )["spec"]
+    assert credentials["secretStoreRef"] == {
+        "name": "onepassword-store",
+        "kind": "ClusterSecretStore",
+    }
+    (mapping,) = (item for item in credentials["data"] if item["secretKey"] == key)
+    assert mapping["remoteRef"]["key"] == "grafana_slack_webhook/value"
+
+    values = read_yaml((repo_root / ALERTS).parents[1] / "values.yaml")
+    app = values["controllers"]["main"]["containers"]["app"]
+    assert {"secretRef": {"name": credentials["target"]["name"]}} in app["envFrom"]
+    assert key not in app.get("env", {})
+
+
 def test_dependency_no_data_has_one_notification_owner(alert_config):
     rules, notifications = alert_config
     (route,) = notifications["policies"][0]["routes"]
