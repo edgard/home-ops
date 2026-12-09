@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `ee32605b` and this revision.
+Status: current. Reviewed against: `6287438e` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -116,7 +116,7 @@ controllers:
 - Declare application uptime on the frontend Service. Check its opt-in label,
   `http` port, probe URL and release identity when changing the route.
   Keep Jellyfin `/health`, CrossWatch `/healthz` and the explicit storage readiness probe.
-- Grafana evaluates uptime and scrape health and delivers Telegram notifications.
+- Grafana evaluates uptime and scrape health and delivers Telegram and Slack notifications.
   Operators open the uptime dashboard directly in Grafana. All components depend
   on the single node. See [monitoring](architecture/uptime.md) for diagnosis.
 
