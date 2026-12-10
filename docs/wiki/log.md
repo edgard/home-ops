@@ -6,7 +6,8 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 ## [2026-12-10] revision | Stage Grafana delivery to Linear
 
 The [Grafana runbook](apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
-documents episode correlation and the synthetic intake test during parallel delivery.
+documents episode correlation, closure of the original issue on confirmed
+recovery, and the synthetic intake test during parallel delivery.
 
 ## [2026-12-09] revision | Deliver Grafana alerts to Slack
 

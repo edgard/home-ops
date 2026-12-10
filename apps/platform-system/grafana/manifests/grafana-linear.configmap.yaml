@@ -23,6 +23,7 @@ data:
     }
     TEAM = "af465c62-720b-45c1-abf5-3e1912fb5b66"
     PROJECT = "a487fcaf-a7de-4fc9-9e1d-7899ce1cdfc5"
+    DONE = "bc9672f3-6b51-4bc6-b459-ac12d699a33e"
     ORIGIN = "https://grafana.edgard.org"
 
     def linear(query, variables):
@@ -34,6 +35,11 @@ data:
         with urlopen(request, timeout=12) as response:
             return json.load(response)
 
+    def timestamp(value):
+        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z", value):
+            raise ValueError("timestamp")
+        return datetime.fromisoformat(value)
+
     def issue_input(alert):
         fingerprint = alert["fingerprint"]
         start = alert["start"]
@@ -41,9 +47,9 @@ data:
         rule = alert["rule"]
         if not re.fullmatch(r"[0-9a-f]{16}", fingerprint):
             raise ValueError("fingerprint")
-        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z", start):
-            raise ValueError("timestamp")
-        datetime.fromisoformat(start)
+        started = timestamp(start)
+        if status == "resolved" and timestamp(alert["end"]) < started:
+            raise ValueError("recovery precedes firing")
         if status not in ("firing", "resolved") or rule not in (*RULES, "test", "unknown"):
             raise ValueError("alert")
         name = RULES.get(rule, "TestAlert" if rule == "test" else "Monitoring alert")
@@ -52,17 +58,17 @@ data:
             f"Rule UID: {rule}",
             f"Fingerprint: {fingerprint}",
             f"Episode start (UTC): {start}",
-            f"State: {status}",
+            "Initial state: firing",
         ]
         if rule == "test":
             details.append("Synthetic delivery test. No remediation.")
         elif rule in RULES:
             details.append(f"{ORIGIN}/alerting/grafana/{rule}/view")
         return {
-            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{ORIGIN}/{rule}/{fingerprint}/{start}/{status}")),
+            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{ORIGIN}/{rule}/{fingerprint}/{start}/firing")),
             "teamId": TEAM,
             "projectId": PROJECT,
-            "title": f"[Grafana] {name} · {status.title()}",
+            "title": f"[Grafana] {name} · Firing",
             "description": "\n\n".join(details),
         }
 
@@ -80,6 +86,22 @@ data:
         if ((existing.get("data") or {}).get("issue") or {}).get("id") != issue["id"]:
             raise RuntimeError("Linear did not confirm issue creation")
 
+    def recover(issue, end):
+        # Preserve operator edits and record recovery in the same update as closure.
+        query = "query($id: String!) { issue(id: $id) { description state { id } } }"
+        current = (linear(query, {"id": issue["id"]}).get("data") or {})["issue"]
+        note = f"Grafana confirmed recovery (UTC): {end}"
+        description = current["description"] or ""
+        if note in description.splitlines():
+            if current["state"]["id"] == DONE:
+                return
+        else:
+            description += "\n\n" + note
+        mutation = "mutation($id: String!, $i: IssueUpdateInput!) { issueUpdate(id: $id, input: $i) { success } }"
+        result = linear(mutation, {"id": issue["id"], "i": {"description": description, "stateId": DONE}})
+        if not ((result.get("data") or {}).get("issueUpdate") or {}).get("success"):
+            raise RuntimeError("Linear did not confirm recovery")
+
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             if self.path != "/alerts":
@@ -88,15 +110,18 @@ data:
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 1048576:
                     return self.send_error(413)
-                alerts = json.loads(self.rfile.read(size))
+                alerts = [json.loads(line) for line in self.rfile.read(size).splitlines() if line.strip()]
                 if not isinstance(alerts, list) or not alerts:
                     raise ValueError("alerts")
                 issues = [issue_input(alert) for alert in alerts]
             except (ValueError, KeyError, TypeError):
                 return self.send_error(400)
             try:
-                for issue in issues:
-                    deliver(issue)
+                for alert, issue in zip(alerts, issues):
+                    if alert["status"] == "firing":
+                        deliver(issue)
+                    elif not alert["administrative"]:
+                        recover(issue, alert["end"])
             except Exception as error:
                 print(f"Linear delivery failed ({type(error).__name__})", flush=True)
                 return self.send_error(502)
