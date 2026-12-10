@@ -50,6 +50,29 @@ controllers:
           requests:
             cpu: 100m
             memory: 256Mi
+      linear:
+        image:
+          repository: python
+          tag: 3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
+        command:
+          - python
+          - -B
+          - /opt/linear/relay.py
+        envFrom:
+          - secretRef:
+              name: grafana-linear
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 5m
+            memory: 24Mi
+          limits:
+            memory: 64Mi
 service:
   main:
     controller: main
@@ -69,36 +92,54 @@ route:
           - identifier: main
             port: 3000
 persistence:
+  linear:
+    type: configMap
+    name: grafana-linear
+    advancedMounts:
+      main:
+        linear:
+          - path: /opt/linear
+            readOnly: true
   data:
     type: persistentVolumeClaim
     forceRename: grafana-appdata
     accessMode: ReadWriteOnce
     storageClass: zfs-appdata
     size: 1Gi
-    globalMounts:
-      - path: /var/lib/grafana
-        subPath: data
+    advancedMounts:
+      main:
+        app:
+          - path: /var/lib/grafana
+            subPath: data
   datasource:
     type: configMap
     name: grafana-datasource
-    globalMounts:
-      - path: /etc/grafana/provisioning/datasources
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /etc/grafana/provisioning/datasources
+            readOnly: true
   alerts:
     type: configMap
     name: grafana-alerts
-    globalMounts:
-      - path: /etc/grafana/provisioning/alerting
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /etc/grafana/provisioning/alerting
+            readOnly: true
   provider:
     type: configMap
     name: grafana-provider
-    globalMounts:
-      - path: /etc/grafana/provisioning/dashboards
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /etc/grafana/provisioning/dashboards
+            readOnly: true
   dashboards:
     type: configMap
     name: grafana-dashboards
-    globalMounts:
-      - path: /etc/grafana/dashboards
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /etc/grafana/dashboards
+            readOnly: true

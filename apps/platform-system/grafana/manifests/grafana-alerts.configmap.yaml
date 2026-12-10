@@ -66,6 +66,24 @@ data:
             disableResolveMessage: false
             settings:
               url: $GRAFANA_SLACK_WEBHOOK_URL
+          - uid: home-ops-linear
+            type: webhook
+            disableResolveMessage: false
+            settings:
+              url: http://127.0.0.1:8089/alerts
+              payload:
+                template: |-
+                  {{- $alerts := coll.Slice -}}
+                  {{- range .Alerts -}}
+                    {{- $rule := "unknown" -}}
+                    {{- $url := .GeneratorURL -}}
+                    {{- range $uid := coll.Slice "uptime-probe" "monitoring-scrape" "backup-overdue" "argocd-application-state" -}}
+                      {{- if match (printf "/alerting/grafana/%s/view([?]|$)" $uid) $url }}{{ $rule = $uid }}{{ end -}}
+                    {{- end -}}
+                    {{- if eq .Labels.alertname "TestAlert" }}{{ $rule = "test" }}{{ end -}}
+                    {{- $alerts = coll.Append (coll.Dict "rule" $rule "fingerprint" .Fingerprint "start" (.StartsAt.UTC.Format "2006-01-02T15:04:05.999999999Z") "status" .Status) $alerts -}}
+                  {{- end -}}
+                  {{- $alerts | data.ToJSON -}}
     # Shared scrape alerts own dependency outages. Keep child rules visible
     # as No Data without generating duplicate notifications.
     muteTimes:
