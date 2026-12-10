@@ -48,22 +48,6 @@ data:
           {{- end -}}
           {{ if eq (len .Alerts) 1 }}{{ with index .Alerts 0 }}{{ if and (eq .Status "firing") .SilenceURL (le (len .SilenceURL) 320) }} · <a href="{{ .SilenceURL | html }}">Silence</a>{{ end }}{{ end }}{{ end }}
           {{- end }}
-      - orgId: 1
-        name: homeops.linear
-        template: |-
-          {{ define "homeops.linear" -}}
-          {{- $alerts := coll.Slice -}}
-          {{- range .Alerts -}}
-            {{- $rule := "unknown" -}}
-            {{- $url := .GeneratorURL -}}
-            {{- range $uid := coll.Slice "uptime-probe" "monitoring-scrape" "backup-overdue" "argocd-application-state" -}}
-              {{- if match (printf "/alerting/grafana/%s/view([?]|$)" $uid) $url }}{{ $rule = $uid }}{{ end -}}
-            {{- end -}}
-            {{- if eq .Labels.alertname "TestAlert" }}{{ $rule = "test" }}{{ end -}}
-            {{- $alerts = coll.Append (coll.Dict "rule" $rule "fingerprint" .Fingerprint "start" (.StartsAt.UTC.Format "2006-01-02T15:04:05.999999999Z") "status" .Status) $alerts -}}
-          {{- end -}}
-          {{- $alerts | data.ToJSON -}}
-          {{- end }}
     contactPoints:
       - orgId: 1
         name: Telegram
@@ -88,7 +72,10 @@ data:
             settings:
               url: http://127.0.0.1:8089/alerts
               payload:
-                template: '{{ template "homeops.linear" . }}'
+                template: |-
+                  {{ range .Alerts -}}
+                  {"rule":"{{ if eq .Labels.alertname "TestAlert" }}test{{ else if match "/alerting/grafana/uptime-probe/view([?]|$)" .GeneratorURL }}uptime-probe{{ else if match "/alerting/grafana/monitoring-scrape/view([?]|$)" .GeneratorURL }}monitoring-scrape{{ else if match "/alerting/grafana/backup-overdue/view([?]|$)" .GeneratorURL }}backup-overdue{{ else if match "/alerting/grafana/argocd-application-state/view([?]|$)" .GeneratorURL }}argocd-application-state{{ else }}unknown{{ end }}","fingerprint":{{ .Fingerprint | data.ToJSON }},"start":{{ .StartsAt.UTC.Format "2006-01-02T15:04:05.999999999Z" | data.ToJSON }},"end":{{ .EndsAt.UTC.Format "2006-01-02T15:04:05.999999999Z" | data.ToJSON }},"status":{{ .Status | data.ToJSON }},"administrative":{{ if .Annotations.grafana_state_reason }}true{{ else }}false{{ end }}}
+                  {{ end -}}
     # Shared scrape alerts own dependency outages. Keep child rules visible
     # as No Data without generating duplicate notifications.
     muteTimes:

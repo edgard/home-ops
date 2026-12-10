@@ -23,13 +23,15 @@ No Data. After a database restore, verify the rule UIDs before enabling notifica
 ## Linear delivery and episode verification
 
 The Grafana webhook sends one record per alert to a loopback-only relay in the
-Grafana pod. Keep the payload logic in the named notification template. Grafana
-expands environment references in provisioned receiver settings, including
-dollar-prefixed template variables. The relay uses the separate `grafana-linear` Secret and the
-`grafana_linear_api_key/password` field from the Homelab vault. It writes to the
-EDG Homelab project. Each fingerprint, UTC start time, rule and state has a
-stable Linear issue UUID so a repeated notification reuses its identity.
-Firing and resolved updates have separate issues.
+Grafana pod. The webhook sends one JSON record per line using an inline
+template. Its test and delivery paths can both render that template. The
+relay uses the separate `grafana-linear` Secret and the
+`grafana_linear_api_key/password` field from the Homelab vault. The EDG key
+needs read and issue creation/update permissions. Each rule UID, alert
+fingerprint and UTC start time identifies one Homelab issue. Grafana firing
+repeats reuse that issue ID. On recovery, the relay records Grafana's end
+time and moves the original issue to Done. Administrative closures (for
+example, rule removal) leave it open for review.
 
 For intake, match the fingerprint and start time against the Grafana
 Alertmanager API (`/api/alertmanager/grafana/api/v2/alerts`). Check the
