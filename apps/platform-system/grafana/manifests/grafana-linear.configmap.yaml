@@ -6,6 +6,7 @@ metadata:
   namespace: platform-system
 data:
   relay.py: |-
+    import hashlib
     import json
     import os
     import re
@@ -64,8 +65,11 @@ data:
             details.append("Synthetic delivery test. No remediation.")
         elif rule in RULES:
             details.append(f"{ORIGIN}/alerting/grafana/{rule}/view")
+        # Linear accepts client-supplied issue IDs only in UUIDv4 format.
+        episode = f"{ORIGIN}/{rule}/{fingerprint}/{start}".encode()
+        issue_id = uuid.UUID(bytes=hashlib.sha256(episode).digest()[:16], version=4)
         return {
-            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{ORIGIN}/{rule}/{fingerprint}/{start}/firing")),
+            "id": str(issue_id),
             "teamId": TEAM,
             "projectId": PROJECT,
             "title": f"[Grafana] {name} · Firing",
@@ -114,7 +118,10 @@ data:
                 if not isinstance(alerts, list) or not alerts:
                     raise ValueError("alerts")
                 issues = [issue_input(alert) for alert in alerts]
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError) as error:
+                reason = str(error)
+                safe_reasons = {"fingerprint", "timestamp", "alerts", "alert", "recovery precedes firing"}
+                print("Invalid notification:", reason if reason in safe_reasons else type(error).__name__, flush=True)
                 return self.send_error(400)
             try:
                 for alert, issue in zip(alerts, issues):
