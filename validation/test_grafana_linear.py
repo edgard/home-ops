@@ -1,6 +1,7 @@
 """Verify the Linear boundary using the same relay source Grafana deploys."""
 
 from pathlib import Path
+from uuid import UUID
 
 import yaml
 
@@ -20,6 +21,7 @@ def test_public_fields_and_episode_identity():
         "annotations": {"summary": "credential-canary"},
     }
     issue = issue_input(alert)
+    assert UUID(issue["id"]).version == 4
     assert "credential-canary" not in str(issue)
     assert issue_input(dict(alert))["id"] == issue["id"]
     assert (
