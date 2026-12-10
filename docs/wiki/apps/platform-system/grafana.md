@@ -11,14 +11,31 @@ The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/g
 own the uptime, Talos and workload views. Keep the uptime dashboard UID and
 its `target` variable stable so Telegram links open the affected target.
 The [alert configuration](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml)
-provisions the rules and the `Telegram` contact point. Its Telegram and Slack
-integrations both deliver firing and resolved notifications. Slack uses its
+provisions the rules and the `Telegram` contact point. Its Telegram, Slack and Linear
+integrations deliver firing and resolved notifications. Slack uses its
 default message format. Scrape and Argo CD coverage use inventories generated
 from Git. The scrape rule notifies
 on shared controller and kube-state-metrics outages, while dependent rules show
 No Data. After a database restore, verify the rule UIDs before enabling notifications. See the
 [recovery checks](../../operations/velero-recovery.md#verify-and-release-writers) and the
 [monitoring runbook](../../architecture/uptime.md) for how to interpret the results.
+
+## Linear delivery and episode verification
+
+The Grafana webhook sends one record per alert to a loopback-only relay in the
+Grafana pod. The relay uses the separate `grafana-linear` Secret and the
+`grafana_linear_api_key/password` field from the Homelab vault. It writes to the
+EDG Homelab project. Each fingerprint, UTC start time, rule and state has a
+stable Linear issue UUID so a repeated notification reuses its identity.
+Firing and resolved updates have separate issues.
+
+For intake, match the fingerprint and start time against the Grafana
+Alertmanager API (`/api/alertmanager/grafana/api/v2/alerts`). Check the
+generator URL against the rule UID and confirm that the episode is still
+firing. A resolved or missing episode requires review before taking action.
+A contact-point test produces a synthetic TestAlert and must never trigger
+remediation. Unknown rule UIDs require manual correlation. The relay excludes
+raw URLs, labels, annotations, and metric values from the Linear payload.
 
 ## Credentials and access
 
