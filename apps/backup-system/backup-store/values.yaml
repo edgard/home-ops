@@ -22,7 +22,7 @@ controllers:
       provision:
         image:
           repository: amazon/aws-cli
-          tag: 2.43.5
+          tag: 2.43.6
         command:
           - /bin/sh
           - /scripts/provision
@@ -78,7 +78,7 @@ controllers:
       freeze:
         image: &rclone
           repository: rclone/rclone
-          tag: 1.76.0
+          tag: 1.76.1
         command:
           - /bin/sh
           - /scripts/snapshot

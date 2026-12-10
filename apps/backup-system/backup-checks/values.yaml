@@ -97,7 +97,7 @@ controllers:
       metadata: &catalog
         image:
           repository: rclone/rclone
-          tag: 1.76.0
+          tag: 1.76.1
         command:
           - rclone
           - copy
