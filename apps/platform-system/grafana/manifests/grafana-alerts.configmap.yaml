@@ -48,6 +48,9 @@ data:
           {{- end -}}
           {{ if eq (len .Alerts) 1 }}{{ with index .Alerts 0 }}{{ if and (eq .Status "firing") .SilenceURL (le (len .SilenceURL) 320) }} · <a href="{{ .SilenceURL | html }}">Silence</a>{{ end }}{{ end }}{{ end }}
           {{- end }}
+    deleteContactPoints:
+      - orgId: 1
+        uid: home-ops-slack
     contactPoints:
       - orgId: 1
         name: Telegram
@@ -61,11 +64,6 @@ data:
               message: '{{ template "homeops.telegram" . }}'
               parse_mode: HTML
               disable_web_page_preview: true
-          - uid: home-ops-slack
-            type: slack
-            disableResolveMessage: false
-            settings:
-              url: $GRAFANA_SLACK_WEBHOOK_URL
           - uid: home-ops-linear
             type: webhook
             disableResolveMessage: false
