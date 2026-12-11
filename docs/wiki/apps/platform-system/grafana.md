@@ -27,10 +27,11 @@ Grafana pod. The webhook sends one JSON record per line using an inline
 template. Its test and delivery paths can both render that template. The
 relay uses the separate `grafana-linear` Secret and the
 `grafana_linear_api_key/password` field from the Homelab vault. The EDG key
-needs read and issue creation/update permissions. Each rule UID, alert
+needs permission to create and update its issues. Each rule UID, alert
 fingerprint and UTC start time identifies one Homelab issue. Grafana firing
-repeats reuse that issue ID. On recovery, the relay records Grafana's end
-time and moves the original issue to Done. Administrative closures (for
+repeats reuse that issue ID. On recovery, the relay records Grafana's UTC end
+time in the title and moves the original issue to Done in one update. It
+preserves the description and discussion. Administrative closures (for
 example, rule removal) leave it open for review.
 
 For intake, match the fingerprint and start time against the Grafana

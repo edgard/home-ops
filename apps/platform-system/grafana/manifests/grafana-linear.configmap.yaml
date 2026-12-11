@@ -81,28 +81,26 @@ data:
         mutation = "mutation($i: IssueCreateInput!) { issueCreate(input: $i) { success } }"
         try:
             result = linear(mutation, {"i": issue})
-            if ((result.get("data") or {}).get("issueCreate") or {}).get("success"):
-                return
         except HTTPError as error:
             if error.code not in (400, 409, 422):
                 raise
-        existing = linear("query($id: String!) { issue(id: $id) { id } }", {"id": issue["id"]})
-        if ((existing.get("data") or {}).get("issue") or {}).get("id") != issue["id"]:
-            raise RuntimeError("Linear did not confirm issue creation")
+            result = json.load(error)
+        if ((result.get("data") or {}).get("issueCreate") or {}).get("success"):
+            return
+        # A repeat insertion of our deterministic primary key is already delivered.
+        errors = result.get("errors", [])
+        if len(errors) == 1:
+            error = errors[0]
+            if (error.get("message") == "conflict on insert of Issue"
+                    and error.get("extensions", {}).get("code") == "INPUT_ERROR"):
+                return
+        raise RuntimeError("Linear did not confirm issue creation")
 
     def recover(issue, end):
-        # Preserve operator edits and record recovery in the same update as closure.
-        query = "query($id: String!) { issue(id: $id) { description state { id } } }"
-        current = (linear(query, {"id": issue["id"]}).get("data") or {})["issue"]
-        note = f"Grafana confirmed recovery (UTC): {end}"
-        description = current["description"] or ""
-        if note in description.splitlines():
-            if current["state"]["id"] == DONE:
-                return
-        else:
-            description += "\n\n" + note
+        # Both fields are deterministic. Retrying preserves the episode and operator notes.
+        title = issue["title"].removesuffix(" · Firing") + f" · Recovered {end}"
         mutation = "mutation($id: String!, $i: IssueUpdateInput!) { issueUpdate(id: $id, input: $i) { success } }"
-        result = linear(mutation, {"id": issue["id"], "i": {"description": description, "stateId": DONE}})
+        result = linear(mutation, {"id": issue["id"], "i": {"title": title, "stateId": DONE}})
         if not ((result.get("data") or {}).get("issueUpdate") or {}).get("success"):
             raise RuntimeError("Linear did not confirm recovery")
 
