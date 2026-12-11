@@ -30,33 +30,29 @@ def test_alert_inventory_matches_desired_configuration(repo_root):
     )
 
 
-def test_grafana_slack_webhook_comes_from_onepassword(repo_root, alert_config):
+def test_grafana_linear_key_is_scoped_to_relay(repo_root, alert_config):
     _, notifications = alert_config
-    (contact_point,) = (
-        point for point in notifications["contactPoints"] if point["name"] == "Telegram"
-    )
-    (slack,) = (
-        receiver
-        for receiver in contact_point["receivers"]
-        if receiver["type"] == "slack"
-    )
-    key = "GRAFANA_SLACK_WEBHOOK_URL"
-    assert slack["settings"] == {"url": f"${key}"}
-
+    (point,) = (p for p in notifications["contactPoints"] if p["name"] == "Telegram")
+    (linear,) = (r for r in point["receivers"] if r["uid"] == "home-ops-linear")
+    assert linear["settings"]["url"] == "http://127.0.0.1:8089/alerts"
     credentials = read_yaml(
-        repo_root / ALERTS.with_name("grafana-credentials.externalsecret.yaml")
+        repo_root / ALERTS.with_name("grafana-linear.externalsecret.yaml")
     )["spec"]
     assert credentials["secretStoreRef"] == {
         "name": "onepassword-store",
         "kind": "ClusterSecretStore",
     }
-    (mapping,) = (item for item in credentials["data"] if item["secretKey"] == key)
-    assert mapping["remoteRef"]["key"] == "grafana_slack_webhook/value"
-
+    assert credentials["data"] == [
+        {
+            "secretKey": "LINEAR_API_KEY",
+            "remoteRef": {"key": "grafana_linear_api_key/password"},
+        }
+    ]
     values = read_yaml((repo_root / ALERTS).parents[1] / "values.yaml")
-    app = values["controllers"]["main"]["containers"]["app"]
-    assert {"secretRef": {"name": credentials["target"]["name"]}} in app["envFrom"]
-    assert key not in app.get("env", {})
+    containers = values["controllers"]["main"]["containers"]
+    ref = {"secretRef": {"name": credentials["target"]["name"]}}
+    assert containers["linear"]["envFrom"] == [ref]
+    assert ref not in containers["app"]["envFrom"]
 
 
 def test_dependency_no_data_has_one_notification_owner(alert_config):
