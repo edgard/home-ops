@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-11] revision | Replace Grafana Slack delivery with Linear
+
+The [Grafana runbook](apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
+covers the incident lifecycle. Provisioning removes the retired Slack receiver
+by UID on both rollout and restore.
+
 ## [2026-12-10] revision | Stage Grafana delivery to Linear
 
 The [Grafana runbook](apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
@@ -11,7 +17,7 @@ recovery, and the synthetic intake test during parallel delivery.
 
 ## [2026-12-09] revision | Deliver Grafana alerts to Slack
 
-The [Grafana procedure](apps/platform-system/grafana.md#slack-webhook-rollout-and-rollback)
+The [Grafana procedure](apps/platform-system/grafana.md#retired-slack-receiver)
 documents the 1Password webhook, credential-first rollout and receiver deletion
 in Grafana. The Slack integration shares the existing contact point and
 notification policy with Telegram.

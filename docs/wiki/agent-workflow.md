@@ -116,7 +116,7 @@ controllers:
 - Declare application uptime on the frontend Service. Check its opt-in label,
   `http` port, probe URL and release identity when changing the route.
   Keep Jellyfin `/health`, CrossWatch `/healthz` and the explicit storage readiness probe.
-- Grafana evaluates uptime and scrape health and delivers Telegram and Slack notifications.
+- Grafana evaluates uptime and scrape health and delivers Telegram and Linear notifications.
   Operators open the uptime dashboard directly in Grafana. All components depend
   on the single node. See [monitoring](architecture/uptime.md) for diagnosis.
 
