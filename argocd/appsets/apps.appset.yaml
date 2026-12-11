@@ -53,16 +53,19 @@ spec:
   templatePatch: |-
     spec:
       sources:
-        - repoURL: {{ .chart.repo | quote }}
-          chart: {{ dig "chart" "name" "" . | quote }}
-          path: {{ dig "chart" "path" "" . | quote }}
-          targetRevision: {{ .chart.version | quote }}
+        {{- $app := . }}
+        {{- with dig "chart" (dict) $app }}
+        - repoURL: {{ .repo | quote }}
+          chart: {{ dig "name" "" . | quote }}
+          path: {{ dig "path" "" . | quote }}
+          targetRevision: {{ .version | quote }}
           helm:
             valueFiles:
-              - {{ printf "$values/%s/values.yaml" .path.path | quote }}
-            {{- if hasKey . "crdSource" }}
+              - {{ printf "$values/%s/values.yaml" $app.path.path | quote }}
+            {{- if hasKey $app "crdSource" }}
             skipCrds: true
             {{- end }}
+        {{- end }}
         - repoURL: {{ .values.repoURL | quote }}
           targetRevision: {{ .values.revision | quote }}
           ref: values
