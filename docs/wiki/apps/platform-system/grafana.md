@@ -11,9 +11,8 @@ The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/g
 own the uptime, Talos and workload views. Keep the uptime dashboard UID and
 its `target` variable stable so Telegram links open the affected target.
 The [alert configuration](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml)
-provisions the rules and the `Telegram` contact point. Its Telegram, Slack and Linear
-integrations deliver firing and resolved notifications. Slack uses its
-default message format. Scrape and Argo CD coverage use inventories generated
+provisions the rules and the `Telegram` contact point. Its Telegram and Linear
+integrations deliver firing and resolved notifications. Scrape and Argo CD coverage use inventories generated
 from Git. The scrape rule notifies
 on shared controller and kube-state-metrics outages, while dependent rules show
 No Data. After a database restore, verify the rule UIDs before enabling notifications. See the
@@ -53,30 +52,12 @@ the rotated login. Create named operator accounts in Grafana.
 Their roles and credentials are stored in the Grafana database and included
 in the backup of its appdata claim.
 
-## Slack webhook rollout and rollback
+## Retired Slack receiver
 
-1. In Slack, enable Incoming Webhooks for the Grafana app and authorize a
-   webhook for the private alerts channel. The installer needs to be
-   a member of that channel. Store the URL in the concealed `value` field of
-   the `grafana_slack_webhook` item in the `Homelab` vault.
-2. Deploy the ExternalSecret mapping through Git first. After Argo CD syncs
-   it, verify the `platform-system/grafana-credentials` ExternalSecret is Ready
-   and its target Secret contains a nonempty `GRAFANA_SLACK_WEBHOOK_URL` key
-   without displaying the value. This gives ESO time to deliver the key before
-   the notification configuration can restart Grafana.
-3. Deploy the Slack receiver through Git. Reloader restarts Grafana when its
-   Secret or alert ConfigMap changes. Confirm the new rollout is Ready and
-   both integrations appear under `Telegram` in Grafana. Verify both channels
-   receive a firing and a resolved message from a controlled alert using the
-   existing policy.
-
-To roll back, remove the Slack receiver and add a `deleteContactPoints` entry
-for `orgId: 1` and `uid: home-ops-slack` to `notifications.yaml` in the same Git
-change. Grafana stores provisioned receivers in SQLite, so omitting the receiver
-alone leaves it active. After sync and restart, verify `Telegram` lists only its
-Telegram integration and still delivers alerts. Then remove the ExternalSecret
-mapping and retire the Slack webhook. Keep the deletion entry until all Grafana
-instances or restored databases that had the receiver have applied it.
+Grafana persists provisioned receivers in SQLite. The alerting configuration
+explicitly deletes `home-ops-slack` so database restores also remove the
+retired integration. Under the `Telegram` contact point, verify the Telegram
+and Linear integrations after a restore.
 
 ## Sources
 
