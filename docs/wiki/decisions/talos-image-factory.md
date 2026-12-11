@@ -1,7 +1,7 @@
 # Preserve the Talos Image Factory installer
 
 Purpose: record the upgrade image constraint for the single node.
-Status: current. Reviewed against: `46c0ab2a` and this revision.
+Status: current. Reviewed against: `f2e6b486` and this revision.
 
 [PR #394](https://github.com/edgard/home-ops/pull/394) corrected the Talos
 upgrade path to use the installer specified by the committed machine
@@ -26,8 +26,9 @@ describes disk identification, network setup and pool enrollment.
 
 Renovate's Ansible manager reads the image from the bootstrap patch. The
 package lookup uses stable `ghcr.io/siderolabs/installer-base` tags published
-with [Talos releases](https://github.com/siderolabs/talos/releases/tag/v1.14.6), preserving the
-factory schematic path in the patch. The custom regex manager reads the
+with each [Talos release](https://github.com/siderolabs/talos/releases), preserving the
+factory schematic path in the patch. The target version lives only in the
+control-plane patch and the TalosUpgrade. The custom regex manager reads the
 annotated TalosUpgrade version. Both dependencies share a Talos release PR,
 including patch updates; patches and minors automerge after CI, while major
 and rollback updates require review. Moving either input requires updating its

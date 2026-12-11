@@ -1,7 +1,7 @@
 # Source catalog
 
 Purpose: locate the evidence used to build and maintain this wiki.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `f2e6b486` and this revision.
 
 The immutable starting snapshot is Git commit
 [`2b1488a2`](https://github.com/edgard/home-ops/tree/2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b).
@@ -24,6 +24,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | External infrastructure | [Terraform](../../terraform) and [provider lock](../../terraform/.terraform.lock.hcl) | [Terraform](architecture/terraform.md) |
 | Enforced contracts | [Test guide](../../validation/README.md), [Python metadata](../../pyproject.toml), [Python lock](../../uv.lock), [native adapters and safety checks](../../validation), and [CI](../../.github/workflows/ci.yml) | [Validation](architecture/validation.md) |
 | Dependency maintenance | [Renovate configuration](../../.renovaterc.json5) and [CronJob configuration](../../apps/selfhosted/renovate-operator/values.yaml) | [Renovate](apps/selfhosted/renovate-operator.md), [Talos installer](decisions/talos-image-factory.md) |
+| Planning records | [OpenSpec configuration](../../openspec/config.yaml) and [change proposals, including archived ones](../../openspec/changes) | [Agent workflow](agent-workflow.md#openspec) |
 
 ## Decision evidence
 
@@ -40,6 +41,14 @@ catalog is a guide to it, not a copy of all tracked files.
   [health probes, PR #412](https://github.com/edgard/home-ops/pull/412),
   [Plex removal, PR #413](https://github.com/edgard/home-ops/pull/413), and
   [LAN discovery, PR #414](https://github.com/edgard/home-ops/pull/414)
+- [Telemetry storage, PR #521](https://github.com/edgard/home-ops/pull/521)
+- [Envoy Gateway ingress cutover, PR #534](https://github.com/edgard/home-ops/pull/534)
+- [Tuppr upgrade automation, PR #537](https://github.com/edgard/home-ops/pull/537)
+- [1Password secret migration, PR #569](https://github.com/edgard/home-ops/pull/569)
+- [Restic retirement, PR #574](https://github.com/edgard/home-ops/pull/574)
+- [Grafana Linear delivery, PR #604](https://github.com/edgard/home-ops/pull/604),
+  [incident closure, PR #606](https://github.com/edgard/home-ops/pull/606), and
+  [Slack retirement, PR #609](https://github.com/edgard/home-ops/pull/609)
 
 These PRs explain the current design. Retired components and routine version
 updates are not treated as current architecture. External upstream docs may be
