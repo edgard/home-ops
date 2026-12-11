@@ -3,6 +3,18 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-11] revision | Catalog planning records and current design evidence
+
+The [source catalog](sources.md) lists the OpenSpec planning records as a source
+area and adds the merged PRs that now explain the Envoy Gateway cutover, Tuppr
+upgrades, 1Password secrets, Restic retirement and Grafana Linear delivery.
+The [installer decision](decisions/talos-image-factory.md) no longer pins its
+release evidence to one Talos tag; the target version stays in the control-plane
+patch and the TalosUpgrade. Checked the app catalog, monitoring, storage,
+recovery, secrets and validation pages against sources changed since their
+reviewed commits; the remaining differences are dependency bumps that no page
+copies.
+
 ## [2026-12-11] revision | Replace Grafana Slack delivery with Linear
 
 The [Grafana runbook](apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
