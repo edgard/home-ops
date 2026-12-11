@@ -31,23 +31,24 @@ def test_public_fields_and_episode_identity():
     assert issue_input(dict(alert, start="2026-12-10T22:00:00Z"))["id"] != issue["id"]
     assert "No remediation" in issue_input(dict(alert, rule="test"))["description"]
 
-    current = {"description": "Operator notes", "state": {"id": "active"}}
     writes = []
 
     def linear(query, variables):
-        if query.startswith("query"):
-            return {"data": {"issue": current}}
+        assert "issueUpdate" in query
         writes.append(variables)
-        current.update(
-            description=variables["i"]["description"],
-            state={"id": variables["i"]["stateId"]},
-        )
         return {"data": {"issueUpdate": {"success": True}}}
 
     relay["linear"] = linear
     for _ in range(2):
         relay["recover"](issue, "2026-12-10T21:30:00Z")
-    assert len(writes) == 1 and writes[0]["id"] == issue["id"]
-    assert "Operator notes" in current["description"]
-    assert "2026-12-10T21:30:00Z" in current["description"]
-    assert current["state"]["id"] == relay["DONE"]
+    assert (
+        writes[0]
+        == writes[1]
+        == {
+            "id": issue["id"],
+            "i": {
+                "title": "[Grafana] Uptime probe failed · Recovered 2026-12-10T21:30:00Z",
+                "stateId": relay["DONE"],
+            },
+        }
+    )
