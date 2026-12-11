@@ -3,7 +3,7 @@
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
 Status: current. Reviewed against: `6287438e` and this revision.
 
-Grafana sends notifications through [Telegram and Slack](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
+Grafana sends notifications through [Telegram and Linear](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
 
 ## Inspect monitoring
