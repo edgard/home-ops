@@ -53,14 +53,17 @@ def applications(root):
     assert paths, f"no applications discovered: {root}"
     result = []
     for path in paths:
-        for name in ("app.yaml", "values.yaml"):
-            assert (path / name).is_file(), f"missing {path / name}"
-        metadata, values = (
-            read_yaml(path / name) for name in ("app.yaml", "values.yaml")
-        )
-        assert isinstance(metadata, dict) and isinstance(values, dict), (
-            f"invalid application: {path}"
-        )
+        assert (path / "app.yaml").is_file(), f"missing {path / 'app.yaml'}"
+        metadata = read_yaml(path / "app.yaml")
+        assert isinstance(metadata, dict), f"invalid application: {path}"
+        if "chart" in metadata:
+            values_path = path / "values.yaml"
+            assert values_path.is_file(), f"missing {values_path}"
+            values = read_yaml(values_path)
+        else:
+            # Manifest-only apps carry no chart and no chart values.
+            values = {}
+        assert isinstance(values, dict), f"invalid application: {path}"
         result.append(Application(path, metadata, values))
     return result
 

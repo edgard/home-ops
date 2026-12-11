@@ -1,0 +1,4 @@
+---
+# Manifest-only app: KubeVirt and CDI ship no maintained Helm chart, so the
+# pinned upstream release manifests are vendored under manifests/ verbatim.
+{}

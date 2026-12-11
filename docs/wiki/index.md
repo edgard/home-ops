@@ -95,6 +95,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Reloader](apps/platform-system/reloader.md)
 - [Tailscale router](apps/platform-system/tailscale-router.md)
 - [Tuppr](apps/platform-system/tuppr.md)
+- [KubeVirt](apps/platform-system/kubevirt.md)
 
 ### Self-hosted
 

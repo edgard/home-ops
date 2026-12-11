@@ -96,6 +96,9 @@ def validate(root):
         for app in apps:
             label = f"{app.category}/{app.name}"
             print(f"Validating {label}", flush=True)
+            if "chart" not in app.metadata:
+                # Manifest-only apps are covered by the raw-manifest checks.
+                continue
             chart = app.metadata["chart"]
             repo, pin = chart["repo"], chart["version"]
             assert isinstance(repo, str) and isinstance(pin, str) and repo and pin, (

@@ -302,6 +302,7 @@ data:
                         or app_expected("karakeep")
                         or app_expected("kube-state-metrics")
                         or app_expected("kubelet-csr-approver")
+                        or app_expected("kubevirt")
                         or app_expected("metrics-server")
                         or app_expected("multus")
                         or app_expected("node-exporter")

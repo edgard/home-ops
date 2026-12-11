@@ -11,6 +11,10 @@ spec:
   destinations:
     - namespace: platform-system
       server: https://kubernetes.default.svc
+    - namespace: kubevirt
+      server: https://kubernetes.default.svc
+    - namespace: cdi
+      server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: "*"
       kind: "*"
