@@ -1,4 +1,14 @@
 ---
-# Manifest-only app: KubeVirt and CDI ship no maintained Helm chart, so the
-# pinned upstream release manifests are vendored under manifests/ verbatim.
+# Platform application metadata for Argo CD.
+#
+# This is a manifest-only app: KubeVirt has no maintained Helm chart, so
+# apps/platform-system/kubevirt/manifests vendors the upstream release
+# manifests unmodified, byte-for-byte (KubeVirt v1.10.0,
+# https://github.com/kubevirt/kubevirt/releases/tag/v1.10.0; CDI v1.67.0,
+# https://github.com/kubevirt/cdi-container-data-importer/releases/tag/v1.67.0).
+# manifests/checksums.sha256 records the pinned release checksums and
+# validation/test_vendored_manifests.py enforces them; the repo formatting
+# and lint gates exclude this directory so the vendored bytes are never
+# rewritten. Bump by re-downloading the release assets, updating the
+# checksums, and reviewing the diff as its own change.
 {}

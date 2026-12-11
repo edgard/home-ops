@@ -9,8 +9,11 @@ Status: current. Reviewed against: `01a7f6ab` and this revision.
 
 The app at `apps/platform-system/kubevirt/` is manifest-only: the upstream
 release manifests for KubeVirt v1.10.0 (operator and KubeVirt CR) and CDI
-v1.67.0 (operator and CDI CR) are vendored verbatim, each with a provenance
-comment naming its release. The custom resources keep their upstream defaults.
+v1.67.0 (operator and CDI CR) are vendored unmodified, byte-for-byte.
+`manifests/checksums.sha256` records the pinned release checksums,
+`validation/test_vendored_manifests.py` enforces them, and the repository
+formatting and lint gates exclude the directory so the vendored bytes are
+never rewritten. The custom resources keep their upstream defaults.
 The release manifests create the `kubevirt` and `cdi` namespaces, and both are
 destinations of the `platform-system` AppProject; the Application itself
 deploys to `platform-system`.
@@ -42,7 +45,8 @@ health is tracked through pod status and the KubeVirt and CDI resource status.
 Upgrades are separate changes: bump both pinned release sets in Git, apply with
 guests stopped where possible, and never let an upgrade ride along with
 unrelated work. Renovate does not track the raw release YAML, so bumps are
-manual.
+manual. From `manifests/`, `shasum -a 256 -c checksums.sha256` verifies the
+vendored bytes against the pinned release checksums.
 
 Inspect the platform with:
 

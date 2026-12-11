@@ -2,7 +2,7 @@
 
 ## 1. Manifest-only app support
 
-- [x] 1.1 Extend `argocd/appsets/apps.appset.yaml` so the Helm chart source is emitted only when `app.yaml` declares a `chart:` block; verify existing child Applications render identically (dry-run diff or `argocd app diff` on sampled apps) before merging
+- [x] 1.1 Extend `argocd/appsets/apps.appset.yaml` so the Helm chart source is emitted only when `app.yaml` declares a `chart:` block; verify existing child Applications render identically (dry-run diff or `argocd app diff` on sampled apps) before merging; verified via an offline helm template harness comparing old and new templatePatch output across app shapes (cluster-side diff deferred to 2.2)
 
 ## 2. KubeVirt platform
 

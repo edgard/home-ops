@@ -2,6 +2,8 @@
 ignore: |
   .ansible/
   .venv/
+  # Vendored upstream release manifests stay byte-identical to their pins.
+  apps/platform-system/kubevirt/manifests/
 
 extends: default
 

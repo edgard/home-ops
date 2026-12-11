@@ -4,6 +4,8 @@ gitignore_excludes: true
 exclude:
   - ".ansible/**"
   - ".venv/**"
+  # Vendored upstream release manifests stay byte-identical to their pins.
+  - "apps/platform-system/kubevirt/manifests/**"
 formatter:
   type: basic
   force_quote_style: double
