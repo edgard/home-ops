@@ -126,7 +126,7 @@ controllers:
       app:
         image:
           repository: getmeili/meilisearch
-          tag: v1.60.0
+          tag: v1.60.1
         args:
           - /bin/meilisearch
           - --upgrade-db
