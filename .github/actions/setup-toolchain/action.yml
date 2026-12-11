@@ -39,7 +39,7 @@ runs:
     - name: Set Up uv
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
-        version: "0.13.13"
+        version: "0.13.14"
         enable-cache: true
         cache-dependency-glob: uv.lock
 
@@ -66,7 +66,7 @@ runs:
 
     - name: Set Up pluto
       if: ${{ inputs.profile == 'lint' }}
-      uses: FairwindsOps/pluto/github-action@436c77cea5a73e95a1a1d8a64e5177f0b3942fc0 # v5.24.6
+      uses: FairwindsOps/pluto/github-action@34b8b64abd66f0360a16b66c6101e03e1e648910 # v5.24.7
       with:
         # renovate: datasource=docker depName=us-docker.pkg.dev/fairwinds-ops/oss/pluto
         IMAGE_TAG: v5.23
