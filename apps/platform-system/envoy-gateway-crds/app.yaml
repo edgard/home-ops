@@ -2,4 +2,4 @@
 chart:
   repo: oci://docker.io/envoyproxy/gateway-crds-helm
   path: "."
-  version: v1.10.0
+  version: 1.10.1
