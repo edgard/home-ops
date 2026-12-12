@@ -27,7 +27,6 @@ def validate(root):
     apps = applications(root)
     check_selection(root)
     inventory = manifests(root, apps)
-    sources = inventory.yaml.copy()
     assert len({app.name for app in apps}) == len(apps), "duplicate application names"
     version = read_yaml(
         root
@@ -36,7 +35,9 @@ def validate(root):
     assert isinstance(version, str) and version, "missing Kubernetes target"
     with TemporaryDirectory(prefix="home-ops-validation-") as temporary:
         output = Path(temporary)
-        sources += configmaps.render(root, inventory.configmaps, output / "configmaps")
+        sources = inventory.yaml + configmaps.render(
+            root, inventory.configmaps, output / "configmaps"
+        )
         inputs = []
         for path in sources:
             folder = path.parent.parent

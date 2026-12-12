@@ -193,3 +193,36 @@ def test_recovery_includes_raw_claims_and_rejects_ambiguous_sources(
         invalid = pvc | {"spec": pvc["spec"] | {k: v}}
         with pytest.raises(ValueError, match="binding"):
             list(claims.managed_claims([invalid]))
+
+
+def test_missing_claims_block_handoff_before_binding_lookup(module_loader, repo_root):
+    import yaml
+
+    storage = module_loader("platform/filter_plugins/storage.py")
+    storage_class = (
+        repo_root
+        / "apps/kube-system/zfs-localpv/manifests/zfs-localpv-appdata.storageclass.yaml"
+    )
+    resources = {
+        "Namespace": [{"metadata": {"uid": "cluster"}}],
+        "StorageClass": [yaml.safe_load(storage_class.read_text())],
+        "PersistentVolumeClaim": [],
+        "PersistentVolume": [],
+        "ZFSVolume": [],
+    }
+    inventory = [
+        {"item": {"kind": kind}, "resources": rows, "api_found": True}
+        for kind, rows in resources.items()
+    ]
+    desired = [{"metadata": {"namespace": "app", "name": "data"}}]
+    for mode, missing in (
+        ("existing", "app/data, media/media"),
+        ("empty", "app/data, media/media"),
+        ("prepare", "media/media"),
+    ):
+        with pytest.raises(
+            AnsibleFilterError, match=f"^Missing required PVCs: {missing}$"
+        ):
+            storage.storage_bindings(
+                desired, inventory, "dpool/k8s\tfilesystem\t12", [], mode
+            )

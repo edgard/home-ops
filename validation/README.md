@@ -39,6 +39,16 @@ Format also needs OpenTofu for formatting. Tests needs no operator CLI, native
 Kubernetes CLI, collection installation, credentials, or live services. JUnit
 results are retained even on failure; Quality Gate requires every job to succeed.
 
+## Application selection
+
+Before pulling charts, [discovery](sources.py) checks the root target and
+Git generator, category project and namespace, server and release name.
+It recognizes the repository's two template branches, including the CRD
+checkout and Helm skipCrds switch. The values alias must select the same
+repository and master revision as the app directory. Only the matching
+app's values.yaml is supported. Extend the [Helm adapter](helm.py) and the
+check together before adding overrides or changing the template structure.
+
 ## Workload inputs
 
 `task generate:check` checks the assets present and the alert inventory offline.
@@ -51,6 +61,12 @@ volumes, item paths, static file subPaths and explicit imagePullSecrets.
 Optional references may be absent. Service-account injection, credential
 validity and arbitrary operator custom fields are outside this check.
 Dynamic file selections fail closed. There are no approved dynamic exceptions.
+
+For each of the six media Deployments the verifier must mount the full
+boot directory at `/storage-check`, the media PVC at `/media` and its own
+wave -1 script ConfigMap at `/verification`. All three mounts must be
+unambiguous and read-only. Either automatic reload or explicit reload of
+the verifier map is supported. Main-container mounts are independent.
 
 The independent ExternalSecret check accepts implicit and explicit targets.
 A Replace template supplies only its output keys. The Argo credential object's

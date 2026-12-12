@@ -10,6 +10,17 @@ def render_chart(app, charts, output, version, run):
     assert isinstance(repo, str) and isinstance(pin, str) and repo and pin, (
         f"{label}: missing chart repository/version"
     )
+    if repo.startswith("oci://"):
+        assert chart.get("path") == "." and "name" not in chart, (
+            f"{label}: OCI chart path or name"
+        )
+    else:
+        assert "path" not in chart and chart.get("name"), (
+            f"{label}: Helm chart path or name"
+        )
+    assert "crdSource" not in app.metadata or app.metadata["crdSource"], (
+        f"{label}: empty CRD source"
+    )
     name = chart.get("name", repo.rsplit("/", 1)[-1])
     assert name and Path(name).name == name and name not in {".", ".."}, (
         f"{label}: invalid chart name"

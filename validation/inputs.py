@@ -138,24 +138,40 @@ def check_media(app, doc, pod, maps):
         "configmap.reloader.stakater.com/reload", ""
     ).split(","):
         raise SourceError(label)
-    volumes = {
-        v["name"] for v in pod["volumes"] if v.get("configMap") == {"name": name}
+    verifiers = [
+        c for c in pod.get("initContainers", []) if c["name"] == "verify-media"
+    ]
+    if len(verifiers) != 1 or verifiers[0].get("command") != [
+        "/bin/sh",
+        "-e",
+        "/verification/verify-media.sh",
+    ]:
+        raise SourceError(label)
+    required = {
+        "/storage-check": {
+            "hostPath": {"path": "/run/home-ops-storage", "type": "DirectoryOrCreate"}
+        },
+        "/media": {"persistentVolumeClaim": {"claimName": "media"}},
+        "/verification": {"configMap": {"name": name}},
     }
-    for init in pod.get("initContainers", []):
+    for path, source in required.items():
+        mounts = [
+            m
+            for m in verifiers[0].get("volumeMounts", [])
+            if m["mountPath"] == path or m["mountPath"].startswith(path + "/")
+        ]
+        if len(mounts) != 1:
+            raise SourceError(f"{label} mount {path}")
+        mount = mounts[0]
+        volumes = [v for v in pod.get("volumes", []) if v["name"] == mount["name"]]
         if (
-            init["name"] == "verify-media"
-            and init.get("command")
-            == ["/bin/sh", "-e", "/verification/verify-media.sh"]
-            and any(
-                m["name"] in volumes
-                and m.get("readOnly") is True
-                and m["mountPath"] == "/verification"
-                and not m.get("subPath")
-                for m in init.get("volumeMounts", [])
-            )
+            mount["mountPath"] != path
+            or mount.get("readOnly") is not True
+            or "subPath" in mount
+            or "subPathExpr" in mount
+            or volumes != [{"name": mount["name"], **source}]
         ):
-            return
-    raise SourceError(label)
+            raise SourceError(f"{label} mount {path}")
 
 
 def check_inputs(documents, manifests):
@@ -231,8 +247,7 @@ def check_inputs(documents, manifests):
         if path.parent.parent.parent.name == "media"
         and path.name == f"{path.parent.parent.name}-verify-media.configmap.jsonnet"
     }
-    verified &= owned
-    if MEDIA - verified:
-        raise SourceError(f"Missing media verifier: {sorted(MEDIA - verified)}")
+    if missing := MEDIA - (verified & owned):
+        raise SourceError(f"Missing media verifier: {sorted(missing)}")
     if stale := EXTERNAL.keys() - used:
         raise SourceError(f"Unused external input contracts: {sorted(stale)}")

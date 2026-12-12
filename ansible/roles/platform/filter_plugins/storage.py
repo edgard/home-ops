@@ -229,8 +229,8 @@ def verified_csi(claim, pv, zvols, datasets, handles):
 def storage_bindings(desired, inventory, dataset_log, recovery, mode):
     preparing = mode == "prepare"
     fresh = preparing or mode == "empty"
-    resources = {r["item"]["kind"]: r["resources"] for r in inventory}
     require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
+    resources = {r["item"]["kind"]: r["resources"] for r in inventory}
     cluster_uid = resources["Namespace"][0]["metadata"]["uid"]
     datasets = native_datasets(dataset_log)
     manifests = {claim_key(c): c for c in desired}
@@ -246,6 +246,9 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
     pvs = {r["metadata"]["name"]: r for r in resources["PersistentVolume"]}
     zvols = {r["metadata"]["name"]: r for r in resources["ZFSVolume"]}
     require_storage_class(resources)
+    required = set(static) if preparing else expected | set(static)
+    if absent := sorted(required - pvcs.keys()):
+        raise AnsibleFilterError(f"Missing required PVCs: {', '.join(absent)}")
     managed = {
         k
         for k, v in pvcs.items()
@@ -277,7 +280,6 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
             missing.append(manifests[key])
             continue
         if fresh and key in expected:
-            require(claim, f"Missing claim {key}")
             require_prepared_claim(claim, manifests[key]["spec"], cluster_uid)
             if preparing and claim["status"]["phase"] == "Pending":
                 continue

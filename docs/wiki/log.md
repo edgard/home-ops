@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-12] revision | Check deployment inputs and report missing claims
+
+[Validation](architecture/validation.md) and [GitOps delivery](architecture/gitops-delivery.md)
+explain source selection, verifier mounts and Argo access.
+[Storage](architecture/storage.md) covers missing claims at handoff.
+The [agent workflow](agent-workflow.md) covers rebuilding an affected environment.
+
 ## [2026-12-12] revision | Validate workload inputs and investigate orphan warnings
 
 [Validation](architecture/validation.md) describes required references and
