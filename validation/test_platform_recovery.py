@@ -160,3 +160,36 @@ def test_retained_appdata_cannot_enter_empty_site_preparation(module_loader):
         storage.require_empty_site_inventory(
             {}, {}, {"dpool/k8s", "dpool/k8s/old"}, {}, {}
         )
+
+
+def test_recovery_includes_raw_claims_and_rejects_ambiguous_sources(
+    module_loader, tmp_path
+):
+    import yaml
+
+    claims = module_loader("platform/files/claims.py")
+    manifests = tmp_path / "apps/media/example/manifests"
+    manifests.mkdir(parents=True)
+    pvc = {
+        "kind": "PersistentVolumeClaim",
+        "metadata": {"name": "data", "namespace": "media"},
+        "spec": {"accessModes": ["ReadWriteOnce"]},
+    }
+    path = manifests / "claim.yaml"
+    path.write_text(yaml.safe_dump(pvc))
+    assert (
+        claims.render_claims(tmp_path)[0]["spec"]["storageClassName"] == "zfs-appdata"
+    )
+    (manifests / "duplicate.yml").write_text(path.read_text())
+    with pytest.raises(ValueError, match="duplicate"):
+        claims.render_claims(tmp_path)
+    for k, v in (
+        ("storageClassName", ""),
+        ("dataSourceRef", {"name": "old"}),
+        ("volumeName", "old"),
+        ("selector", {"matchLabels": {"a": "b"}}),
+        ("volumeMode", "Block"),
+    ):
+        invalid = pvc | {"spec": pvc["spec"] | {k: v}}
+        with pytest.raises(ValueError, match="binding"):
+            list(claims.managed_claims([invalid]))

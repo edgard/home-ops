@@ -18,9 +18,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 3. Storage inventory and coverage
 
-- [ ] 3.1 Extract pure claim classification in the platform role. Verify raw and rendered default-class claims, static exceptions, duplicate names, unsupported selectors, prebinding, sources and modes in fixtures.
-- [ ] 3.2 Compare bounded recovery selection with independent full-render enumeration and both Velero schedules. Demonstrate rejection of omitted claims, implicit claim templates and unenrolled namespaces.
-- [ ] 3.3 Exercise chart unavailability before claim mutation and verify recovery uses only candidate charts from committed inputs. Check storage, backup-recovery, Velero app and recovery pages against the resulting inventory.
+- [x] 3.1 Extract pure claim classification in the platform role. Verify raw and rendered default-class claims, static exceptions, duplicate names, unsupported selectors, prebinding, sources and modes in fixtures.
+- [x] 3.2 Compare bounded recovery selection with independent full-render enumeration and both Velero schedules. Demonstrate rejection of omitted claims, implicit claim templates and unenrolled namespaces.
+- [x] 3.3 Exercise chart unavailability before claim mutation and verify recovery uses only candidate charts from committed inputs. Check storage, backup-recovery, Velero app and recovery pages against the resulting inventory.
 
 ## 4. Platform orchestration
 

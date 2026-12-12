@@ -1,5 +1,8 @@
 """Small data and credential guards applied to actual deployment output."""
 
+import runpy
+from pathlib import Path
+
 import yaml
 
 
@@ -16,6 +19,9 @@ def check_resources(documents):
         if kind not in {"Deployment", "StatefulSet"}:
             continue
         pod = spec.get("template", {}).get("spec", {})
+        assert not spec.get("volumeClaimTemplates"), (
+            f"unsupported claim templates: {label}"
+        )
         claims = [
             volume["persistentVolumeClaim"]
             for volume in pod.get("volumes", [])
@@ -99,6 +105,25 @@ def check_velero_coverage(rendered_apps, raw):
         for doc in raw
         if doc["kind"] == "PersistentVolumeClaim"
     )
+    # Exercise production discovery against these renders without another Helm pull.
+    root = Path(__file__).resolve().parents[1]
+    recovery = runpy.run_path(str(root / "ansible/roles/platform/files/claims.py"))
+    desired = recovery["render_claims"](root, rendered_apps)
+    actual = {
+        (c["metadata"]["namespace"], c["metadata"]["name"]): c["spec"] for c in desired
+    }
+    expected = {}
+    seen = set()
+    for ns, doc in claims:
+        key = ns, doc["metadata"]["name"]
+        assert key not in seen, f"duplicate PVC {key}"
+        seen.add(key)
+        if key not in recovery["STATIC"]:
+            expected[key] = {"storageClassName": "zfs-appdata"} | doc["spec"]
+    for key in actual.keys() | expected.keys():
+        assert actual.get(key) == expected.get(key), (
+            f"recovery inventory mismatch: {key}"
+        )
     schedules = {
         doc["metadata"]["name"]: doc["spec"]["template"]
         for doc in rendered_apps["backup-system", "velero"]
