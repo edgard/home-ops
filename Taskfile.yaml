@@ -51,7 +51,7 @@ tasks:
       - python:check
     cmds:
       - |
-        version=0.22.0
+        version=$("{{.VENV_PYTHON}}" -c 'from validation.configmaps import VERSION; print(VERSION[1:])')
         case "$(uname -s)-$(uname -m)" in
           Darwin-arm64) platform=darwin_arm64; sha=112534191b6e27f2ae01bb80c6ab82950fb7bf5772e2e81c5472f59a069700f5 ;;
           Darwin-x86_64) platform=darwin_amd64; sha=2ada40ece13e8b4e1f37c06315783110c84b496963b0b8b90809daf69df7dfc9 ;;

@@ -1,6 +1,7 @@
 """Validate literal ConfigMap imports and run Argo's Jsonnet engine offline."""
 
 import argparse
+import ctypes
 import json
 import os
 import re
@@ -9,7 +10,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from validation.sources import SourceError
+from validation.sources import SourceError, applications, manifests
 
 ENGINE = Path(sys.executable).with_name("jsonnet")
 VERSION = "v0.22.0"
@@ -84,16 +85,17 @@ def evaluate(root, path, tracked, work):
     def capture(match):
         if not (source := match[1]):
             return match[0]
-        p = Path(os.path.abspath(path.parent / source))
-        if p.parent not in (
-            app / "config",
-            app / "scripts",
-            app / "dashboards",
-            app / "alerting",
-            app.parent / "scripts",
-        ):
+        # Match the entire spelling before touching the filesystem. Even
+        # normalized detours through symlinks are outside this grammar.
+        if source.rpartition("/")[0] not in {
+            "../config",
+            "../scripts",
+            "../dashboards",
+            "../alerting",
+            "../../scripts",
+        }:
             raise ValueError
-        text = stage(p).read_bytes().decode()
+        text = stage(Path(os.path.abspath(path.parent / source))).read_bytes().decode()
         if "\0" in text:
             raise ValueError
         inputs[source] = text
@@ -112,31 +114,37 @@ def evaluate(root, path, tracked, work):
         or set(spec["data"].values()) != inputs.keys()
     ):
         raise ValueError
+    if (
+        app.parent.name == "media"
+        and meta["name"] == app.name + "-verify-media"
+        and inputs.keys() != {"../../scripts/verify-media.sh"}
+    ):
+        raise ValueError
+    spec["data"] = {key: inputs[src] for key, src in spec["data"].items()}
     actual = json.loads(
         subprocess.check_output(
             [ENGINE, manifest], cwd=work, env={}, timeout=10, stderr=subprocess.DEVNULL
         )
     )
-    if actual != spec | {
-        "data": {key: inputs[source] for key, source in spec["data"].items()}
-    }:
+    if actual != spec:
         raise ValueError
     return actual
 
 
-def manifests(root):
-    paths = sorted((root / "apps").rglob("*.jsonnet"))
-    for path in paths:
-        if (
-            len(path.relative_to(root).parts) != 5
-            or path.parent.name != "manifests"
-            or not path.name.endswith(".configmap.jsonnet")
-            or not (path.parent.parent / "app.yaml").is_file()
-        ):
-            raise SourceError(f"Unsupported manifest: {path}")
-        if any(path.with_suffix(suffix).exists() for suffix in (".yaml", ".yml")):
-            raise SourceError(f"Duplicate YAML producer for {path}")
-    return paths
+def publish(directory, destination):
+    """Atomic no-replace rename. Path.rename can replace an empty directory."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    src, dst = os.fsencode(directory), os.fsencode(destination)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        result = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
+    elif sys.platform == "linux" and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    else:
+        raise SourceError("Atomic recovery publication unavailable")
+    if result:
+        raise SourceError(
+            f"Cannot publish recovery batch: {os.strerror(ctypes.get_errno())}"
+        )
 
 
 def main():
@@ -149,7 +157,7 @@ def main():
         if args.output:
             parser.error("--output requires --recovery")
         with TemporaryDirectory() as work:
-            render(root, manifests(root), Path(work))
+            render(root, manifests(root, applications(root)).configmaps, Path(work))
         return
     if not args.output or args.output.exists():
         parser.error("choose a new private output directory")
@@ -181,9 +189,9 @@ def main():
             doc = json.loads(path.read_text())
             if set(doc["data"]) != expected[doc["metadata"]["name"]]:
                 raise SourceError(f"{path.name}: unexpected recovery keys")
-        args.output.mkdir(mode=0o700)
-        for path in paths:
-            path.rename(args.output / path.name)
+        batch = paths[0].parent
+        batch.chmod(0o700)
+        publish(batch, args.output)
 
 
 if __name__ == "__main__":

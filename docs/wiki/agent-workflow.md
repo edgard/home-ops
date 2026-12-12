@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `6287438e` and this revision.
+Status: current. Reviewed against: `6339c913` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -20,7 +20,9 @@ task deps
 `task deps` installs the pinned go-jsonnet CLI under `.venv/bin`. Run
 `task deps:jsonnet` to refresh it separately. Preserve this environment
 before offline recovery. Check the repo-server's go-jsonnet dependency
-on Argo upgrades and update the Task checksums and validation version together.
+on Argo upgrades. Update the single [renderer pin](../../validation/configmaps.py)
+and all platform archive checksums in [Task](../../Taskfile.yaml). Run
+`task deps:jsonnet` and `task generate:check` before refreshing recovery tooling.
 
 When changing Python dependencies in `pyproject.toml`, update `uv.lock`
 with `uv lock`.

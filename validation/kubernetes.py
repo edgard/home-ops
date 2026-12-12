@@ -13,12 +13,20 @@ from validation import configmaps
 from validation.data import check_paperless, check_resources, check_velero_coverage
 from validation.helm import render_chart
 from validation.schemas import SchemaError, export
-from validation.sources import SourceError, applications, manifest_paths, read_yaml
+from validation.sources import (
+    SourceError,
+    applications,
+    check_selection,
+    manifests,
+    read_yaml,
+)
 
 
 def validate(root):
     apps = applications(root)
-    sources = manifest_paths(root)
+    check_selection(root)
+    inventory = manifests(root, apps)
+    sources = inventory.yaml.copy()
     assert len({app.name for app in apps}) == len(apps), "duplicate application names"
     version = read_yaml(
         root
@@ -27,9 +35,7 @@ def validate(root):
     assert isinstance(version, str) and version, "missing Kubernetes target"
     with TemporaryDirectory(prefix="home-ops-validation-") as temporary:
         output = Path(temporary)
-        sources += configmaps.render(
-            root, configmaps.manifests(root), output / "configmaps"
-        )
+        sources += configmaps.render(root, inventory.configmaps, output / "configmaps")
         raw_documents = [
             doc for path in sources for doc in read_yaml(path, multiple=True)
         ]
