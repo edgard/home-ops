@@ -20,3 +20,10 @@ motivated the edit.
 
 - [Storage](../architecture/storage.md)
 - [Unpackerr](../apps/media/unpackerr.md)
+
+Bazarr, Jellyfin, qBittorrent, Radarr, Sonarr and Unpackerr use the same
+[boot and dataset check](../../../apps/media/_shared/verify-media.sh).
+Each owns a separate ConfigMap, synced before its Deployment and mounted
+read-only in the verifier. Run `task generate` after changing the script.
+A script update restarts the six consumers through Reloader, so allow for
+brief interruptions on the single node.

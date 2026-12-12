@@ -55,9 +55,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 9. Media startup
 
-- [ ] 9.1 Reserve only apps/media/_shared in discovery. Verify malformed app directories still fail and Argo, wiki and alert inventories retain exactly the expected applications.
-- [ ] 9.2 Extract verify-media.sh and generate six independent ConfigMaps. Compare boot ID and mount checks and simulate wrong boot and wrong dataset. Verify read-only init mounts, sync waves and targeted or existing automatic Reloader coverage.
-- [ ] 9.3 Render Bazarr, Jellyfin, qBittorrent, Radarr, Sonarr and Unpackerr independently. Verify independent image bumps, ConfigMaps, reload annotations and unique settings. Reject cross-app startup dependencies. Remove redundant LinuxServer defaults only with identical renders and check the six app pages and shared media decision.
+- [x] 9.1 Reserve only apps/media/_shared in discovery. Verify malformed app directories still fail and Argo, wiki and alert inventories retain exactly the expected applications.
+- [x] 9.2 Extract verify-media.sh and generate six independent ConfigMaps. Compare boot ID and mount checks and simulate wrong boot and wrong dataset. Verify read-only init mounts, sync waves and targeted or existing automatic Reloader coverage.
+- [x] 9.3 Render Bazarr, Jellyfin, qBittorrent, Radarr, Sonarr and Unpackerr independently. Verify independent image bumps, ConfigMaps, reload annotations and unique settings. Reject cross-app startup dependencies. Remove redundant LinuxServer defaults only with identical renders and check the six app pages and shared media decision.
 
 ## 10. Validation and monitoring
 

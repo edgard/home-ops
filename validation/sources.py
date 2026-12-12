@@ -50,6 +50,12 @@ class Application:
 
 def applications(root):
     paths = sorted(path for path in (Path(root) / "apps").glob("*/*") if path.is_dir())
+    shared = Path(root) / "apps/media/_shared"
+    if shared in paths:
+        assert not (shared / "app.yaml").exists(), (
+            "reserved media directory cannot be an application"
+        )
+        paths.remove(shared)
     assert paths, f"no applications discovered: {root}"
     result = []
     for path in paths:

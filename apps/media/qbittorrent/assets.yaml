@@ -1,0 +1,5 @@
+---
+- name: qbittorrent-verify-media
+  wave: -1
+  files:
+    - verify-media.sh=../_shared/verify-media.sh
