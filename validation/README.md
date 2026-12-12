@@ -114,6 +114,21 @@ inputs; do not publish raw configuration payloads in CI logs.
 
 ## Development cycle
 
+Use explicit input errors in operational Python. Optimization removes
+`assert` statements, including those in modules called from Task. Keep
+assertions in tests. Exercise changed guards with normal Python and
+`-OO` in fresh interpreters. Check invalid inputs fail before writes,
+valid output is unchanged and command errors omit input payloads.
+
+When extending permanent validation, describe the failure in the PR and
+show why native tools and existing checks miss it. Compare physical lines in
+`validation/*.py` (excluding `test_*.py` and `conftest.py`), distinct Helm
+pulls and release renders before and after with the same inventory and tool
+versions. Report added dependencies and any effect on offline checks.
+Explain growth separately from simplifications. Use the existing render
+and avoid duplicating a check with the same coverage. Preserve independent
+checks that protect recovery and credential delivery on separate paths.
+
 Use extensive change-specific testing during implementation when useful. Before
 merge, remove temporary tests and fixtures and summarize commands/results in the
 PR. Keep a permanent test only for one of the concrete risks above, with minimal
