@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -184,3 +185,24 @@ def test_kubelet_approver_cannot_issue_other_credentials(repo_root):
             ("kubernetes.io/kubelet-serving",),
         ),
     }, "automatic approval must never issue API client credentials"
+
+
+def test_optimized_python_rejects_populated_secret(repo_root):
+    script = """
+from validation.data import check_resources
+from validation.sources import SourceError
+
+try:
+    check_resources([{"kind": "Secret", "stringData": {"key": "private-marker"}}])
+except SourceError as error:
+    raise SystemExit(str(error))
+"""
+    result = subprocess.run(
+        [sys.executable, "-OO", "-c", script],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 1
+    assert result.stderr.strip() == "Secret/unnamed: populated Secret"

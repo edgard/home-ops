@@ -1,12 +1,19 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `343d1cde` and this revision.
+Status: current. Reviewed against: `b211bf27` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
 runs kubeconform/Pluto plus data guards; `task test` remains offline and supports
 normal pytest arguments. See the [validation guide](../../../validation/README.md).
+
+[Input checks](../../../validation/sources.py) run even with optimized
+Python. ApplicationSet validation distinguishes template expressions
+from literal text. [Alert generation](../../../validation/alert_inventory.py)
+requires one matching pair of markers for each inventory before replacing
+the rules file. Follow the [review criteria](../../../validation/README.md#development-cycle)
+when extending the gate.
 
 Native formatters, yamllint, Ruff, actionlint/ShellCheck, ansible-lint, bundled
 configuration schemas, and backendless OpenTofu validation retain their roles.

@@ -5,22 +5,28 @@ from pathlib import Path
 
 import yaml
 
+from validation.sources import SourceError, require
+
 
 def check_resources(documents):
     for doc in documents:
         kind, spec = doc.get("kind"), doc.get("spec", {})
         label = f"{kind}/{doc.get('metadata', {}).get('name', 'unnamed')}"
         if kind == "Secret":
-            assert not any(
-                value
-                for field in ("data", "stringData")
-                for value in doc.get(field, {}).values()
-            ), f"{label}: populated Secret"
+            require(
+                not any(
+                    value
+                    for field in ("data", "stringData")
+                    for value in doc.get(field, {}).values()
+                ),
+                f"{label}: populated Secret",
+            )
         if kind not in {"Deployment", "StatefulSet"}:
             continue
         pod = spec.get("template", {}).get("spec", {})
-        assert not spec.get("volumeClaimTemplates"), (
-            f"unsupported claim templates: {label}"
+        require(
+            not spec.get("volumeClaimTemplates"),
+            f"unsupported claim templates: {label}",
         )
         claims = [
             volume["persistentVolumeClaim"]
@@ -33,30 +39,34 @@ def check_resources(documents):
             .get("helm.sh/chart", "")
             .startswith("app-template-")
         )
-        if app_template and (claims or spec.get("volumeClaimTemplates")):
-            assert spec.get("replicas", 1) == 1, f"{label}: PVC workload replicas"
+        if app_template and claims:
+            require(spec.get("replicas", 1) == 1, f"{label}: PVC workload replicas")
             if kind == "Deployment":
-                assert spec.get("strategy", {}).get("type") == "Recreate", (
-                    f"{label}: PVC workload requires Recreate"
+                require(
+                    spec.get("strategy", {}).get("type") == "Recreate",
+                    f"{label}: PVC workload requires Recreate",
                 )
         if any(claim.get("claimName") == "media" for claim in claims):
-            assert pod.get("securityContext", {}).get("fsGroup") == 0, (
-                f"{label}: shared media group"
+            require(
+                pod.get("securityContext", {}).get("fsGroup") == 0,
+                f"{label}: shared media group",
             )
-            assert (
+            require(
                 pod.get("securityContext", {}).get("fsGroupChangePolicy")
-                == "OnRootMismatch"
-            ), f"{label}: preserve shared media ownership"
+                == "OnRootMismatch",
+                f"{label}: preserve shared media ownership",
+            )
 
 
 def check_paperless(values, documents):
     controllers = values["controllers"]
     main = controllers["main"]["containers"]["app"]["env"]
     gpt = controllers["gpt"]["containers"]["app"]["env"]
-    assert gpt.get("PDF_REPLACE", "false") == "false", "Paperless: preserve PDFs"
-    assert int(gpt.get("OCR_LIMIT_PAGES", 5)) == 0, "Paperless: complete OCR"
-    assert gpt.get("PRESERVE_EXISTING_METADATA") == "true", (
-        "Paperless: preserve existing metadata"
+    require(gpt.get("PDF_REPLACE", "false") == "false", "Paperless: preserve PDFs")
+    require(int(gpt.get("OCR_LIMIT_PAGES", 5)) == 0, "Paperless: complete OCR")
+    require(
+        gpt.get("PRESERVE_EXISTING_METADATA") == "true",
+        "Paperless: preserve existing metadata",
     )
     durable = []
     for doc in documents:
@@ -73,11 +83,13 @@ def check_paperless(values, documents):
                 identity = pod.get("securityContext", {}) | container.get(
                     "securityContext", {}
                 )
-                assert identity.get("runAsUser") == int(main["USERMAP_UID"]), (
-                    "Paperless: shared data user"
+                require(
+                    identity.get("runAsUser") == int(main["USERMAP_UID"]),
+                    "Paperless: shared data user",
                 )
-                assert identity.get("runAsGroup") == int(main["USERMAP_GID"]), (
-                    "Paperless: shared data group"
+                require(
+                    identity.get("runAsGroup") == int(main["USERMAP_GID"]),
+                    "Paperless: shared data group",
                 )
                 durable.append(
                     {
@@ -87,9 +99,10 @@ def check_paperless(values, documents):
                         and not mount.get("readOnly", False)
                     }
                 )
-    assert (
-        len(durable) == 1 and {"/app/config", "/app/prompts", "/app/db"} <= durable[0]
-    ), "Paperless: GPT config, prompts and history require writable PVC mounts"
+    require(
+        len(durable) == 1 and {"/app/config", "/app/prompts", "/app/db"} <= durable[0],
+        "Paperless: GPT config, prompts and history require writable PVC mounts",
+    )
 
 
 def check_velero_coverage(rendered_apps, raw):
@@ -116,21 +129,22 @@ def check_velero_coverage(rendered_apps, raw):
     seen = set()
     for ns, doc in claims:
         key = ns, doc["metadata"]["name"]
-        assert key not in seen, f"duplicate PVC {key}"
+        require(key not in seen, f"duplicate PVC {key}")
         seen.add(key)
         if key not in recovery["STATIC"]:
             expected[key] = {"storageClassName": "zfs-appdata"} | doc["spec"]
     for key in actual.keys() | expected.keys():
-        assert actual.get(key) == expected.get(key), (
-            f"recovery inventory mismatch: {key}"
+        require(
+            actual.get(key) == expected.get(key), f"recovery inventory mismatch: {key}"
         )
     schedules = {
         doc["metadata"]["name"]: doc["spec"]["template"]
         for doc in rendered_apps["backup-system", "velero"]
         if doc["kind"] == "Schedule"
     }
-    assert {"velero-daily", "velero-monthly"} <= schedules.keys(), (
-        "missing Velero schedule"
+    require(
+        {"velero-daily", "velero-monthly"} <= schedules.keys(),
+        "missing Velero schedule",
     )
     policies = {
         doc["metadata"]["name"]: doc["data"]
@@ -146,55 +160,66 @@ def check_velero_coverage(rendered_apps, raw):
     required_resources = {"persistentvolumeclaims", "datauploads.velero.io"}
     for name in ("velero-daily", "velero-monthly"):
         backup = schedules[name]
-        assert backup["snapshotMoveData"] and backup["snapshotVolumes"] is False, (
-            f"{name}: expected policy-driven data movement"
+        require(
+            backup["snapshotMoveData"] and backup["snapshotVolumes"] is False,
+            f"{name}: expected policy-driven data movement",
         )
-        assert required_resources <= set(backup["includedNamespaceScopedResources"]), (
-            f"{name}: PVCs and DataUploads must be included"
+        require(
+            required_resources <= set(backup["includedNamespaceScopedResources"]),
+            f"{name}: PVCs and DataUploads must be included",
         )
-        assert backup["resourcePolicy"]["kind"] == "ConfigMap", (
-            f"{name}: missing volume policy"
+        require(
+            backup["resourcePolicy"]["kind"] == "ConfigMap",
+            f"{name}: missing volume policy",
         )
-        policy = yaml.safe_load(
-            next(iter(policies[backup["resourcePolicy"]["name"]].values()))
-        )
+        try:
+            policy = yaml.safe_load(
+                next(iter(policies[backup["resourcePolicy"]["name"]].values()))
+            )
+        except yaml.YAMLError:
+            raise SourceError(f"{name}: invalid volume policy YAML") from None
         first = policy["volumePolicies"][0]
-        assert (
+        require(
             first["conditions"]
             == {"storageClass": ["zfs-appdata"], "pvcPhase": ["Bound"]}
             and first["action"]["type"] == "snapshot"
-            and first["action"]["parameters"]["dataMover"] == "velero-fs"
-        ), f"{name}: expected CSI filesystem mover for bound appdata"
+            and first["action"]["parameters"]["dataMover"] == "velero-fs",
+            f"{name}: expected CSI filesystem mover for bound appdata",
+        )
         snapshot_class = first["action"]["parameters"].get("snapshotClass")
-        assert (
+        require(
             snapshot_class == "velero-zfs"
-            and snapshot_classes.get(snapshot_class) == "zfs.csi.openebs.io"
-        ), f"{name}: expected the velero-zfs OpenEBS snapshot class"
+            and snapshot_classes.get(snapshot_class) == "zfs.csi.openebs.io",
+            f"{name}: expected the velero-zfs OpenEBS snapshot class",
+        )
         # These schedules protect every appdata claim in the selected namespaces.
         # Extra selectors would require evaluating other resources or labels.
-        assert not any(
-            backup.get(field)
-            for field in (
-                "labelSelector",
-                "orLabelSelectors",
-                "excludedNamespaces",
-                "includedResources",
-                "excludedResources",
-                "excludedNamespaceScopedResources",
+        require(
+            not any(
+                backup.get(field)
+                for field in (
+                    "labelSelector",
+                    "orLabelSelectors",
+                    "excludedNamespaces",
+                    "includedResources",
+                    "excludedResources",
+                    "excludedNamespaceScopedResources",
+                )
             )
-        ) and not policy.get("includeExcludePolicy"), (
-            f"{name}: cannot verify extra backup filters"
+            and not policy.get("includeExcludePolicy"),
+            f"{name}: cannot verify extra backup filters",
         )
         excluded = set()
         for entry in policy.get("namespacedFilterPolicies", []):
-            assert set(entry) == {"namespaces", "resourceFilters"}, (
-                f"{name}: unexpected namespace filter"
+            require(
+                set(entry) == {"namespaces", "resourceFilters"},
+                f"{name}: unexpected namespace filter",
             )
             for rule in entry["resourceFilters"]:
-                assert rule.get("kinds") == ["persistentvolumeclaims"] and set(
-                    rule
-                ) == {"kinds", "excludedNames"}, (
-                    f"{name}: expected an explicit static PVC exclusion"
+                require(
+                    rule.get("kinds") == ["persistentvolumeclaims"]
+                    and set(rule) == {"kinds", "excludedNames"},
+                    f"{name}: expected an explicit static PVC exclusion",
                 )
                 excluded.update(
                     (ns, claim)
@@ -207,9 +232,7 @@ def check_velero_coverage(rendered_apps, raw):
             if ns in backup["includedNamespaces"]
             and doc["spec"].get("storageClassName") not in (None, "zfs-appdata")
         }
-        assert excluded == static, (
-            f"{name}: exclusions differ from static PVCs: {excluded ^ static}"
-        )
+        require(excluded == static, f"{name}: exclusions differ from static PVCs")
         for namespace, doc in claims:
             key = namespace, doc["metadata"]["name"]
             selected = (
@@ -221,6 +244,7 @@ def check_velero_coverage(rendered_apps, raw):
                 != "true"
             )
             appdata = doc["spec"].get("storageClassName") in (None, "zfs-appdata")
-            assert appdata == selected, (
-                f"{name}: unexpected PVC selection for {namespace}/{key[1]}"
+            require(
+                appdata == selected,
+                f"{name}: unexpected PVC selection for {namespace}/{key[1]}",
             )

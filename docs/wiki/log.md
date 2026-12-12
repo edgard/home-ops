@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-12] revision | Preserve checks under optimized Python
+
+[Validation](architecture/validation.md) explains how deployment and
+inventory checks handle optimized Python and how to assess the cost of
+additional safeguards.
+
 ## [2026-12-12] revision | Check deployment inputs and report missing claims
 
 [Validation](architecture/validation.md) and [GitOps delivery](architecture/gitops-delivery.md)
