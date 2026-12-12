@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-12] revision | Prepare Argo directory selection for Jsonnet
+
+[GitOps delivery](architecture/gitops-delivery.md) documents the compatibility
+window for replacing standalone ConfigMaps and the safe rollback order.
+
 ## [2026-12-11] revision | Catalog planning records and current design evidence
 
 The [source catalog](sources.md) lists the OpenSpec planning records as a source
