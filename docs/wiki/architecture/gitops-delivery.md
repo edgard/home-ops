@@ -9,6 +9,14 @@ the `apps` ApplicationSet. That ApplicationSet reads each `apps/*/*/app.yaml`
 on `master`, combines its chart with the matching values file and optional raw
 manifests, and creates a child Application for each app. The children reconcile
 independently after handoff. Changes reach the cluster through a merged PR.
+The application directory source accepts YAML and `*.configmap.jsonnet` in
+`manifests/`. Keep manifests directly in that directory. The recursive Argo
+glob also matches nested files that the bootstrap inventory does not read.
+Before replacing YAML, verify that every child has adopted the expanded
+selector. Automated pruning can remove a ConfigMap if a child still selects
+only YAML. When rolling back, restore the YAML resources and verify all
+children before narrowing the selector.
+
 Apps can declare Argo CD `ignoreDifferences` rules in their `app.yaml`.
 The ApplicationSet copies that list to the generated Application only when
 it contains rules. [Argo CD's app metadata](../../../apps/argocd/argocd/app.yaml)

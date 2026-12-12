@@ -71,7 +71,7 @@ spec:
           path: {{ .path.path | quote }}
           directory:
             recurse: true
-            include: "{manifests/*.yaml,manifests/*.yml}"
+            include: "{manifests/*.yaml,manifests/*.yml,manifests/*.configmap.jsonnet}"
         {{- with dig "crdSource" (dict) . }}
         - repoURL: {{ .repo | quote }}
           targetRevision: {{ .version | quote }}
