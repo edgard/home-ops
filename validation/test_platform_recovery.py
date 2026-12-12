@@ -40,6 +40,20 @@ def test_direct_pool_writer_must_stop_before_restore(module_loader):
     }
     inventory = [{"api_found": True, "item": {"kind": "Pod"}, "resources": [pod]}]
     assert storage.recovery_consumers(inventory, []) == ["Pod another-namespace/writer"]
+    host = pod["spec"]["volumes"][0]["hostPath"]
+    for path in ("/", "/var", "/var/mnt", "/var//mnt/dpool", "/var/mnt/dpool/data"):
+        host["path"] = path
+        assert storage.recovery_consumers(inventory, [])
+    host["path"] = "/var/mnt/dpool-other"
+    assert not storage.recovery_consumers(inventory, [])
+    host["path"] = "/"
+    mount["subPath"] = "var/log"
+    assert not storage.recovery_consumers(inventory, [])
+    mount["subPath"] = "var/mnt/dpool"
+    assert storage.recovery_consumers(inventory, [])
+    del mount["subPath"]
+    mount["subPathExpr"] = "$(DIR)"
+    assert storage.recovery_consumers(inventory, [])
     mount["readOnly"] = True
     assert storage.recovery_consumers(inventory, []) == []
 

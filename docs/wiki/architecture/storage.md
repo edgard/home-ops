@@ -74,3 +74,8 @@ On an empty site, prepare `dpool/backups` and follow the [backup-store enrollmen
 - [Backup and recovery](backup-recovery.md)
 - [Shared media ownership](../decisions/shared-media-group.md)
 - [Storage maintenance](../apps/kube-system/storage-maintenance.md)
+
+Before first handoff, the recovery check rejects writable mounts of the pool,
+its descendants and parents such as `/var/mnt` or `/`. A literal subpath
+narrows the check. Dynamic subpaths cannot establish isolation. Read-only
+infrastructure mounts pass this check. Independently stop privileged writers.

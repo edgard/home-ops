@@ -1,5 +1,6 @@
 """Check GitOps storage ownership against Kubernetes and the host's native ZFS inventory."""
 
+import posixpath
 import re
 from uuid import UUID
 
@@ -295,6 +296,16 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
     return {"bound": bound, "missing": missing}
 
 
+def overlaps_pool(path, mount):
+    if mount.get("readOnly"):
+        return False
+    # Dynamic subpaths cannot narrow the possible host paths at inspection time.
+    subpath = "" if mount.get("subPathExpr") else mount.get("subPath", "")
+    target = posixpath.normpath("/" + (path + "/" + subpath).lstrip("/"))
+    pool = "/var/mnt/dpool"
+    return posixpath.commonpath([target, pool]) in (target, pool)
+
+
 def recovery_consumers(results, namespaces):
     offenders = []
     for result in results:
@@ -325,23 +336,16 @@ def recovery_consumers(results, namespaces):
             for volume in pod.get("volumes", []):
                 claim = volume.get("persistentVolumeClaim", {}).get("claimName")
                 path = volume.get("hostPath", {}).get("path", "")
-                direct_pool_mount = path == "/var/mnt/dpool" or path.startswith(
-                    "/var/mnt/dpool/"
-                )
-                if not (claim and app_namespace) and not direct_pool_mount:
-                    continue
-                mounts = [
-                    m
+                if claim and app_namespace:
+                    used = True
+                if path and any(
+                    overlaps_pool(path, m)
                     for c in pod.get("initContainers", [])
                     + pod["containers"]
                     + pod.get("ephemeralContainers", [])
                     for m in c.get("volumeMounts", [])
                     if m["name"] == volume["name"]
-                ]
-                if direct_pool_mount:
-                    if any(not m.get("readOnly") for m in mounts):
-                        used = True
-                else:
+                ):
                     used = True
             if used:
                 offenders.append(f"{kind} {name}")
