@@ -247,8 +247,7 @@ def check_inputs(documents, manifests):
         if path.parent.parent.parent.name == "media"
         and path.name == f"{path.parent.parent.name}-verify-media.configmap.jsonnet"
     }
-    verified &= owned
-    if MEDIA - verified:
-        raise SourceError(f"Missing media verifier: {sorted(MEDIA - verified)}")
+    if missing := MEDIA - (verified & owned):
+        raise SourceError(f"Missing media verifier: {sorted(missing)}")
     if stale := EXTERNAL.keys() - used:
         raise SourceError(f"Unused external input contracts: {sorted(stale)}")

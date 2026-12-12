@@ -51,30 +51,28 @@ class Application:
 
 
 def applications(root):
-    paths = sorted(path for path in (Path(root) / "apps").glob("*/*") if path.is_dir())
-    for shared in [p for p in paths if p.name == "scripts"]:
-        if shared.is_symlink() or any(
-            not f.is_file() or f.is_symlink() or f.suffix != ".sh"
-            for f in shared.iterdir()
-        ):
-            raise SourceError(f"Only shared scripts are allowed in {shared}")
-        paths.remove(shared)
-    assert paths, f"no applications discovered: {root}"
     result = []
-    for path in paths:
+    for path in sorted((Path(root) / "apps").glob("*/*")):
+        if not path.is_dir():
+            continue
         if path.is_symlink() or path.parent.is_symlink():
             raise SourceError(f"Unexpected application link: {path}")
-        for name in ("app.yaml", "values.yaml"):
-            assert (path / name).is_file() and not (path / name).is_symlink(), (
-                f"missing or linked {path / name}"
-            )
-        metadata, values = (
-            read_yaml(path / name) for name in ("app.yaml", "values.yaml")
-        )
-        assert isinstance(metadata, dict) and isinstance(values, dict), (
+        if path.name == "scripts":
+            if any(
+                not f.is_file() or f.is_symlink() or f.suffix != ".sh"
+                for f in path.iterdir()
+            ):
+                raise SourceError(f"Only shared scripts are allowed in {path}")
+            continue
+        files = (path / "app.yaml", path / "values.yaml")
+        for file in files:
+            assert file.is_file() and not file.is_symlink(), f"missing or linked {file}"
+        app = Application(path, *map(read_yaml, files))
+        assert isinstance(app.metadata, dict) and isinstance(app.values, dict), (
             f"invalid application: {path}"
         )
-        result.append(Application(path, metadata, values))
+        result.append(app)
+    assert result, f"no applications discovered: {root}"
     return result
 
 

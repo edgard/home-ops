@@ -76,10 +76,11 @@ def evaluate(root, path, tracked, work):
             raise ValueError
         copy = work / relative
         copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes(p.read_bytes())
-        return copy
+        data = p.read_bytes()
+        copy.write_bytes(data)
+        return copy, data.decode()
 
-    manifest = stage(path)
+    manifest, raw = stage(path)
     inputs = {}
 
     def capture(match):
@@ -95,13 +96,12 @@ def evaluate(root, path, tracked, work):
             "../../scripts",
         }:
             raise ValueError
-        text = stage(Path(os.path.abspath(path.parent / source))).read_bytes().decode()
+        _, text = stage(Path(os.path.abspath(path.parent / source)))
         if "\0" in text:
             raise ValueError
         inputs[source] = text
         return json.dumps(source)
 
-    raw = manifest.read_text()
     spec = json.loads(TOKEN.sub(capture, raw))
     meta = spec["metadata"]
     if (
