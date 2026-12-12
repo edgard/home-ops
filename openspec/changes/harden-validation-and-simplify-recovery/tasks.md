@@ -41,4 +41,4 @@
 - [x] 6.2 Check docs/wiki/agent-workflow.md, docs/wiki/architecture/validation.md, docs/wiki/architecture/gitops-delivery.md, docs/wiki/architecture/storage.md and docs/wiki/operations/velero-recovery.md. Update changed explanations and docs/wiki/log.md per wiki rules.
 - [x] 6.3 Compare final deployment inputs, parsed renders, alert rules and offline recovery outputs with the baseline. Explain every difference and rehearse reverting optional refactors while retaining optimization safety.
 - [x] 6.4 Run task fmt, task check with the verified MetricsQL runner, focused wiki tests and openspec validate --all --strict. Review tracked and ignored files and remove task-owned scratch material.
-- [ ] 6.5 Prepare one draft PR with separately reviewable commits, the cost comparison, temporary test results, operational findings and wiki review. Verify file scope and Format, Lint, Tests and Quality Gate at the final head.
+- [x] 6.5 Prepare one draft PR with separately reviewable commits, the cost comparison, temporary test results, operational findings and wiki review. Verify file scope and Format, Lint, Tests and Quality Gate at the final head.
