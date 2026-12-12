@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `ea9268f6` and this revision.
+Status: current. Reviewed against: `6339c913` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -12,6 +12,8 @@ independently after handoff. Changes reach the cluster through a merged PR.
 The application directory source accepts YAML and `*.configmap.jsonnet` in
 `manifests/`. Keep manifests directly in that directory. The recursive Argo
 glob also matches nested files that the bootstrap inventory does not read.
+[Discovery](../../../validation/sources.py) checks the generator and directory selector with and without a separate CRD source. Keep category-level scripts outside application discovery. Nested manifests, links, stray Jsonnet and unsupported template branches fail validation.
+
 Before replacing YAML, verify that every child has adopted the expanded
 selector. Automated pruning can remove a ConfigMap if a child still selects
 only YAML. When rolling back, restore the YAML resources and verify all
@@ -46,6 +48,41 @@ Foundation, claim preparation and handoff require a clean tracked checkout match
 
 After resolving any abandoned lock, check whether the root was created. If handoff stopped before creating the root, correct the reported problem and rerun with the original storage evidence. Once the root exists, workloads can already be running. Inspect the root, child Applications, and current storage bindings before retrying. Keep the same merged revision for the retry. If `master` advanced, review the intervening storage and workload changes before retrying from the new merged checkout.
 The [agent workflow](../agent-workflow.md) covers changes and validation.
+
+## Investigate orphan warnings
+
+Use read-only access to the intended context. Capture UTC time, revision,
+project, destination, reconciliation time and coverage, including applications
+without warnings. Do not refresh, sync or prune during the observation.
+
+```sh
+kubectl --context admin@homelab -n argocd get applications -o json |
+  jq -r '.items[] | [.metadata.name,.spec.project,.spec.destination.namespace,
+    .status.reconciledAt, (.status.sync.revisions // [.status.sync.revision]),
+    [.status.conditions[]? | select(.type=="OrphanedResourceWarning") | .message]] | @json'
+```
+
+1. Inspect orphan nodes in each affected Application's Argo resource tree
+   using existing read access. Retain the reporting Applications per object.
+   Namespace counts repeat across Applications. A covered observation with
+   no warnings has zero findings. Missing access or stale status is a gap.
+2. Compare with Application `status.resources`, Git, tracking IDs and owner
+   UIDs. For metadata collection request Kubernetes
+   `application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1` only.
+   Never fall back to full Secret reads or log raw annotations. If the tree
+   is unavailable, report only inferred candidates. Enumerate namespaced
+   resources by preferred API version, omit Argo exclusions and built-in
+   defaults (default ServiceAccount and kube-root-ca.crt), then follow owner
+   UIDs from untracked top-level objects to dependents. Check cluster-scoped
+   parents separately. Reconcile totals with warnings and report differences.
+3. Group by API group, kind, namespace, name and UID. After normal
+   reconciliation repeat the inventory. Treat changed UIDs as replacements.
+   Distinguish controller output, missing Git ownership, stale candidates
+   and unknowns. Record evidence, owner and next check for each group.
+4. Keep warnings enabled. Bring adoption or removal to separate review with
+   ordering, rollback and health checks. Before proposing any narrow project
+   exception, list affected namespaces and show with offline examples that
+   unrelated orphans stay visible. A warning alone never authorizes deletion.
 
 ## Sources
 

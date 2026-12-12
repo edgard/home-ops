@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `6339c913` and this revision.
 
 ## Select a recovery point
 
@@ -142,7 +142,10 @@ retain its virtualenv, including `.venv/bin/jsonnet`, on the recovery workstatio
 Use that checkout or its verified clean export. The commands below render only
 the named ConfigMaps offline and verify the full batch before use. Choose a
 fresh directory under `$PRIVATE` on each attempt. Stop on any failure. Never
-reuse partial output or apply a whole application directory.
+reuse partial output or apply a whole application directory. The renderer
+publishes the whole private directory with an atomic, no-overwrite rename.
+Use a local macOS or Linux filesystem supporting that operation. After an
+interruption, start again with another new destination.
 
 1. Isolate the original node, disks, production endpoints and any competing writers. Use the saved Talos identity and physical recovery inventory with 1Password access. Check the physical system disk and pool/member identities. On new media, prepare the required datasets and enroll the new GUIDs. On surviving media, verify the existing GUIDs and preserve its held snapshots. Follow the [Talos bootstrap and ZFS release procedure](../architecture/talos-bootstrap.md#identify-the-node) and [storage layout](../architecture/storage.md). CSIs and Velero cannot reconstruct shared media, dump contents or a lost backup store dataset.
 2. On fresh etcd, `task cluster:create` issues the recovery kubeconfig. Use it with the [cluster CLI commands](#select-a-recovery-point) to verify the target node. Run `task platform:foundation` after releasing the verified ZFS pool and rebooting. It installs Argo CD itself and the storage, network and secret foundations. Confirm that the CSI controller, node plugin and snapshot APIs are ready. Acquire the [cold-recovery lock](#coordinate-cold-storage-operations), then verify the absence of `argocd/root`, application writers and the expected destination PVCs while holding it. Velero creates fresh claims during restore. The explicit empty-site `platform:claims` procedure is reserved for a new installation.

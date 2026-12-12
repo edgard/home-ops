@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-12] revision | Validate workload inputs and investigate orphan warnings
+
+[Validation](architecture/validation.md) describes required references and
+independent media startup checks. [GitOps delivery](architecture/gitops-delivery.md)
+covers discovery and read-only orphan triage. The [agent workflow](agent-workflow.md)
+and [recovery runbook](operations/velero-recovery.md) cover renderer upgrades and
+atomic publication of verified recovery files.
+
 ## [2026-12-12] revision | Render standalone ConfigMaps in Argo CD
 
 [Validation](architecture/validation.md) describes native payloads and shared
