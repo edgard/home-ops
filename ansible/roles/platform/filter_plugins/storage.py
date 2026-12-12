@@ -276,11 +276,10 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
                 empty_appdata_spec(desired_spec) and not desired_spec.get("volumeName"),
                 f"Chart claim {key} requests a different storage source",
             )
-        if preparing and not claim and key in expected:
-            missing.append(manifests[key])
-            continue
-        if fresh and key in expected:
-            require_prepared_claim(claim, manifests[key]["spec"], cluster_uid)
+            if preparing and not claim:
+                missing.append(manifests[key])
+                continue
+            require_prepared_claim(claim, desired_spec, cluster_uid)
             if preparing and claim["status"]["phase"] == "Pending":
                 continue
         pv = require_retained_binding(
