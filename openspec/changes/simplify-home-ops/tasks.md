@@ -72,8 +72,8 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 12. Terraform equivalence
 
-- [ ] 12.1 Use locals for repeated Tailscale addresses. Compare decoded ACL, DNS and approved prefixes offline. Verify unchanged resource addresses, B2 backend, provider constraints and variable diagnostics.
-- [ ] 12.2 Run task lint:terraform with locked providers and backend disabled. Confirm unchanged lockfile, workspace, credential scope and private plan handling and check Terraform guidance without applying changes.
+- [x] 12.1 Use locals for repeated Tailscale addresses. Compare decoded ACL, DNS and approved prefixes offline. Verify unchanged resource addresses, B2 backend, provider constraints and variable diagnostics.
+- [x] 12.2 Run task lint:terraform with locked providers and backend disabled. Confirm unchanged lockfile, workspace, credential scope and private plan handling and check Terraform guidance without applying changes.
 
 ## 13. Integrated review and draft PR
 
