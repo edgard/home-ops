@@ -1,24 +1,21 @@
 """Regenerate the Grafana rule inventories with python -m validation.alert_inventory."""
 
+import argparse
 import json
 import re
 from pathlib import Path
-
-import yaml
+from tempfile import NamedTemporaryFile
 
 from validation.sources import applications, read_yaml
 
-ALERTS = Path("apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml")
-SCRAPES = Path(
-    "apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.yaml"
-)
+GRAFANA = Path("apps/platform-system/grafana")
+ALERTS = GRAFANA / "alerting/rules.yaml"
+SCRAPES = Path("apps/platform-system/victoria-metrics/config/scrape.yaml")
 UPTIME_LABEL = "monitoring.edgard.org/uptime"
 
 
 def scrape_targets(root, apps):
-    configs = yaml.safe_load(read_yaml(root / SCRAPES)["data"]["scrape.yaml"])[
-        "scrape_configs"
-    ]
+    configs = read_yaml(root / SCRAPES)["scrape_configs"]
     for config in configs:
         for static in config.get("static_configs", []):
             labels = static.get("labels", {})
@@ -93,6 +90,18 @@ def generated_inventory(root, original):
 
 
 if __name__ == "__main__":
-    from validation.assets import main
-
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    root = Path(__file__).resolve().parents[1]
+    path = root / ALERTS
+    if path.resolve() != path:
+        raise SystemExit("Unexpected alert rules path")
+    original = path.read_text()
+    updated = generated_inventory(root, original)
+    check = parser.parse_args().check
+    if original != updated:
+        if check:
+            raise SystemExit("Stale Grafana inventory. Run task generate.")
+        with NamedTemporaryFile(dir=path.parent, delete=False, mode="w") as f:
+            f.write(updated)
+        Path(f.name).replace(path)

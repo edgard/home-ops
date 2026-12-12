@@ -5,7 +5,7 @@ Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
-The [ConfigMap](../../../../apps/media/recyclarr/manifests/recyclarr-config.configmap.yaml)
+The [ConfigMap](../../../../apps/media/recyclarr/manifests/recyclarr-config.configmap.jsonnet)
 supplies the Radarr and Sonarr sync rules in `recyclarr.yml` and the daily
 server schedule in `settings.yml`. The
 [ExternalSecret](../../../../apps/media/recyclarr/manifests/recyclarr-credentials.externalsecret.yaml)

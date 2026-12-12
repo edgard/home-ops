@@ -19,7 +19,7 @@ changes should inspect their configuration and checks together with Jellyfin.
 
 - [Jellyfin values](../../../apps/media/jellyfin/values.yaml)
 - [CrossWatch values](../../../apps/media/crosswatch/values.yaml)
-- [Recyclarr configuration](../../../apps/media/recyclarr/manifests/recyclarr-config.configmap.yaml)
+- [Recyclarr configuration](../../../apps/media/recyclarr/manifests/recyclarr-config.configmap.jsonnet)
 - [Migration PRs #411](https://github.com/edgard/home-ops/pull/411), [#412](https://github.com/edgard/home-ops/pull/412), [#413](https://github.com/edgard/home-ops/pull/413), and [#414](https://github.com/edgard/home-ops/pull/414)
 
 ## Related pages

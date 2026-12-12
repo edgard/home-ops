@@ -43,6 +43,30 @@ tasks:
     cmds:
       - uv sync --locked --python {{.PYTHON_BIN | shellQuote}}
       - "\"{{.ANSIBLE_GALAXY}}\" collection install -r ansible/requirements.yml -p \"{{.ANSIBLE_COLLECTIONS_PATH}}\""
+      - task: deps:jsonnet
+
+  deps:jsonnet:
+    desc: Install the pinned Argo CD Jsonnet engine into the project environment
+    deps:
+      - python:check
+    cmds:
+      - |
+        version=0.22.0
+        case "$(uname -s)-$(uname -m)" in
+          Darwin-arm64) platform=darwin_arm64; sha=112534191b6e27f2ae01bb80c6ab82950fb7bf5772e2e81c5472f59a069700f5 ;;
+          Darwin-x86_64) platform=darwin_amd64; sha=2ada40ece13e8b4e1f37c06315783110c84b496963b0b8b90809daf69df7dfc9 ;;
+          Linux-x86_64) platform=linux_amd64; sha=e87a93ea44e34da92c15636205c7f2240bf3ac92d00ccb855dbb4e7e03ea6941 ;;
+          Linux-aarch64) platform=linux_arm64; sha=3016b049254cb92548ba99304b6f44ec3795e6173f908e3ce3c5add57243fe20 ;;
+          *) echo "Unsupported Jsonnet platform" >&2; exit 1 ;;
+        esac
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        curl -fsSL --retry 5 --connect-timeout 15 --max-time 120 -o engine.tar.gz \
+          "https://github.com/google/go-jsonnet/releases/download/v$version/go-jsonnet_${version}_$platform.tar.gz"
+        printf '%s  engine.tar.gz\n' "$sha" | shasum -a 256 -c -
+        tar -xzf engine.tar.gz jsonnet
+        install -m 755 jsonnet "{{.VENV_DIR}}/bin/jsonnet"
 
   python:check:
     internal: true
@@ -111,16 +135,17 @@ tasks:
 
   # Quality gate and local development
   generate:
-    desc: Rebuild committed application ConfigMaps from local files
+    desc: Refresh Grafana application and scrape inventories
     deps: *python
     cmds:
-      - "\"{{.VENV_PYTHON}}\" -m validation.assets"
+      - "\"{{.VENV_PYTHON}}\" -m validation.alert_inventory"
 
   generate:check:
-    desc: Check committed application ConfigMaps without writing
+    desc: Check inventories and render standalone ConfigMaps without writing
     deps: *python
     cmds:
-      - "\"{{.VENV_PYTHON}}\" -m validation.assets --check"
+      - "\"{{.VENV_PYTHON}}\" -m validation.alert_inventory --check"
+      - "\"{{.VENV_PYTHON}}\" -m validation.configmaps"
 
   fmt:
     desc: Format YAML, Python imports/code, and Terraform
@@ -139,7 +164,7 @@ tasks:
       - yamlfmt -lint "**/*.{yaml,yml}"
       - "\"{{.VENV_DIR}}/bin/ruff\" check --select I ansible/roles validation apps"
       - "\"{{.VENV_DIR}}/bin/ruff\" format --check ansible/roles validation apps"
-      - task: generate:check
+      - "\"{{.VENV_PYTHON}}\" -m validation.alert_inventory --check"
       - tofu fmt -check -recursive terraform
 
   lint:
@@ -173,7 +198,7 @@ tasks:
     internal: true
     cmds:
       - |
-        for script in apps/*/*/scripts/*.sh apps/media/_shared/*.sh; do
+        for script in apps/*/*/scripts/*.sh apps/*/scripts/*.sh; do
           [ -f "$script" ] || continue
           sh -n "$script"
           shellcheck -s sh "$script"

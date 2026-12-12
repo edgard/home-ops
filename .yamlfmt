@@ -4,10 +4,9 @@ gitignore_excludes: true
 exclude:
   - ".ansible/**"
   - ".venv/**"
-  # Ruff requires double blank lines inside these generated Python payloads.
-  - "apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml"
-  - "apps/platform-system/grafana/manifests/grafana-linear.configmap.yaml"
-  # Preserve provisioned scalar styles and final newlines in source payloads.
+  # Native file contents are mounted verbatim, including final newlines.
+  - "apps/*/*/config/*.yaml"
+  - "apps/*/*/config/*.yml"
   - "apps/platform-system/grafana/alerting/*.yaml"
 formatter:
   type: basic

@@ -1,0 +1,4 @@
+---
+server:
+  schedule:
+    cron: "25 2 * * *"

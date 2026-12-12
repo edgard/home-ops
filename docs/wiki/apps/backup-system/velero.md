@@ -5,16 +5,16 @@ Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Data and recovery
 
-Velero selects claims in the four application namespaces. A volume policy takes an OpenEBS CSI snapshot of each bound `zfs-appdata` claim and streams its filesystem into the namespace’s Kopia repository. The snapshot captures a crash-consistent point for one volume. The schedules share one backup template and alternate daily and monthly retention. The catalog and repository objects live together in the `velero/` prefix of the local store. Replication copies those objects to B2. Application manifests and secrets come from Git and 1Password. [Schedules and storage location](../../../../apps/backup-system/velero/values.yaml) · [Volume policy](../../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.yaml)
+Velero selects claims in the four application namespaces. A volume policy takes an OpenEBS CSI snapshot of each bound `zfs-appdata` claim and streams its filesystem into the namespace’s Kopia repository. The snapshot captures a crash-consistent point for one volume. The schedules share one backup template and alternate daily and monthly retention. The catalog and repository objects live together in the `velero/` prefix of the local store. Replication copies those objects to B2. Application manifests and secrets come from Git and 1Password. [Schedules and storage location](../../../../apps/backup-system/velero/values.yaml) · [Volume policy](../../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.jsonnet)
 
 ## Enroll an application namespace
 
 Before adding its first appdata claim, record the UTC effective time and first
 scheduled backup that must cover the namespace. Include it in both
 [schedules](../../../../apps/backup-system/velero/values.yaml), the
-[coverage checker](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml),
+[coverage checker](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.jsonnet),
 the [recovery writer fence](../../../../ansible/roles/platform/defaults/main.yml),
-and the [mirror identity](../../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.yaml).
+and the [mirror identity](../../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.jsonnet).
 At expansion, update the checker to apply the new namespace only to backups
 from its enrollment onward. Verify a retained pre-enrollment backup still
 passes and that the first eligible backup has one completed DataUpload with
@@ -31,7 +31,7 @@ See the [mirror and re-enrollment procedure](backup-store.md).
 
 ## Dependencies and operations
 
-The server and node agent share the release image. Argo CD installs the matching release CRDs separately from the chart. The node agent runs one transfer at a time and can restore before application pods start. ESO supplies the S3 credentials and repository password. Preserve the original repository password in 1Password for recovery. [Release sources](../../../../apps/backup-system/velero/app.yaml) · [Node agent](../../../../apps/backup-system/velero/manifests/velero-node-agent.configmap.yaml) · [Repository password](../../../../apps/backup-system/velero/manifests/velero-repo-credentials.externalsecret.yaml)
+The server and node agent share the release image. Argo CD installs the matching release CRDs separately from the chart. The node agent runs one transfer at a time and can restore before application pods start. ESO supplies the S3 credentials and repository password. Preserve the original repository password in 1Password for recovery. [Release sources](../../../../apps/backup-system/velero/app.yaml) · [Node agent](../../../../apps/backup-system/velero/manifests/velero-node-agent.configmap.jsonnet) · [Repository password](../../../../apps/backup-system/velero/manifests/velero-repo-credentials.externalsecret.yaml)
 
 The server reaches the backup store over cluster DNS. LAN clients download signed backup and restore artifacts through the private HTTPS endpoint. The chart exposes Velero’s `/metrics` on its ClusterIP Service. Check expected uploads by claim and the last verified B2 mirror independently. [Local object store and mirror](../../../../apps/backup-system/backup-store/values.yaml)
 

@@ -15,7 +15,7 @@ temporary storage with the backend disabled and the root lock read-only.
 
 Kubernetes validation is a serial native-tool adapter with a private temporary
 workspace and isolated Helm homes/environment. It discovers app metadata/values,
-owned raw `.yaml`/`.yml` manifests, and Argo CD sources, not arbitrary repository YAML. Each
+owned YAML and rendered ConfigMap manifests, and Argo CD sources, not arbitrary repository YAML. Each
 chart is pulled once per run. Served CRD schemas precede default/catalog fallback.
 Existing CRD strictness, composition, nullable/int-or-string handling, preserved
 unknown fields, conflict rejection, and safe YAML loading are retained. No new
@@ -74,11 +74,17 @@ services and data.
 - [Agent workflow](../agent-workflow.md)
 - [GitOps delivery](gitops-delivery.md)
 
-## Committed application assets
+## Application assets
 
-An application can declare ConfigMap names and explicit key-to-file mappings
-in `assets.yaml` beside `app.yaml`. Edit the source files, then run
-`task generate` or `task fmt`. The client-side kubectl dry run and yamlfmt
-need no cluster credentials. `task generate:check` and the format gate report
-stale outputs without rewriting them. Helm image tags remain editable in
-values files. Argo CD reads only the resulting manifests and chart inputs.
+Keep standalone ConfigMaps in `manifests/<name>.configmap.jsonnet` with
+one object per file. Use JSON syntax with literal `importstr` values
+for data. Put native files under the application's `scripts/`, `config/`,
+`dashboards/` or `alerting/`. A shared script belongs under its category's
+`scripts/`. Stage new files before validation so imports can be checked
+against tracked paths. Chart-owned configuration stays in chart values.
+
+Run `task generate` to refresh only the two expected inventories in Grafana
+rules. Run `task generate:check` for offline rendering and drift checks.
+The full gate checks inventories during formatting, then renders the maps
+once during Kubernetes lint. The [renderer](../../../validation/configmaps.py)
+checks paths and exact payloads before native Kubernetes validation.

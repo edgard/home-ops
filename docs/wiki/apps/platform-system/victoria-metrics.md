@@ -32,7 +32,7 @@ Check `up{job="kubelet"} == 1` and fresh pod working-set memory after upgrades.
 
 - [Application](../../../../apps/platform-system/victoria-metrics/app.yaml)
 - [Helm values](../../../../apps/platform-system/victoria-metrics/values.yaml)
-- [Scrape trust and authentication](../../../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.yaml)
+- [Scrape trust and authentication](../../../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.jsonnet)
 
 ## Related pages
 

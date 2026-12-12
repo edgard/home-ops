@@ -137,6 +137,13 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
 ## Bootstrap a fresh control plane
 
+Before isolation, prepare `task deps` for the verified recovery revision and
+retain its virtualenv, including `.venv/bin/jsonnet`, on the recovery workstation.
+Use that checkout or its verified clean export. The commands below render only
+the named ConfigMaps offline and verify the full batch before use. Choose a
+fresh directory under `$PRIVATE` on each attempt. Stop on any failure. Never
+reuse partial output or apply a whole application directory.
+
 1. Isolate the original node, disks, production endpoints and any competing writers. Use the saved Talos identity and physical recovery inventory with 1Password access. Check the physical system disk and pool/member identities. On new media, prepare the required datasets and enroll the new GUIDs. On surviving media, verify the existing GUIDs and preserve its held snapshots. Follow the [Talos bootstrap and ZFS release procedure](../architecture/talos-bootstrap.md#identify-the-node) and [storage layout](../architecture/storage.md). CSIs and Velero cannot reconstruct shared media, dump contents or a lost backup store dataset.
 2. On fresh etcd, `task cluster:create` issues the recovery kubeconfig. Use it with the [cluster CLI commands](#select-a-recovery-point) to verify the target node. Run `task platform:foundation` after releasing the verified ZFS pool and rebooting. It installs Argo CD itself and the storage, network and secret foundations. Confirm that the CSI controller, node plugin and snapshot APIs are ready. Acquire the [cold-recovery lock](#coordinate-cold-storage-operations), then verify the absence of `argocd/root`, application writers and the expected destination PVCs while holding it. Velero creates fresh claims during restore. The explicit empty-site `platform:claims` procedure is reserved for a new installation.
 
@@ -144,6 +151,8 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
    ```sh
    app=apps/backup-system/velero
+   batch=$(mktemp -d "${PRIVATE:?}/velero.XXXXXXXX") || exit 1
+   .venv/bin/python -m validation.configmaps --recovery velero --output "$batch/maps" || exit 1
    k apply -f argocd/namespaces/backup-system.namespace.yaml
    op read --no-newline 'op://Homelab/backup_velero/repository_password' > "$PRIVATE/repository-password"
    k -n backup-system create secret generic velero-s3-credentials --from-file=cloud="$PRIVATE/cloud"
@@ -151,9 +160,9 @@ Keep the restore lock through transfers, content verification, checkpointing and
    v install --crds-only --dry-run -o yaml > "$PRIVATE/velero-crds.yaml"
    k apply --server-side -f "$PRIVATE/velero-crds.yaml"
    k wait --for=condition=Established --timeout=2m -f "$PRIVATE/velero-crds.yaml"
-   k apply -f "$app/manifests/velero-node-agent.configmap.yaml" \
-     -f "$app/manifests/velero-appdata-policy.configmap.yaml" \
-     -f "$app/manifests/velero-zfs.volumesnapshotclass.yaml"
+   k apply -f "$batch/maps/velero-node-agent.configmap.json" \
+     -f "$batch/maps/velero-appdata-policy.configmap.json" \
+     -f "$app/manifests/velero-zfs.volumesnapshotclass.yaml" || exit 1
    chart_version=$( .venv/bin/python -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["chart"]["version"])' "$app/app.yaml")
    helm template velero velero --repo https://vmware-tanzu.github.io/helm-charts \
      --version "$chart_version" -n backup-system -f "$app/values.yaml" -f "$app/recovery-values.yaml" \
@@ -175,7 +184,7 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
 - For every restored claim, walk the destination PVC UID and `.spec.volumeName` to the PV `claimRef` UID, `zfs.csi.openebs.io` `volumeHandle`, Ready OpenEBS `ZFSVolume`, and native `dpool/k8s/<handle>`. Record the current dataset GUID. The mover can bind a volume whose handle differs from `pvc-<destination UID>`. Confirm `Retain`, pool, node, ownership and mount permissions. Verify file checksums against an independent known-good manifest or a separately restored read-only reference of the same snapshot. Record one proof for each destination.
 - Test Atuin as above; open a scratch copy of the Paperless database, check SQLite integrity and read a known document plus its original file under `media`; start an isolated VictoriaMetrics instance against a writable clone of its data directory and query a known series across the backup timestamp’s preceding time window. Use application versions from Git, isolate external integrations and keep checks off production endpoints. Stop all verifiers before checkpointing. [Paperless mounts](../../../apps/selfhosted/paperless/values.yaml) · [VictoriaMetrics storage](../../../apps/platform-system/victoria-metrics/values.yaml)
-- For Grafana, start the restored database with the current provisioning files and notification egress blocked. Compare the UIDs returned by `GET /api/v1/provisioning/alert-rules` with the rules in the [Git configuration](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml). For an unexpected file-provisioned rule, confirm it is obsolete, add its UID and organization to a temporary `deleteRules` file, then restart Grafana or reload alert provisioning. Recheck the UIDs on the database that will serve production before enabling delivery. [Grafana file provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/)
+- For Grafana, start the restored database with the current provisioning files and notification egress blocked. Compare the UIDs returned by `GET /api/v1/provisioning/alert-rules` with the rules in the [Git configuration](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet). For an unexpected file-provisioned rule, confirm it is obsolete, add its UID and organization to a temporary `deleteRules` file, then restart Grafana or reload alert provisioning. Recheck the UIDs on the database that will serve production before enabling delivery. [Grafana file provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/)
 - On the verified pool, take a fresh **destination** snapshot for every claim and hold it with `zfs hold home-ops-recovery "$dataset@$snap"`. Record decimal-string pool, dataset and snapshot GUIDs with `zpool get -Hp -o value guid dpool` and `zfs get -Hp -o value guid`. Retain the snapshot name, actual CSI handle and new PVC UID. Handoff requires the exact `home-ops-recovery` hold on the recorded snapshot and zero `written@<snapshot>`. For an older checkpoint with another hold, recheck the independent content evidence, dataset and snapshot GUIDs, and zero writes, then add `home-ops-recovery` to that same snapshot while preserving its existing holds. If the evidence or identity cannot be verified, repeat the content checks and take a new checkpoint. In a mode-0600 JSON file, record the top-level `pool_guid` and a `claims` array. Each manually verified entry has `namespace`, `name`, `uid`, `handle`, `dataset_guid`, `snapshot`, `snapshot_guid` and `verification: "retained-checksum"`. Supply the actual handle whenever it differs from `pvc-<uid>`. Keep the backup/restore IDs, per-PVC transfer results and independent content checks alongside that file. [Handoff evidence](../../../ansible/roles/platform/filter_plugins/storage.py) · [Native checkpoint validation](../../../ansible/roles/platform/templates/storage-check.yml.j2)
 - Before handing first control to Argo, verify `media/media` is bound to the intended retained media PV, verify native `dpool/media` and `dpool/dump` mounts and their contents, and record a policy for any lost shared files. Recover them independently or keep their consumers fenced until their owner accepts an empty replacement. Fresh etcd also loses the Tailscale router's runtime state Secret. Arrange LAN access for recovery, then after handoff use its 1Password auth key to re-enroll and confirm the new node, advertised routes and tailnet approval. [Shared storage](../architecture/storage.md) · [Tailscale router](../apps/platform-system/tailscale-router.md)
 
@@ -183,14 +192,17 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
 1. Keep schedules, maintenance and workstation writers stopped throughout rehydration. Before starting the gateway, verify the host and kubelet see the intended `dpool/backups` ZFS mount on the enrolled pool. Record the observed pool GUID in `ZFS_POOL_GUID` and replacement dataset GUID in `DEST_DATASET_GUID`. Preserve a surviving primary intact and stage recovery on isolated media. Proceed only on an identified replacement or the same isolated destination recorded for this recovery. The gateway's init container can write bucket directories and policy as soon as the Deployment starts.
 
-   Apply the static storage objects and local ExternalSecrets. Verify the Bound PVC's UID matches the PV claim reference, its local path and node match the verified mount, and the CSI marker matches this boot before deploying the gateway. [Storage layout](../architecture/storage.md) · [Gateway mount and initialization checks](../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.yaml)
+   Apply the static storage objects and local ExternalSecrets. Verify the Bound PVC's UID matches the PV claim reference, its local path and node match the verified mount, and the CSI marker matches this boot before deploying the gateway. [Storage layout](../architecture/storage.md) · [Gateway mount and initialization checks](../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.jsonnet)
 
    ```sh
    store=apps/backup-system/backup-store
-   for object in backup-store.persistentvolume backup-store.persistentvolumeclaim \
-     backup-store-scripts.configmap backup-store-admin.externalsecret backup-store-clients.externalsecret; do
-     k apply -f "$store/manifests/$object.yaml" || exit 1
-   done
+   batch=$(mktemp -d "${PRIVATE:?}/gateway.XXXXXXXX") || exit 1
+   .venv/bin/python -m validation.configmaps --recovery backup-store --output "$batch/maps" || exit 1
+   k apply -f "$store/manifests/backup-store.persistentvolume.yaml" \
+     -f "$store/manifests/backup-store.persistentvolumeclaim.yaml" \
+     -f "$batch/maps/backup-store-scripts.configmap.json" \
+     -f "$store/manifests/backup-store-admin.externalsecret.yaml" \
+     -f "$store/manifests/backup-store-clients.externalsecret.yaml" || exit 1
    k -n backup-system get pvc backup-store -o yaml
    k get pv backup-store -o yaml
    ```
@@ -250,7 +262,7 @@ Keep the restore lock through transfers, content verification, checkpointing and
 
 - [Platform foundation](../../../ansible/roles/platform/tasks/bootstrap.yml) and [handoff storage checks](../../../ansible/roles/platform/tasks/verify_storage.yml)
 - [Production chart values](../../../apps/backup-system/velero/values.yaml) and [recovery overlay](../../../apps/backup-system/velero/recovery-values.yaml)
-- [Backup filters](../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.yaml)
+- [Backup filters](../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.jsonnet)
 - [B2 key mapping](../../../apps/backup-system/backup-store/manifests/backup-store-b2.externalsecret.yaml)
 
 ## Related pages
