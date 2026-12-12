@@ -4,6 +4,8 @@ gitignore_excludes: true
 exclude:
   - ".ansible/**"
   - ".venv/**"
+  # Ruff requires double blank lines inside these generated Python payloads.
+  - "apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml"
 formatter:
   type: basic
   force_quote_style: double

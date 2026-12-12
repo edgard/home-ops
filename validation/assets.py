@@ -75,9 +75,12 @@ def render(app, declaration):
     raw = yaml.dump(
         result, Dumper=LiteralDumper, sort_keys=False, allow_unicode=True, width=100000
     )
-    text = subprocess.check_output(
-        ["yamlfmt", "-"], input=NOTICE + "\n" + raw + "\n", text=True, cwd=ROOT
-    )
+    # yamlfmt collapses consecutive blank lines even inside literal scalars.
+    text = "---\n" + NOTICE + "\n" + raw
+    if not any(key.endswith(".py") for key in doc["data"]):
+        text = subprocess.check_output(
+            ["yamlfmt", "-"], input=text, text=True, cwd=ROOT
+        )
     if yaml.safe_load(text) != result or NOTICE not in text.splitlines()[:3]:
         raise ValueError(f"formatting changed ConfigMap: {name}")
     return text

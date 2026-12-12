@@ -42,10 +42,10 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 7. Backup programs
 
-- [ ] 7.1 Extract coverage.py and kopia.sh beside backup-checks and generate its existing ConfigMap. Compare original payload bytes before formatting, mounted modes and paths, and load tests directly from the maintained Python module.
-- [ ] 7.2 Extract backup-store scripts and bucket policy using original deployed keys. Verify ShellCheck, shell syntax, JSON parsing, Ruff and final source-to-payload equality including enrollment descriptor ordering.
-- [ ] 7.3 Use a synthetic roster excluding Windows Documents and prove other required sources still fail when stale, without hardcoding exclusions or touching private enrollment. Simulate missed slots, incomplete uploads, workstation exclusions, wrong maintenance owner, identity mismatch, capped deletions, interrupted replication and invalid receipts with isolated fake commands. Confirm no unverified snapshot release and check backup-store, backup-checks and recovery pages.
-- [ ] 7.4 Compare daily/monthly schedules, TTLs, retention, S3 prefix isolation, read-only snapshot mounts, dropped capabilities, receipt publication and matching GUID cleanup. Test rejection above 1000 deletes and successful release using fakes only.
+- [x] 7.1 Extract coverage.py and kopia.sh beside backup-checks and generate its existing ConfigMap. Compare original payload bytes before formatting, mounted modes and paths, and load tests directly from the maintained Python module.
+- [x] 7.2 Extract backup-store scripts and bucket policy using original deployed keys. Verify ShellCheck, shell syntax, JSON parsing, Ruff and final source-to-payload equality including enrollment descriptor ordering.
+- [x] 7.3 Use a synthetic roster excluding Windows Documents and prove other required sources still fail when stale, without hardcoding exclusions or touching private enrollment. Simulate missed slots, incomplete uploads, workstation exclusions, wrong maintenance owner, identity mismatch, capped deletions, interrupted replication and invalid receipts with isolated fake commands. Confirm no unverified snapshot release and check backup-store, backup-checks and recovery pages.
+- [x] 7.4 Compare daily/monthly schedules, TTLs, retention, S3 prefix isolation, read-only snapshot mounts, dropped capabilities, receipt publication and matching GUID cleanup. Test rejection above 1000 deletes and successful release using fakes only.
 
 ## 8. Grafana assets
 

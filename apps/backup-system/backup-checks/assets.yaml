@@ -1,0 +1,5 @@
+---
+- name: backup-checks
+  files:
+    - kopia.sh=scripts/kopia.sh
+    - coverage.py=scripts/coverage.py

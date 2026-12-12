@@ -147,6 +147,10 @@ migration similarly requires independent verification and re-enrollment.
 
 ## Sources
 
+Edit the [programs](../../../../apps/backup-system/backup-store/scripts) listed in
+[assets.yaml](../../../../apps/backup-system/backup-store/assets.yaml) and run
+`task generate` before committing their ConfigMap.
+
 - [Gateway, retention PV, job and External Secrets](../../../../apps/backup-system/backup-store/manifests)
 - [Mounts, private route, schedule and container privileges](../../../../apps/backup-system/backup-store/values.yaml)
 - [VersityGW POSIX object layout](https://github.com/versity/versitygw/wiki/POSIX-Backend)
