@@ -67,8 +67,8 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 11. Task and CI simplification
 
-- [ ] 11.1 Factor repeated scoped invocation and environment checks. Diff task names, aliases, arguments and safeguards against baseline using dry runs or mocked commands, including platform:create and argo:sync filtering.
-- [ ] 11.2 Reuse only equivalent installer steps. Verify action pins, Renovate extraction, profiles, checksums, timeouts, JUnit publication, Quality Gate dependencies and one full serial render. Check agent workflow and validation README commands.
+- [x] 11.1 Factor repeated scoped invocation and environment checks. Diff task names, aliases, arguments and safeguards against baseline using dry runs or mocked commands, including platform:create and argo:sync filtering.
+- [x] 11.2 Reuse only equivalent installer steps. Verify action pins, Renovate extraction, profiles, checksums, timeouts, JUnit publication, Quality Gate dependencies and one full serial render. Check agent workflow and validation README commands.
 
 ## 12. Terraform equivalence
 
