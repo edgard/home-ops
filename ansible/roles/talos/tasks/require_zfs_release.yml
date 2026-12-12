@@ -9,4 +9,4 @@
 
 - name: Record the four data partitions authorized by the active Talos configuration
   ansible.builtin.set_fact:
-    talos_zfs_member_paths: "{{ talos_live_zfs.v1alpha1.policy.environment[0].removeprefix('ZPOOL_IMPORT_PATH=').split(':') }}"
+    talos_zfs_member_paths: "{{ talos_live_zfs.v1alpha1.members }}"

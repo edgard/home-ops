@@ -1,0 +1,13 @@
+---
+- name: grafana-alerts
+  files:
+    - notifications.yaml=alerting/notifications.yaml
+    - rules.yaml=alerting/rules.yaml
+- name: grafana-dashboards
+  files:
+    - uptime.json=dashboards/uptime.json
+    - talos.json=dashboards/talos.json
+    - workloads.json=dashboards/workloads.json
+- name: grafana-linear
+  files:
+    - relay.py=scripts/relay.py

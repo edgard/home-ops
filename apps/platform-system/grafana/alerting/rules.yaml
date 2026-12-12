@@ -1,0 +1,244 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Local monitoring
+    folder: Home Ops
+    interval: 20s
+    rules:
+      - uid: uptime-probe
+        title: Uptime probe failed
+        condition: B
+        for: 0s
+        noDataState: KeepLast
+        execErrState: Error
+        annotations:
+          __dashboardUid__: uptime
+          __panelId__: "1"
+          summary: "Five consecutive probes failed for {{ $labels.instance }}"
+          description: >-
+            {{ if eq $labels.instance "storage" }}Check the storage-maintenance health pod and its Service endpoints.
+            {{- else if eq $labels.group "dns" }}Check DNS resolution from the cluster.
+            {{- else if eq $labels.group "internet" }}Compare the other internet probes.
+            {{- else }}Check the application and its Gateway route.{{ end }}
+        data:
+          - refId: A
+            datasourceUid: metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              # 2 confirms an incident, 1 preserves state, 0 confirms recovery.
+              expr: |
+                WITH (
+                  result = probe_success{job="uptime"},
+                  targets = last_over_time(up{job="uptime"}[1h]),
+                  healthy = (count_over_time(result[2m]) >= 2) and (min_over_time(result[2m]) == 1),
+                  failed = (count_over_time(result[5m]) >= 5) and (max_over_time(result[5m]) == 0)
+                )
+                (failed * 0 + 2) or (healthy * 0) or (targets * 0 + 1)
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: {from: 0, to: 0}
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [1]}
+                  unloadEvaluator: {type: lt, params: [1]}
+      - uid: monitoring-scrape
+        title: Monitoring scrape missing
+        condition: B
+        for: 2m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "Missing monitoring samples for {{ $labels.job }} / {{ $labels.instance }}"
+        data:
+          - refId: A
+            datasourceUid: metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: |
+                WITH (
+                  scrape_expected(j, i, g) = label_set(vector(1), "job", j, "instance", i, "group", g),
+                  # BEGIN GENERATED scrapes
+                  expected = scrape_expected("argocd-controller", "argocd-application-controller-metrics.argocd.svc:8082", "")
+                    or scrape_expected("kube-state-metrics", "kube-state-metrics.platform-system.svc:8080", "")
+                    or scrape_expected("kubelet", "homelab", "")
+                    or scrape_expected("node-exporter", "homelab", "")
+                    or scrape_expected("uptime", "argocd", "apps")
+                    or scrape_expected("uptime", "atuin", "apps")
+                    or scrape_expected("uptime", "bambuddy", "apps")
+                    or scrape_expected("uptime", "bazarr", "apps")
+                    or scrape_expected("uptime", "changedetection", "apps")
+                    or scrape_expected("uptime", "crosswatch", "apps")
+                    or scrape_expected("uptime", "dns-cloudflare", "dns")
+                    or scrape_expected("uptime", "dns-google", "dns")
+                    or scrape_expected("uptime", "dns-quad9", "dns")
+                    or scrape_expected("uptime", "echo", "apps")
+                    or scrape_expected("uptime", "homeassistant", "apps")
+                    or scrape_expected("uptime", "internet-akamai", "internet")
+                    or scrape_expected("uptime", "internet-amazon", "internet")
+                    or scrape_expected("uptime", "internet-cloudflare", "internet")
+                    or scrape_expected("uptime", "internet-fastly", "internet")
+                    or scrape_expected("uptime", "internet-google", "internet")
+                    or scrape_expected("uptime", "internet-microsoft", "internet")
+                    or scrape_expected("uptime", "jellyfin", "apps")
+                    or scrape_expected("uptime", "karakeep", "apps")
+                    or scrape_expected("uptime", "paperless", "apps")
+                    or scrape_expected("uptime", "prowlarr", "apps")
+                    or scrape_expected("uptime", "qbittorrent", "apps")
+                    or scrape_expected("uptime", "radarr", "apps")
+                    or scrape_expected("uptime", "scrypted", "apps")
+                    or scrape_expected("uptime", "sonarr", "apps")
+                    or scrape_expected("uptime", "storage", "infrastructure")
+                    or scrape_expected("uptime", "twitch-drops-miner", "apps")
+                    or scrape_expected("victoria-metrics", "localhost:8428", ""),
+                  # END GENERATED scrapes
+                  generic = last_over_time(up{job!~"uptime|argocd-controller"}[90s]) == 1,
+                  uptime = (last_over_time(up{job="uptime"}[90s]) == 1)
+                    and on(job, instance, group) present_over_time(probe_success{job="uptime"}[90s]),
+                  controller = (last_over_time(up{job="argocd-controller"}[90s]) == 1)
+                    and on(job, instance) default_rollup(argocd_app_info{job="argocd-controller",namespace="argocd",name="root"}[90s]),
+                  enrolling = tfirst_over_time(up{job="argocd-controller"}[20m]) > time() - 10m,
+                  paused = (default_rollup(kube_statefulset_replicas{job="kube-state-metrics",namespace="argocd",statefulset="argocd-application-controller"}[90s]) == 0)
+                    and on() (last_over_time(up{job="kube-state-metrics"}[90s]) == 1),
+                  expected_controller = label_match(expected, "job", "argocd-controller"),
+                  available = generic or uptime or controller or enrolling or (expected_controller and on() paused)
+                )
+                (expected unless on(job, instance, group) available) or (expected * 0)
+          - &positive
+            refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: {from: 0, to: 0}
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+  - orgId: 1
+    name: Backup and GitOps monitoring
+    folder: Home Ops
+    interval: 1m
+    rules:
+      - uid: backup-overdue
+        title: Backup overdue
+        condition: B
+        for: 15m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "Check the expected CronJob and its latest Job in {{ $labels.namespace }}."
+        data:
+          - refId: A
+            datasourceUid: metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: |
+                WITH (
+                  backup(ns, cj, max_age) = label_set(vector(max_age), "namespace", ns, "cronjob", cj),
+                  expected = backup("backup-system", "backup-store-mirror", 30h)
+                    or backup("backup-system", "kopia-maintenance", 30h) or backup("backup-system", "workstation-coverage", 30h)
+                    or backup("backup-system", "velero-coverage", 30h),
+                  by_job(q) = max by(namespace, cronjob) (q),
+                  last_ok = by_job(default_rollup(kube_cronjob_status_last_successful_time{job="kube-state-metrics"}[90s]))
+                    or by_job(default_rollup(kube_cronjob_created{job="kube-state-metrics"}[90s])),
+                  suspend = by_job(default_rollup(kube_cronjob_spec_suspend{job="kube-state-metrics"}[90s])),
+                  overdue = ((suspend == 1) * 0)
+                    or ((time() - last_ok > bool expected) and (suspend == 0))
+                    or (expected * 0 + 1)
+                )
+                label_move(overdue and expected, "cronjob", "instance")
+                  and on() (last_over_time(up{job="kube-state-metrics"}[90s]) == 1)
+          - *positive
+      - uid: argocd-application-state
+        title: Argo CD application needs attention
+        condition: B
+        for: 15m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "Inspect sync, health and the latest operation for {{ $labels.instance }} in Argo CD."
+        data:
+          - refId: A
+            datasourceUid: metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: |
+                WITH (
+                  app_expected(n) = label_set(vector(1), "name", n),
+                  # BEGIN GENERATED Applications
+                  expected = app_expected("argocd")
+                    or app_expected("atuin")
+                    or app_expected("backup-checks")
+                    or app_expected("backup-store")
+                    or app_expected("bambuddy")
+                    or app_expected("bazarr")
+                    or app_expected("blackbox-exporter")
+                    or app_expected("cert-manager")
+                    or app_expected("changedetection")
+                    or app_expected("coredns")
+                    or app_expected("crosswatch")
+                    or app_expected("echo")
+                    or app_expected("envoy-gateway")
+                    or app_expected("envoy-gateway-crds")
+                    or app_expected("external-dns")
+                    or app_expected("external-secrets")
+                    or app_expected("flaresolverr")
+                    or app_expected("grafana")
+                    or app_expected("homeassistant")
+                    or app_expected("jellyfin")
+                    or app_expected("k8s-gateway")
+                    or app_expected("k8tz")
+                    or app_expected("karakeep")
+                    or app_expected("kube-state-metrics")
+                    or app_expected("kubelet-csr-approver")
+                    or app_expected("metrics-server")
+                    or app_expected("multus")
+                    or app_expected("node-exporter")
+                    or app_expected("paperless")
+                    or app_expected("prowlarr")
+                    or app_expected("qbittorrent")
+                    or app_expected("radarr")
+                    or app_expected("recyclarr")
+                    or app_expected("reloader")
+                    or app_expected("renovate-operator")
+                    or app_expected("root")
+                    or app_expected("samba")
+                    or app_expected("scrypted")
+                    or app_expected("sonarr")
+                    or app_expected("storage-maintenance")
+                    or app_expected("tailscale-router")
+                    or app_expected("tuppr")
+                    or app_expected("twitch-drops-miner")
+                    or app_expected("unpackerr")
+                    or app_expected("velero")
+                    or app_expected("victoria-metrics")
+                    or app_expected("zfs-localpv"),
+                  # END GENERATED Applications
+                  app = argocd_app_info{job="argocd-controller",namespace="argocd"},
+                  ready = app{sync_status="Synced",health_status="Healthy",phase!~"Failed|Error"},
+                  normal = max by(name) (default_rollup(ready[90s])
+                    or default_rollup(app{health_status="Suspended"}[90s])) * 0,
+                  observed = max by(name) (default_rollup(app[90s])),
+                  controller = (last_over_time(up{job="argocd-controller"}[90s]) == 1)
+                    and on(job, instance) default_rollup(app{name="root"}[90s]),
+                  paused = (default_rollup(kube_statefulset_replicas{job="kube-state-metrics",namespace="argocd",statefulset="argocd-application-controller"}[90s]) == 0)
+                    and on() (last_over_time(up{job="kube-state-metrics"}[90s]) == 1),
+                  state = normal or (observed * 0 + 1) or expected
+                )
+                label_move(((expected * 0) and on() paused)
+                  or (state and on() (controller unless on() paused)), "name", "instance")
+          - *positive

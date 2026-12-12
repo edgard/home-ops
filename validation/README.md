@@ -8,6 +8,7 @@ here together; pytest does not run Helm or contact a cluster.
 | Command | Responsibility |
 | --- | --- |
 | `task deps` | Synchronize locked Python tools and pinned operator collections |
+| `task generate` / `task generate:check` | Rebuild / check application ConfigMaps from local files |
 | `task fmt` / `task fmt:check` | Format / check YAML, Python, and Terraform |
 | `task lint` | Native syntax, schema, workflow, Ansible, OpenTofu, and Kubernetes validation |
 | `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, and data guards |
@@ -16,7 +17,7 @@ here together; pytest does not run Helm or contact a cluster.
 | `task check` | Formatting checks, native validation, and offline tests |
 
 Run `task deps` first. Python must satisfy the project metadata; uv never downloads
-an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint,
+an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint, kubectl, jq,
 ShellCheck, Helm, kubeconform, and Pluto. Operator tasks also need the 1Password
 CLI. Offline credential checks use synthetic inputs. Kubernetes validation downloads charts and schemas. OpenTofu initializes locked
 providers in a temporary directory with the backend disabled and the committed
@@ -74,3 +75,10 @@ Renovate limits and runtime safeguards remain in their owning configuration.
 Lifecycle, restore/rollback, transport, and installer simulations are removed.
 Changes to those operations need targeted implementation verification and review;
 the permanent suite does not prove a live restore, bootstrap, or application.
+
+The test profile verifies the VictoriaMetrics tools archive and runner for
+the version pinned in the deployed image. CI checks the named MetricsQL
+cases in JUnit and rejects missing or skipped cases. For equivalent local
+coverage set `VMALERT_TOOL` to the matching executable. Without it these
+scenarios skip locally. The Helm adapter in [helm.py](helm.py) uses the
+same isolated environment and tool budget as the Kubernetes checks.

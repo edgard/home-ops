@@ -34,3 +34,8 @@ covers service account access, token replacement and recovery.
 - [Secrets maintenance and recovery](../operations/secrets-maintenance.md)
 - [Talos bootstrap](talos-bootstrap.md)
 - [Terraform](terraform.md)
+
+Refresh checks the committed field mappings and template before requesting a
+new version. When the target name is omitted, the Secret shares the
+ExternalSecret name. Verification requires nonempty template outputs or,
+for direct mappings, each declared key.

@@ -45,7 +45,7 @@ Use the deployed Git revision and the intended `KUBECONFIG` and `KUBE_CONTEXT`
 for secret refresh and token rotation. Both commands take the ExternalSecret
 mappings from local committed `HEAD` and operate on the selected Kubernetes
 context. After changing a workload credential, run `task secrets:refresh`.
-It requests fresh reconciliation and checks the target keys using existing
+It requests fresh reconciliation and checks populated target keys using existing
 Kubernetes access. Then verify the affected application's login, request or
 backup operation. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
@@ -60,7 +60,7 @@ Keep the gateway administrator, Velero and workstation S3 identities in separate
 
 Create a service account with `read_items` access to the `Homelab` vault alone.
 Save its token in the concealed `token` field of `Personal/_home-ops-eso`.
-The platform scope supplies this recovery copy to foundation bootstrap. Foundation and token rotation verify the vault grant and read every committed workload field with the service account. Claim preparation and handoff read the Argo CD Git credential fields to authenticate the canonical repository and verify the merged revision. Handoff then checks fresh delivery through ESO after workload release. Verify the store reaches Ready and run `task secrets:refresh`
+The platform scope supplies this recovery copy to foundation bootstrap. Foundation and token rotation verify the vault grant and require a nonempty value for every committed workload field with the service account. Claim preparation and handoff read the Argo CD Git credential fields to authenticate the canonical repository and verify the merged revision. Handoff then checks fresh delivery through ESO after workload release. Verify the store reaches Ready and run `task secrets:refresh`
 after restoring a cluster.
 
 Check the service account's actual hourly and daily usage in 1Password when

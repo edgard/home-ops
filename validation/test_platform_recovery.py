@@ -40,6 +40,20 @@ def test_direct_pool_writer_must_stop_before_restore(module_loader):
     }
     inventory = [{"api_found": True, "item": {"kind": "Pod"}, "resources": [pod]}]
     assert storage.recovery_consumers(inventory, []) == ["Pod another-namespace/writer"]
+    host = pod["spec"]["volumes"][0]["hostPath"]
+    for path in ("/", "/var", "/var/mnt", "/var//mnt/dpool", "/var/mnt/dpool/data"):
+        host["path"] = path
+        assert storage.recovery_consumers(inventory, [])
+    host["path"] = "/var/mnt/dpool-other"
+    assert not storage.recovery_consumers(inventory, [])
+    host["path"] = "/"
+    mount["subPath"] = "var/log"
+    assert not storage.recovery_consumers(inventory, [])
+    mount["subPath"] = "var/mnt/dpool"
+    assert storage.recovery_consumers(inventory, [])
+    del mount["subPath"]
+    mount["subPathExpr"] = "$(DIR)"
+    assert storage.recovery_consumers(inventory, [])
     mount["readOnly"] = True
     assert storage.recovery_consumers(inventory, []) == []
 
@@ -146,3 +160,36 @@ def test_retained_appdata_cannot_enter_empty_site_preparation(module_loader):
         storage.require_empty_site_inventory(
             {}, {}, {"dpool/k8s", "dpool/k8s/old"}, {}, {}
         )
+
+
+def test_recovery_includes_raw_claims_and_rejects_ambiguous_sources(
+    module_loader, tmp_path
+):
+    import yaml
+
+    claims = module_loader("platform/files/claims.py")
+    manifests = tmp_path / "apps/media/example/manifests"
+    manifests.mkdir(parents=True)
+    pvc = {
+        "kind": "PersistentVolumeClaim",
+        "metadata": {"name": "data", "namespace": "media"},
+        "spec": {"accessModes": ["ReadWriteOnce"]},
+    }
+    path = manifests / "claim.yaml"
+    path.write_text(yaml.safe_dump(pvc))
+    assert (
+        claims.render_claims(tmp_path)[0]["spec"]["storageClassName"] == "zfs-appdata"
+    )
+    (manifests / "duplicate.yml").write_text(path.read_text())
+    with pytest.raises(ValueError, match="duplicate"):
+        claims.render_claims(tmp_path)
+    for k, v in (
+        ("storageClassName", ""),
+        ("dataSourceRef", {"name": "old"}),
+        ("volumeName", "old"),
+        ("selector", {"matchLabels": {"a": "b"}}),
+        ("volumeMode", "Block"),
+    ):
+        invalid = pvc | {"spec": pvc["spec"] | {k: v}}
+        with pytest.raises(ValueError, match="binding"):
+            list(claims.managed_claims([invalid]))

@@ -74,3 +74,14 @@ On an empty site, prepare `dpool/backups` and follow the [backup-store enrollmen
 - [Backup and recovery](backup-recovery.md)
 - [Shared media ownership](../decisions/shared-media-group.md)
 - [Storage maintenance](../apps/kube-system/storage-maintenance.md)
+
+Before first handoff, the recovery check rejects writable mounts of the pool,
+its descendants and parents such as `/var/mnt` or `/`. A literal subpath
+narrows the check. Dynamic subpaths cannot establish isolation. Read-only
+infrastructure mounts pass this check. Independently stop privileged writers.
+
+Recovery includes explicit namespaced PVC manifests and renders only
+app-template charts declaring managed persistence. Validation compares that
+selection with the full render and verifies both Velero schedules. Declare
+new storage as standalone PVCs. Implicit StatefulSet claim templates cannot
+be admitted by this recovery path.

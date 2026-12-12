@@ -91,6 +91,8 @@ an isolated success and resolves after two consecutive successes. Test missing
 scrapes separately. With the pinned VictoriaMetrics release's `vmalert-tool`
 available locally, run `VMALERT_TOOL=/absolute/path/to/vmalert-tool task test -- validation/test_alert_coverage.py`
 to evaluate the provisioned MetricsQL and pending windows against synthetic inputs.
+CI installs the matching release and requires every scenario to run, including
+controller loss, suspended applications and a stale last successful backup.
 Open the uptime dashboard in a signed-out session and verify that Grafana asks
 for a login. Sign in and check that the uptime dashboard loads.
 

@@ -9,7 +9,8 @@ defaultPodOptions:
 
 controllers:
   main:
-    type: deployment
+    annotations:
+      configmap.reloader.stakater.com/reload: "sonarr-verify-media"
     replicas: 1
     strategy: Recreate
     initContainers:
@@ -19,10 +20,8 @@ controllers:
           tag: 1.38.0
         command:
           - /bin/sh
-          - -ec
-          - |
-            test "$(cat /storage-check/verified-boot)" = "$(cat /proc/sys/kernel/random/boot_id)"
-            awk '$4 == "/" && $5 == "/media" {for (i=7;i<NF;i++) if ($i=="-" && $(i+1)=="zfs" && $(i+2)=="dpool/media") ok=1} END {exit !ok}' /proc/self/mountinfo
+          - -e
+          - /verification/verify-media.sh
     containers:
       app:
         image:
@@ -57,10 +56,8 @@ service:
     annotations:
       monitoring.edgard.org/probe-url: "https://{{ first .Values.route.main.hostnames }}"
     controller: main
-    type: ClusterIP
     ports:
       http:
-        enabled: true
         port: 8989
         targetPort: 8989
 
@@ -78,6 +75,14 @@ route:
             port: 8989
 
 persistence:
+  verification:
+    type: configMap
+    name: sonarr-verify-media
+    advancedMounts:
+      main:
+        verify-media:
+          - path: /verification
+            readOnly: true
   boot-check:
     type: hostPath
     hostPath: /run/home-ops-storage

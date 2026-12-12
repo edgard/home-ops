@@ -21,10 +21,8 @@ controllers:
           tag: 1.38.0
         command:
           - /bin/sh
-          - -ec
-          - |
-            test "$(cat /storage-check/verified-boot)" = "$(cat /proc/sys/kernel/random/boot_id)"
-            awk '$4 == "/" && $5 == "/media" {for (i=7;i<NF;i++) if ($i=="-" && $(i+1)=="zfs" && $(i+2)=="dpool/media") ok=1} END {exit !ok}' /proc/self/mountinfo
+          - -e
+          - /verification/verify-media.sh
     containers:
       app:
         image:
@@ -143,6 +141,14 @@ route:
             port: 8080
 
 persistence:
+  verification:
+    type: configMap
+    name: qbittorrent-verify-media
+    advancedMounts:
+      main:
+        verify-media:
+          - path: /verification
+            readOnly: true
   boot-check:
     type: hostPath
     hostPath: /run/home-ops-storage

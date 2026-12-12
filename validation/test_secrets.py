@@ -56,3 +56,25 @@ def test_child_receives_only_requested_material_verbatim(cli):
     for scope in ("cluster", "terraform"):
         with pytest.raises(SystemExit, match="empty or missing"):
             cli.command_environment(host, scope)
+
+
+def test_provider_requires_every_scoped_field(module_loader, monkeypatch):
+    from types import SimpleNamespace
+
+    access = module_loader("platform/files/application_access.py")
+    monkeypatch.setenv("ESO_OP_SERVICE_ACCOUNT_TOKEN", "fake")
+
+    def run(argv, **kwargs):
+        assert "OP_SESSION" not in kwargs["env"]
+        if argv[1] == "vault":
+            return SimpleNamespace(stdout=b'[{"name":"only"}]')
+        assert argv[1] == "read"
+        return SimpleNamespace(stdout=b"" if argv[-1].endswith("/empty") else b"fake")
+
+    monkeypatch.setattr(access.subprocess, "run", run)
+    fields = {"argocd_repo_username/value", "argocd_repo_password/value"}
+    assert len(access.read_application("only", fields)) == 2
+    with pytest.raises(ValueError, match="Empty application credential"):
+        access.read_application("only", fields | {"workload/empty"})
+    with pytest.raises(ValueError, match="Unexpected vault"):
+        access.read_application("other", fields)

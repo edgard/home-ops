@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import runpy
 import subprocess
 import tarfile
 from copy import deepcopy
@@ -14,18 +15,9 @@ import yaml
 
 @pytest.fixture
 def checks(repo_root):
-    file = (
-        repo_root
-        / "apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml"
+    return runpy.run_path(
+        str(repo_root / "apps/backup-system/backup-checks/scripts/coverage.py")
     )
-    namespace = {"__name__": "backup_checks"}
-    exec(
-        compile(
-            yaml.safe_load(file.read_text())["data"]["coverage.py"], str(file), "exec"
-        ),
-        namespace,
-    )
-    return namespace
 
 
 def test_velero_namespace_enrollment(repo_root, checks, tmp_path):
@@ -44,8 +36,7 @@ def test_velero_namespace_enrollment(repo_root, checks, tmp_path):
     )
 
     # B2 compares these exact bytes with an independently approved enrollment.
-    scripts = apps / "backup-store/manifests/backup-store-scripts.configmap.yaml"
-    identity = yaml.safe_load(scripts.read_text())["data"]["identity"]
+    identity = (apps / "backup-store/scripts/identity.sh").read_text()
     expected = ["dataset dpool/backups 123", "bucket example"]
     repos = ["workstations", *(f"velero/kopia/{ns}" for ns in sorted(enrolled))]
     for repo in repos:

@@ -54,3 +54,8 @@ The [agent workflow](../agent-workflow.md) covers changes and validation.
 - [Talos bootstrap](talos-bootstrap.md)
 - [Validation](validation.md)
 - [App catalog](../index.md#applications)
+
+Handoff and subsequent credential verification use separate elapsed-time
+budgets. Polling stops when another delay and request no longer fit.
+On failure inspect the reported stage and live root before retrying.
+A timeout after release does not roll back running workloads.

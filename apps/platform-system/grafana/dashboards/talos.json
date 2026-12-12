@@ -1,0 +1,367 @@
+{
+  "uid": "talos",
+  "title": "Talos host",
+  "description": "Current condition and capacity of the homelab node, followed by resource history.",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "graphTooltip": 1,
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Service uptime",
+      "url": "/d/uptime/service-uptime",
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Kubernetes workloads",
+      "url": "/d/workloads/kubernetes-workloads",
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 7,
+      "title": "ZFS pool · dpool",
+      "description": "Active pool state reported by ZFS. The storage readiness probe also checks maintenance and drive health.",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(last_over_time(node_zfs_zpool_state{job=\"node-exporter\",zpool=\"dpool\"}[90s]) == 1) and on() (last_over_time(up{job=\"node-exporter\"}[90s]) == 1)",
+          "legendFormat": "{{state}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "red"}, "noValue": "No data"},
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "online"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "name",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
+    },
+    {
+      "id": 8,
+      "title": "dpool available",
+      "description": "Space available at the root of the pool. Child datasets can draw on the same space.",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(last_over_time(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/var/mnt/dpool\"}[90s])) and on() (last_over_time(up{job=\"node-exporter\"}[90s]) == 1)",
+          "legendFormat": "Value",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
+    },
+    {
+      "id": 9,
+      "title": "Memory available",
+      "description": "Memory available for new allocations, including reclaimable cache.",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(last_over_time(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[90s])) and on() (last_over_time(up{job=\"node-exporter\"}[90s]) == 1)",
+          "legendFormat": "Value",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "purple"}, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
+    },
+    {
+      "id": 10,
+      "title": "CPU busy",
+      "description": "Share of total CPU time spent outside idle across all cores, averaged over five minutes.",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(100 * (1 - avg(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m])))) and on() (last_over_time(up{job=\"node-exporter\"}[90s]) == 1)",
+          "legendFormat": "Value",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
+    },
+    {
+      "id": 1,
+      "title": "CPU utilization",
+      "description": "Five-minute average across host cores.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m])))",
+          "legendFormat": "Busy",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false},
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 2,
+      "title": "Memory headroom",
+      "description": "Available memory alongside total installed memory.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_memory_MemAvailable_bytes{job=\"node-exporter\"}",
+          "legendFormat": "Available",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "node_memory_MemTotal_bytes{job=\"node-exporter\"}",
+          "legendFormat": "Total",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 5,
+      "title": "Filesystem space available",
+      "description": "Capacity at each mounted filesystem. ZFS datasets share pool space and their free values overlap.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=~\"/var|/var/mnt/dpool(/.*)?\"}",
+          "legendFormat": "{{mountpoint}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 6,
+      "title": "ZFS cache size",
+      "description": "Bytes currently held by the adaptive replacement cache (ARC).",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_zfs_arc_size{job=\"node-exporter\"}",
+          "legendFormat": "ARC",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 3,
+      "title": "Physical disk throughput",
+      "description": "Five-minute read and write rates by device.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 20, "w": 12, "h": 9},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(node_disk_read_bytes_total{job=\"node-exporter\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[5m])",
+          "legendFormat": "{{device}} read",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "rate(node_disk_written_bytes_total{job=\"node-exporter\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[5m])",
+          "legendFormat": "{{device}} write",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 4,
+      "title": "Network throughput",
+      "description": "Five-minute receive and transmit rates. The bridge and its underlying NIC can carry the same traffic.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 20, "w": 12, "h": 9},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(node_network_receive_bytes_total{job=\"node-exporter\",device=~\"br0|en.*|eth.*\"}[5m])",
+          "legendFormat": "{{device}} RX",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "rate(node_network_transmit_bytes_total{job=\"node-exporter\",device=~\"br0|en.*|eth.*\"}[5m])",
+          "legendFormat": "{{device}} TX",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    }
+  ]
+}

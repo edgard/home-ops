@@ -178,6 +178,68 @@ def test_dependency_no_data_has_one_notification_owner(alert_config):
             [("18m", 0), ("19m", 1), ("35m", 0), ("40m", None)],
             [("33m", False), ("34m", True), ("35m", False), ("40m", False)],
         ),
+        (
+            "monitoring-scrape",
+            "argocd-application-controller-metrics.argocd.svc:8082",
+            [
+                (
+                    'up{job="argocd-controller",instance="argocd-application-controller-metrics.argocd.svc:8082"}',
+                    "0x30",
+                ),
+                ('up{job="kube-state-metrics"}', "1x30"),
+                (
+                    'kube_statefulset_replicas{job="kube-state-metrics",namespace="argocd",statefulset="argocd-application-controller"}',
+                    "1x30",
+                ),
+            ],
+            [("12m", 1)],
+            [("15m", True)],
+        ),
+        (
+            "argocd-application-state",
+            "grafana",
+            [
+                ('up{job="argocd-controller"}', "1x30"),
+                (
+                    'argocd_app_info{job="argocd-controller",namespace="argocd",name="root",sync_status="Synced",health_status="Healthy"}',
+                    "1x30",
+                ),
+                (
+                    'argocd_app_info{job="argocd-controller",namespace="argocd",name="grafana",health_status="Suspended"}',
+                    "1x30",
+                ),
+            ],
+            [("20m", 0)],
+            [("25m", False)],
+        ),
+        (
+            "backup-overdue",
+            "backup-store-mirror",
+            [
+                ('up{job="kube-state-metrics"}', "1x36"),
+                (
+                    'kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="backup-system",cronjob="backup-store-mirror"}',
+                    "0x36",
+                ),
+                (
+                    'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="backup-system",cronjob="backup-store-mirror"}',
+                    "946577100x34 946686900",
+                ),
+            ],
+            [("5m", 0), ("6m", 1), ("35m", 0)],
+            [("20m", False), ("21m", True), ("35m", False)],
+        ),
+    ],
+    ids=[
+        "dns",
+        "node",
+        "controller-pause",
+        "missing-app",
+        "paused-apps",
+        "backup-resume",
+        "controller-down",
+        "suspended-app",
+        "stale-backup",
     ],
 )
 def test_metricsql_and_pending_windows(

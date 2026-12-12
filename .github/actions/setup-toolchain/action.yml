@@ -64,6 +64,30 @@ runs:
           .venv/bin/ansible-galaxy collection install -r ansible/requirements.yml -p .ansible/collections
         fi
 
+    - name: Install release-matched MetricsQL test runner
+      if: ${{ inputs.profile == 'test' }}
+      shell: bash
+      run: |
+        version=$(.venv/bin/python -c '
+        from validation.sources import read_yaml
+        values = read_yaml("apps/platform-system/victoria-metrics/values.yaml")
+        print(values["controllers"]["main"]["containers"]["app"]["image"]["tag"].split("@")[0])
+        ')
+        [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        base="vmutils-linux-amd64-$version"
+        url="https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/$version"
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        curl -fsSL --retry 5 -o sums "$url/${base}_checksums.txt"
+        curl -fsSL --retry 5 -o "$base.tar.gz" "$url/$base.tar.gz"
+        awk -v file="$base.tar.gz" '$2 == file' sums | sha256sum --check --status
+        tar -xzf "$base.tar.gz" vmalert-tool-prod
+        awk '$2 == "vmalert-tool-prod"' sums | sha256sum --check --status
+        ./vmalert-tool-prod -version 2>&1 | grep -F -- "tags-$version-"
+        install -m 755 vmalert-tool-prod "$RUNNER_TEMP/vmalert-tool"
+        echo "VMALERT_TOOL=$RUNNER_TEMP/vmalert-tool" >> "$GITHUB_ENV"
+
     - name: Set Up pluto
       if: ${{ inputs.profile == 'lint' }}
       uses: FairwindsOps/pluto/github-action@34b8b64abd66f0360a16b66c6101e03e1e648910 # v5.24.7
@@ -85,42 +109,48 @@ runs:
         sudo apt-get update
         sudo apt-get install -y shellcheck
 
-    - name: Install yamlfmt
+    - name: Install kubectl for client-side ConfigMap generation
       if: ${{ inputs.profile == 'format' }}
       shell: bash
       env:
-        # renovate: datasource=github-releases depName=google/yamlfmt
-        YAMLFMT_VERSION: v0.21.0
+        KUBECTL_VERSION: v1.37.4
       run: |
-        version="${YAMLFMT_VERSION#v}"
-        archive="yamlfmt_${version}_Linux_x86_64.tar.gz"
-        checksum="checksums.txt"
         tmp="$(mktemp -d)"
         trap 'rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        url="https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+        curl -fsSL --retry 5 -o kubectl "$url"
+        curl -fsSL --retry 5 -o checksum "$url.sha256"
+        printf '%s  kubectl\n' "$(cat checksum)" | sha256sum --check --status
+        sudo install -m 755 kubectl /usr/local/bin/kubectl
 
-        curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$archive" "https://github.com/google/yamlfmt/releases/download/${YAMLFMT_VERSION}/${archive}"
-        curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$checksum" "https://github.com/google/yamlfmt/releases/download/${YAMLFMT_VERSION}/${checksum}"
-
-        grep "  ${archive}$" "$tmp/$checksum" | (cd "$tmp" && sha256sum --check --status)
-        sudo tar -xzf "$tmp/$archive" -C /usr/local/bin yamlfmt
-        yamlfmt -version
-
-    - name: Install actionlint
-      if: ${{ inputs.profile == 'lint' }}
+    - name: Install profile linter or formatter
+      if: ${{ inputs.profile != 'test' }}
       shell: bash
       env:
+        PROFILE: ${{ inputs.profile }}
+        # renovate: datasource=github-releases depName=google/yamlfmt
+        YAMLFMT_VERSION: v0.21.0
         # renovate: datasource=github-releases depName=rhysd/actionlint
         ACTIONLINT_VERSION: v1.7.12
       run: |-
-        version="${ACTIONLINT_VERSION#v}"
-        archive="actionlint_${version}_linux_amd64.tar.gz"
-        checksum="actionlint_${version}_checksums.txt"
+        if [[ "$PROFILE" == format ]]; then
+          tool=yamlfmt
+          release="google/yamlfmt/releases/download/$YAMLFMT_VERSION"
+          archive="yamlfmt_${YAMLFMT_VERSION#v}_Linux_x86_64.tar.gz"
+          checksum=checksums.txt
+        else
+          tool=actionlint
+          release="rhysd/actionlint/releases/download/$ACTIONLINT_VERSION"
+          archive="actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz"
+          checksum="actionlint_${ACTIONLINT_VERSION#v}_checksums.txt"
+        fi
         tmp="$(mktemp -d)"
         trap 'rm -rf "$tmp"' EXIT
-
-        curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$archive" "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${archive}"
-        curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$tmp/$checksum" "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${checksum}"
-
-        grep "  ${archive}$" "$tmp/$checksum" | (cd "$tmp" && sha256sum --check --status)
-        sudo tar -xzf "$tmp/$archive" -C /usr/local/bin actionlint
-        actionlint -version
+        cd "$tmp"
+        for file in "$archive" "$checksum"; do
+          curl --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 -fsSLo "$file" "https://github.com/$release/$file"
+        done
+        awk -v file="$archive" '$2 == file' "$checksum" | sha256sum --check --status
+        sudo tar -xzf "$archive" -C /usr/local/bin "$tool"
+        "$tool" -version

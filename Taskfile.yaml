@@ -73,8 +73,8 @@ tasks:
 
   secrets:login:
     desc: Verify the current terminal's signed-in 1Password account
-    deps:
-      - task: python:check
+    deps: &python
+      - python:check
     cmds:
       - task: secrets:invoke
         vars:
@@ -84,8 +84,7 @@ tasks:
     desc: Check scoped 1Password resolution without printing values
     vars:
       scope: "{{.scope | default \"cluster\"}}"
-    deps:
-      - task: python:check
+    deps: *python
     cmds:
       - task: secrets:invoke
         vars:
@@ -94,41 +93,53 @@ tasks:
 
   secrets:sync-cluster-token:
     desc: Replace ESO bootstrap token and verify fresh reconciliation
-    deps:
-      - task: ansible:check
-    cmds:
+    deps: &ansible
+      - ansible:check
+    vars:
+      scoped_target: secrets-sync-cluster-token.yml
+    cmds: &scoped
       - task: secrets:invoke
         vars:
-          target: secrets-sync-cluster-token.yml
+          target: "{{.scoped_target}}"
 
   secrets:refresh:
     desc: Force and verify fresh reconciliation of managed ExternalSecrets
-    deps:
-      - task: ansible:check
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: secrets-refresh.yml
+    deps: *ansible
+    vars:
+      scoped_target: secrets-refresh.yml
+    cmds: *scoped
 
   # Quality gate and local development
+  generate:
+    desc: Rebuild committed application ConfigMaps from local files
+    deps: *python
+    cmds:
+      - "\"{{.VENV_PYTHON}}\" -m validation.assets"
+
+  generate:check:
+    desc: Check committed application ConfigMaps without writing
+    deps: *python
+    cmds:
+      - "\"{{.VENV_PYTHON}}\" -m validation.assets --check"
+
   fmt:
     desc: Format YAML, Python imports/code, and Terraform
-    deps:
-      - python:check
+    deps: *python
     cmds:
       - yamlfmt "**/*.{yaml,yml}"
-      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I --fix ansible/roles validation"
-      - "\"{{.VENV_DIR}}/bin/ruff\" format ansible/roles validation"
+      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I --fix ansible/roles validation apps"
+      - "\"{{.VENV_DIR}}/bin/ruff\" format ansible/roles validation apps"
+      - task: generate
       - tofu fmt -recursive terraform
 
   fmt:check:
     desc: Check formatting without modifying files
-    deps:
-      - python:check
+    deps: *python
     cmds:
       - yamlfmt -lint "**/*.{yaml,yml}"
-      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I ansible/roles validation"
-      - "\"{{.VENV_DIR}}/bin/ruff\" format --check ansible/roles validation"
+      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I ansible/roles validation apps"
+      - "\"{{.VENV_DIR}}/bin/ruff\" format --check ansible/roles validation apps"
+      - task: generate:check
       - tofu fmt -check -recursive terraform
 
   lint:
@@ -136,6 +147,7 @@ tasks:
     cmds:
       - task: lint:yaml
       - task: lint:python
+      - task: lint:assets
       - task: lint:config
       - task: lint:workflows
       - task: lint:ansible
@@ -144,33 +156,43 @@ tasks:
 
   lint:yaml:
     desc: Lint YAML syntax and conventions
-    deps:
-      - python:check
+    deps: *python
     cmds:
       - "\"{{.VENV_DIR}}/bin/yamllint\" -c .yamllint ."
 
   lint:python:
     desc: Check Python code and dependency lock freshness
-    deps:
-      - python:check
+    deps: *python
     env:
       UV_PYTHON_DOWNLOADS: never
     cmds:
       - uv lock --check --python {{.PYTHON_BIN | shellQuote}}
-      - "\"{{.VENV_DIR}}/bin/ruff\" check ansible/roles validation"
+      - "\"{{.VENV_DIR}}/bin/ruff\" check ansible/roles validation apps"
+
+  lint:assets:
+    internal: true
+    cmds:
+      - |
+        for script in apps/*/*/scripts/*.sh apps/media/_shared/*.sh; do
+          [ -f "$script" ] || continue
+          sh -n "$script"
+          shellcheck -s sh "$script"
+        done
+        for data in apps/*/*/config/*.json apps/*/*/dashboards/*.json; do
+          [ -f "$data" ] || continue
+          jq -e . "$data" >/dev/null
+        done
 
   lint:config:
     desc: Validate Taskfile and Renovate configuration schemas
-    deps:
-      - python:check
+    deps: *python
     cmds:
       - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.taskfile Taskfile.yaml"
       - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.renovate --regex-variant nonunicode .renovaterc.json5"
 
   lint:workflows:
     desc: Validate workflows, their shell scripts, and composite action schemas
-    deps:
-      - python:check
+    deps: *python
     preconditions:
       - sh: command -v shellcheck
         msg: Install ShellCheck through your machine setup; workflow shell checks are required.
@@ -180,8 +202,7 @@ tasks:
 
   lint:ansible:
     desc: Run production-profile Ansible lint
-    deps:
-      - ansible:check
+    deps: *ansible
     cmds:
       - "\"{{.ANSIBLE_LINT}}\" ansible"
 
@@ -197,15 +218,13 @@ tasks:
 
   lint:kubernetes:
     desc: Render all apps and validate raw/rendered Kubernetes manifests
-    deps:
-      - python:check
+    deps: *python
     cmds:
       - "\"{{.VENV_PYTHON}}\" -m validation.kubernetes"
 
   test:
     desc: Run the small offline pytest suite, or forward arguments after --
-    deps:
-      - python:check
+    deps: *python
     cmds:
       - "\"{{.VENV_PYTHON}}\" -m pytest {{.CLI_ARGS}}"
 
@@ -219,23 +238,20 @@ tasks:
   # High-level cluster lifecycle
   cluster:create:
     desc: Bootstrap Talos and Kubernetes and issue kubeconfig
-    deps:
-      - task: ansible:check
+    deps: *ansible
     requires:
       vars:
         - TALOS_NODE
         - TALOS_CLUSTER_NAME
         - TALOS_INSTALL_DISK
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: cluster-create.yml
+    vars:
+      scoped_target: cluster-create.yml
+    cmds: *scoped
 
   cluster:destroy:
     desc: Destroy platform and reset Talos node
     interactive: true
-    deps:
-      - task: ansible:check
+    deps: *ansible
     requires:
       vars:
         - TALOS_NODE
@@ -245,22 +261,19 @@ tasks:
   # Talos operations
   talos:gen:
     desc: Generate Talos config using configured client paths
-    deps:
-      - task: ansible:check
+    deps: *ansible
     requires:
       vars:
         - TALOS_NODE
         - TALOS_CLUSTER_NAME
         - TALOS_INSTALL_DISK
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: talos-generate.yml
+    vars:
+      scoped_target: talos-generate.yml
+    cmds: *scoped
 
   talos:apply:
     desc: Apply Talos config while preserving the verified ZFS discovery policy
-    deps:
-      - task: ansible:check
+    deps: *ansible
     requires:
       vars:
         - TALOS_NODE
@@ -269,8 +282,7 @@ tasks:
 
   talos:release-zfs:
     desc: Stage ZFS import restricted to the verified four dpool members for the next reboot
-    deps:
-      - task: ansible:check
+    deps: *ansible
     requires:
       vars:
         - DEBUG_IMAGE
@@ -283,8 +295,7 @@ tasks:
   talos:bootstrap:
     desc: Bootstrap Talos control plane and kubeconfig
     interactive: true
-    deps:
-      - task: ansible:check
+    deps: *ansible
     requires:
       vars:
         - TALOS_NODE
@@ -297,43 +308,35 @@ tasks:
     aliases:
       - platform:create
     desc: Install storage, networking, secrets and Argo with workloads held
-    deps:
-      - task: ansible:check
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: platform-bootstrap.yml
+    deps: *ansible
+    vars:
+      scoped_target: platform-bootstrap.yml
+    cmds: *scoped
 
   platform:claims:
     desc: Provision appdata claims for an explicitly empty new site
-    deps:
-      - task: ansible:check
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: platform-claims.yml
+    deps: *ansible
+    vars:
+      scoped_target: platform-claims.yml
+    cmds: *scoped
 
   platform:handoff:
     desc: Verify appdata and storage bindings before starting Argo workloads
-    deps:
-      - task: ansible:check
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: platform-handoff.yml
+    deps: *ansible
+    vars:
+      scoped_target: platform-handoff.yml
+    cmds: *scoped
 
   platform:destroy:
     desc: Destroy platform components via Ansible
     interactive: true
-    deps:
-      - task: ansible:check
+    deps: *ansible
     cmds:
       - "\"{{.ANSIBLE_PLAYBOOK}}\" ansible/playbooks/platform-destroy.yml"
 
   argo:sync:
     desc: Force Argo CD Applications to refresh
-    deps:
-      - task: ansible:check
+    deps: *ansible
     vars:
       app: "{{.app | default \"\"}}"
     cmds:
@@ -342,21 +345,17 @@ tasks:
   # Terraform operations
   tf:plan:
     desc: Show the OpenTofu plan
-    deps:
-      - task: python:check
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: tf:plan
+    deps: *python
+    vars:
+      scoped_target: tf:plan
+    cmds: *scoped
 
   tf:apply:
     desc: Plan and apply OpenTofu changes
-    deps:
-      - task: python:check
-    cmds:
-      - task: secrets:invoke
-        vars:
-          target: tf:apply
+    deps: *python
+    vars:
+      scoped_target: tf:apply
+    cmds: *scoped
 
   tf:clean:
     desc: Clean local OpenTofu cache, state artifacts, and saved plans

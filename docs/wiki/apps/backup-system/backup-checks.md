@@ -21,6 +21,10 @@ The `Backup overdue` alert monitors the coverage jobs, maintenance and the night
 
 ## Sources
 
+Edit the [programs](../../../../apps/backup-system/backup-checks/scripts) listed in
+[assets.yaml](../../../../apps/backup-system/backup-checks/assets.yaml) and run
+`task generate` before committing their ConfigMap.
+
 - [Application metadata](../../../../apps/backup-system/backup-checks/app.yaml) and [jobs, schedules and access](../../../../apps/backup-system/backup-checks/values.yaml)
 - [Repository and coverage checks](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml)
 - [Credential mapping](../../../../apps/backup-system/backup-checks/manifests/backup-workstations.externalsecret.yaml) and [workstation roster](../../../../apps/backup-system/backup-checks/manifests/backup-workstation-sources.externalsecret.yaml)

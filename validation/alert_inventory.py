@@ -93,6 +93,6 @@ def generated_inventory(root, original):
 
 
 if __name__ == "__main__":
-    root = Path(__file__).resolve().parents[1]
-    path = root / ALERTS
-    path.write_text(generated_inventory(root, path.read_text()))
+    from validation.assets import main
+
+    raise SystemExit(main())
