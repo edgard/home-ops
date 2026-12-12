@@ -6,6 +6,9 @@ exclude:
   - ".venv/**"
   # Ruff requires double blank lines inside these generated Python payloads.
   - "apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml"
+  - "apps/platform-system/grafana/manifests/grafana-linear.configmap.yaml"
+  # Preserve provisioned scalar styles and final newlines in source payloads.
+  - "apps/platform-system/grafana/alerting/*.yaml"
 formatter:
   type: basic
   force_quote_style: double

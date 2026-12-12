@@ -1,0 +1,88 @@
+apiVersion: 1
+templates:
+  - orgId: 1
+    name: homeops.telegram
+    template: |-
+      {{ define "homeops.telegram.alert" -}}
+      {{- $rule := .Labels.alertname -}}
+      {{- $target := or .Labels.instance .Labels.rulename "Monitoring" | printf "%.80s" | html -}}
+      {{- $firing := eq .Status "firing" -}}
+      {{- if and (not $firing) .Annotations.grafana_state_reason -}}
+      ⚪ <b>{{ $target }} · Alert closed</b>
+      Grafana closed the alert ({{ .Annotations.grafana_state_reason | printf "%.60s" | html }}). Target health is unconfirmed.
+      {{- else if eq $rule "Uptime probe failed" -}}
+      {{ if $firing }}🔴{{ else }}🟢{{ end }} <b>{{ if eq .Labels.instance "storage" }}Storage readiness{{ else }}{{ $target }}{{ end }} · {{ if $firing }}Check failed{{ else }}Recovered{{ end }}</b>
+      {{ if $firing }}Five consecutive probes failed.{{ with .Annotations.description }} {{ . | printf "%.120s" | html }}{{ end }}{{ else }}Two consecutive probes passed.{{ end }}
+      {{- else if eq $rule "Monitoring scrape missing" -}}
+      {{ if $firing }}🟡{{ else }}🟢{{ end }} <b>{{ $target }} · {{ if $firing }}Monitoring data missing{{ else }}Samples resumed{{ end }}</b>
+      {{ if $firing }}Check the VictoriaMetrics scrape for {{ else }}Fresh samples received from {{ end }}{{ .Labels.job | printf "%.60s" | html }}.
+      {{- else if or (eq $rule "Backup overdue") (eq $rule "Argo CD application needs attention") -}}
+      {{ if $firing }}🔴{{ else }}🟢{{ end }} <b>{{ $target }} · {{ if $firing }}{{ $rule | html }}{{ else }}Alert cleared{{ end }}</b>
+      {{ if $firing }}{{ .Annotations.summary | printf "%.120s" | html }}{{ end }}
+      {{- else if or (eq $rule "DatasourceNoData") (eq $rule "DatasourceError") -}}
+      {{ if $firing }}🟡{{ else }}⚪{{ end }} <b>{{ $target }} · {{ if not $firing }}Evaluation alert closed{{ else if eq $rule "DatasourceNoData" }}No evaluation data{{ else }}Evaluation error{{ end }}</b>
+      Check the rule evaluation in Grafana.
+      {{- else -}}
+      {{ if $firing }}🔔{{ else }}⚪{{ end }} <b>{{ or $rule "Grafana alert" | printf "%.80s" | html }} · {{ if $firing }}Firing{{ else }}Closed{{ end }}</b>
+      {{ with .Annotations.summary }}{{ . | printf "%.120s" | html }}{{ end }}
+      {{- end -}}
+      {{- end }}
+
+      {{ define "homeops.telegram" -}}
+      {{ if gt (len .Alerts) 1 }}{{ len .Alerts.Firing }} firing · {{ len .Alerts.Resolved }} resolved{{ "\n\n" }}{{ end -}}
+      {{ range $i, $alert := .Alerts }}{{ if lt $i 2 }}{{ if $i }}{{ "\n\n" }}{{ end }}{{ template "homeops.telegram.alert" $alert }}{{ end }}{{ end }}
+      {{ if gt (len .Alerts) 2 }}Showing 2 of {{ len .Alerts }} alerts.
+      {{ end -}}
+      {{ if eq .CommonLabels.job "uptime" -}}
+      <a href="https://grafana.edgard.org/d/uptime/service-uptime{{ with .CommonLabels.instance }}{{ if le (len .) 128 }}?var-target={{ . | urlquery }}{{ end }}{{ end }}">View uptime</a>
+      {{- else -}}
+      <a href="https://grafana.edgard.org/alerting/list">View alerts</a>
+      {{- end -}}
+      {{ if eq (len .Alerts) 1 }}{{ with index .Alerts 0 }}{{ if and (eq .Status "firing") .SilenceURL (le (len .SilenceURL) 320) }} · <a href="{{ .SilenceURL | html }}">Silence</a>{{ end }}{{ end }}{{ end }}
+      {{- end }}
+deleteContactPoints:
+  - orgId: 1
+    uid: home-ops-slack
+contactPoints:
+  - orgId: 1
+    name: Telegram
+    receivers:
+      - uid: home-ops-telegram
+        type: telegram
+        disableResolveMessage: false
+        settings:
+          bottoken: $TELEGRAM_BOT_TOKEN
+          chatid: "$TELEGRAM_CHAT_ID"
+          message: '{{ template "homeops.telegram" . }}'
+          parse_mode: HTML
+          disable_web_page_preview: true
+      - uid: home-ops-linear
+        type: webhook
+        disableResolveMessage: false
+        settings:
+          url: http://127.0.0.1:8089/alerts
+          payload:
+            template: |-
+              {{ range .Alerts -}}
+              {"rule":"{{ if eq .Labels.alertname "TestAlert" }}test{{ else if match "/alerting/grafana/uptime-probe/view([?]|$)" .GeneratorURL }}uptime-probe{{ else if match "/alerting/grafana/monitoring-scrape/view([?]|$)" .GeneratorURL }}monitoring-scrape{{ else if match "/alerting/grafana/backup-overdue/view([?]|$)" .GeneratorURL }}backup-overdue{{ else if match "/alerting/grafana/argocd-application-state/view([?]|$)" .GeneratorURL }}argocd-application-state{{ else }}unknown{{ end }}","fingerprint":{{ .Fingerprint | data.ToJSON }},"start":{{ .StartsAt.UTC.Format "2006-01-02T15:04:05.999999999Z" | data.ToJSON }},"end":{{ .EndsAt.UTC.Format "2006-01-02T15:04:05.999999999Z" | data.ToJSON }},"status":{{ .Status | data.ToJSON }},"administrative":{{ if .Annotations.grafana_state_reason }}true{{ else }}false{{ end }}}
+              {{ end -}}
+# Shared scrape alerts own dependency outages. Keep child rules visible
+# as No Data without generating duplicate notifications.
+muteTimes:
+  - orgId: 1
+    name: shared-scrape-no-data
+    time_intervals:
+      - weekdays: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
+policies:
+  - orgId: 1
+    receiver: Telegram
+    group_by: [grafana_folder, alertname, instance]
+    group_wait: 0s
+    group_interval: 30s
+    repeat_interval: 120h
+    routes:
+      - receiver: Telegram
+        object_matchers:
+          - [alertname, "=", DatasourceNoData]
+          - [rulename, "=~", "Backup overdue|Argo CD application needs attention"]
+        mute_time_intervals: [shared-scrape-no-data]

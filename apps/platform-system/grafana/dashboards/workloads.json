@@ -1,0 +1,336 @@
+{
+  "uid": "workloads",
+  "title": "Kubernetes workloads",
+  "description": "Deployment availability, container restarts and pod resource use for the selected namespaces.",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "graphTooltip": 1,
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Service uptime",
+      "url": "/d/uptime/service-uptime",
+      "includeVars": false,
+      "keepTime": true
+    },
+    {"type": "link", "title": "Talos host", "url": "/d/talos/talos-host", "includeVars": false, "keepTime": true}
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "metrics"},
+        "query": {
+          "query": "label_values(kube_pod_status_ready{job=\"kube-state-metrics\"}, namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(kube_pod_status_ready{job=\"kube-state-metrics\"}, namespace)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {"text": "All", "value": "$__all"},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 5,
+      "title": "Unavailable replicas",
+      "description": "Desired minus available replicas, summed across deployments with fresh samples. Surplus rollout replicas do not offset shortages elsewhere.",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 4},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(clamp_min(last_over_time(kube_deployment_spec_replicas{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s]) - last_over_time(kube_deployment_status_replicas_available{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s]), 0))) and on() (last_over_time(up{job=\"kube-state-metrics\"}[90s]) == 1)",
+          "legendFormat": "Value",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "thresholds"},
+          "noValue": "No data",
+          "thresholds": {"mode": "absolute", "steps": [{"value": null, "color": "green"}, {"value": 1, "color": "red"}]}
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
+    },
+    {
+      "id": 6,
+      "title": "Container restarts · 1h",
+      "description": "Observed counter increases over the trailing hour, including containers that have since terminated.",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 4},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(sum by (namespace,pod) (increase(kube_pod_container_status_restarts_total{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[1h])))) and on() (last_over_time(up{job=\"kube-state-metrics\"}[90s]) == 1) and on() (count(last_over_time(kube_pod_container_status_restarts_total{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s])) > 0)",
+          "legendFormat": "Value",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "thresholds"},
+          "noValue": "No data",
+          "thresholds": {"mode": "absolute", "steps": [{"value": null, "color": "green"}, {"value": 1, "color": "orange"}]}
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
+    },
+    {
+      "id": 3,
+      "title": "Deployments missing replicas",
+      "description": "The ten largest deployment shortfalls. A healthy selection shows zero missing replicas.",
+      "type": "bargauge",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 5},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc((topk(10,clamp_min(last_over_time(kube_deployment_spec_replicas{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s]) - last_over_time(kube_deployment_status_replicas_available{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s]), 0) > 0)) and on() (last_over_time(up{job=\"kube-state-metrics\"}[90s]) == 1))",
+          "legendFormat": "{{namespace}} / {{deployment}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "((sum(clamp_min(last_over_time(kube_deployment_spec_replicas{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s]) - last_over_time(kube_deployment_status_replicas_available{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s]), 0))) and on() (last_over_time(up{job=\"kube-state-metrics\"}[90s]) == 1)) == 0",
+          "legendFormat": "All deployment replicas available",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "red"}},
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "All deployment replicas available"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "namePlacement": "top",
+        "sizing": "manual",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name",
+        "minVizHeight": 24,
+        "maxVizHeight": 48
+      }
+    },
+    {
+      "id": 4,
+      "title": "Pods with restarts · 1h",
+      "description": "The ten pods with the most observed restarts in the last hour. A healthy selection shows zero restarts.",
+      "type": "bargauge",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 5},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc(((topk(10,sum by (namespace,pod) (increase(kube_pod_container_status_restarts_total{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[1h])) > 0)) and on() (last_over_time(up{job=\"kube-state-metrics\"}[90s]) == 1)) and on() (count(last_over_time(kube_pod_container_status_restarts_total{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s])) > 0))",
+          "legendFormat": "{{namespace}} / {{pod}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "((sum(sum by (namespace,pod) (increase(kube_pod_container_status_restarts_total{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[1h])))) and on() (last_over_time(up{job=\"kube-state-metrics\"}[90s]) == 1) and on() (count(last_over_time(kube_pod_container_status_restarts_total{job=\"kube-state-metrics\",namespace=~\"${namespace:regex}\"}[90s])) > 0)) == 0",
+          "legendFormat": "No recent restarts",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "orange"}},
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "No recent restarts"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "namePlacement": "top",
+        "sizing": "manual",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name",
+        "minVizHeight": 24,
+        "maxVizHeight": 48
+      }
+    },
+    {
+      "id": 1,
+      "title": "Highest CPU usage",
+      "description": "Top five pods by average CPU cores used in the last five minutes. One core is 1,000 millicores.",
+      "type": "bargauge",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 9, "w": 12, "h": 10},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc((topk(5,1000 * rate(pod_cpu_usage_seconds_total{job=\"kubelet\",namespace=~\"${namespace:regex}\"}[5m]))) and on() (last_over_time(up{job=\"kubelet\"}[90s]) == 1))",
+          "legendFormat": "{{namespace}} / {{pod}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "suffix: mCPU", "min": 0, "color": {"mode": "fixed", "fixedColor": "blue"}},
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "namePlacement": "top",
+        "sizing": "manual",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name",
+        "minVizHeight": 24,
+        "maxVizHeight": 48
+      }
+    },
+    {
+      "id": 2,
+      "title": "Largest working sets",
+      "description": "Top five pods by current memory working set.",
+      "type": "bargauge",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 9, "w": 12, "h": 10},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc((topk(5,last_over_time(pod_memory_working_set_bytes{job=\"kubelet\",namespace=~\"${namespace:regex}\"}[90s]))) and on() (last_over_time(up{job=\"kubelet\"}[90s]) == 1))",
+          "legendFormat": "{{namespace}} / {{pod}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "color": {"mode": "fixed", "fixedColor": "purple"}}, "overrides": []},
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "namePlacement": "top",
+        "sizing": "manual",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name",
+        "minVizHeight": 24,
+        "maxVizHeight": 48
+      }
+    },
+    {
+      "id": 7,
+      "title": "CPU by namespace",
+      "description": "Total pod CPU consumption across each namespace, averaged over five minutes.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 0, "y": 19, "w": 12, "h": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (namespace) (rate(pod_cpu_usage_seconds_total{job=\"kubelet\",namespace=~\"${namespace:regex}\"}[5m]))) and on() (last_over_time(up{job=\"kubelet\"}[90s]) == 1)",
+          "legendFormat": "{{namespace}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cores",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 8,
+      "title": "Memory by namespace",
+      "description": "Sum of pod working sets by namespace.",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "metrics"},
+      "gridPos": {"x": 12, "y": 19, "w": 12, "h": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (namespace) (last_over_time(pod_memory_working_set_bytes{job=\"kubelet\",namespace=~\"${namespace:regex}\"}[90s]))) and on() (last_over_time(up{job=\"kubelet\"}[90s]) == 1)",
+          "legendFormat": "{{namespace}}",
+          "datasource": {"type": "prometheus", "uid": "metrics"},
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {"mode": "palette-classic"},
+          "custom": {"lineWidth": 2, "fillOpacity": 7, "showPoints": "never", "spanNulls": false, "axisCenteredZero": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    }
+  ]
+}

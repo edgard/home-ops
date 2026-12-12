@@ -7,6 +7,11 @@ Use the private Gateway route for Grafana. Git provisions the dashboards, data s
 
 ## Dashboards and notifications
 
+Edit [dashboard JSON](../../../../apps/platform-system/grafana/dashboards),
+[alert provisioning](../../../../apps/platform-system/grafana/alerting) and the
+[Linear relay](../../../../apps/platform-system/grafana/scripts/relay.py) locally.
+Run `task generate` to refresh the inventories and committed ConfigMaps.
+
 The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/grafana-dashboards.configmap.yaml)
 own the uptime, Talos and workload views. Keep the uptime dashboard UID and
 its `target` variable stable so Telegram links open the affected target.

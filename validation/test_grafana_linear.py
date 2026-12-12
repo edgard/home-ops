@@ -1,18 +1,16 @@
 """Verify the Linear boundary using the same relay source Grafana deploys."""
 
-from pathlib import Path
+import importlib.util
 from uuid import UUID
-
-import yaml
 
 
 def test_public_fields_and_episode_identity():
-    manifest = Path(
-        "apps/platform-system/grafana/manifests/grafana-linear.configmap.yaml"
+    spec = importlib.util.spec_from_file_location(
+        "relay", "apps/platform-system/grafana/scripts/relay.py"
     )
-    relay = {}
-    exec(yaml.safe_load(manifest.read_text())["data"]["relay.py"], relay)
-    issue_input = relay["issue_input"]
+    relay = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(relay)
+    issue_input = relay.issue_input
     alert = {
         "fingerprint": "0123456789abcdef",
         "start": "2026-12-10T21:00:00Z",
@@ -38,9 +36,9 @@ def test_public_fields_and_episode_identity():
         writes.append(variables)
         return {"data": {"issueUpdate": {"success": True}}}
 
-    relay["linear"] = linear
+    relay.linear = linear
     for _ in range(2):
-        relay["recover"](issue, "2026-12-10T21:30:00Z")
+        relay.recover(issue, "2026-12-10T21:30:00Z")
     assert (
         writes[0]
         == writes[1]
@@ -48,7 +46,7 @@ def test_public_fields_and_episode_identity():
             "id": issue["id"],
             "i": {
                 "title": "[Grafana] Uptime probe failed · Recovered 2026-12-10T21:30:00Z",
-                "stateId": relay["DONE"],
+                "stateId": relay.DONE,
             },
         }
     )

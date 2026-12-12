@@ -6,6 +6,13 @@ ignore: |
 extends: default
 
 rules:
+  # Native Grafana provisioning payloads retain the deployed document boundaries.
+  document-start:
+    ignore: |
+      apps/platform-system/grafana/alerting/*.yaml
+  new-line-at-end-of-file:
+    ignore: |
+      apps/platform-system/grafana/alerting/rules.yaml
   brackets:
     max-spaces-inside: 1
     min-spaces-inside: 0

@@ -49,9 +49,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 8. Grafana assets
 
-- [ ] 8.1 Extract individual dashboard JSON and alerting YAML into Grafana. Verify provisioned UIDs, panel IDs, queries, layout, links, variables, datasources, rules, notification templates and final newlines against baseline.
-- [ ] 8.2 Update inventory derivation before ConfigMap generation and keep the previous entry point working. Run both paths twice and verify identical committed outputs and unchanged alert timing.
-- [ ] 8.3 Extract relay.py, verify baseline bytes before formatting and test the formatted program with a fake Linear API. Verify allowlisted fields, stable episode IDs, retries, recovery, administrative handling, localhost binding, request limits, timeouts, redaction and recovery preserving notes. Check Grafana, uptime and Argo CD pages.
+- [x] 8.1 Extract individual dashboard JSON and alerting YAML into Grafana. Verify provisioned UIDs, panel IDs, queries, layout, links, variables, datasources, rules, notification templates and final newlines against baseline.
+- [x] 8.2 Update inventory derivation before ConfigMap generation and keep the previous entry point working. Run both paths twice and verify identical committed outputs and unchanged alert timing.
+- [x] 8.3 Extract relay.py, verify baseline bytes before formatting and test the formatted program with a fake Linear API. Verify allowlisted fields, stable episode IDs, retries, recovery, administrative handling, localhost binding, request limits, timeouts, redaction and recovery preserving notes. Check Grafana, uptime and Argo CD pages.
 
 ## 9. Media startup
 
