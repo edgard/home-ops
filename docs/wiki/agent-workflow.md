@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `6339c913` and this revision.
+Status: current. Reviewed against: `343d1cde` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -23,6 +23,15 @@ before offline recovery. Check the repo-server's go-jsonnet dependency
 on Argo upgrades. Update the single [renderer pin](../../validation/configmaps.py)
 and all platform archive checksums in [Task](../../Taskfile.yaml). Run
 `task deps:jsonnet` and `task generate:check` before refreshing recovery tooling.
+
+If Ansible skips duplicate plugin files, check that the checkout's
+`.venv` is idle and that you can restore its locked packages and verified
+renderer before moving it aside privately. Rebuild at the original path
+with `uv sync --locked --python python3.14` and `task deps:jsonnet` when
+the required collections already exist. Check Ansible playbook syntax,
+`task generate:check` and both [offline recovery renders](operations/velero-recovery.md)
+before discarding the old environment. Restore it at its original path
+if verification fails. Preserve local-only files and operator settings.
 
 When changing Python dependencies in `pyproject.toml`, update `uv.lock`
 with `uv lock`.
