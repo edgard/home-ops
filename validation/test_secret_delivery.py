@@ -62,7 +62,9 @@ def test_only_children_owned_by_expected_appset_count(delivery):
         {"metadata": {"name": "child", "ownerReferences": [{"uid": "expected"}]}},
         {"metadata": {"name": "unrelated", "ownerReferences": [{"uid": "other"}]}},
     ]
-    assert delivery.platform_owned_applications(resources, "expected") == ["child"]
+    assert delivery.platform_children_ready(resources, "expected", ["child"])
+    assert not delivery.platform_children_ready(resources, "other-uid", ["child"])
+    assert not delivery.platform_children_ready(resources, "expected", ["missing"])
 
 
 def test_effective_target_and_intent(delivery, repo_root):

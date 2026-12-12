@@ -24,9 +24,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 4. Platform orchestration
 
-- [ ] 4.1 Consolidate forwarding-only includes and scope identical Kubernetes defaults. Compare playbook task order and mocked client arguments for bootstrap, preparation, handoff and destroy.
-- [ ] 4.2 Extract readiness predicates and keep final rereads. Simulate root revision drift, changed owner UID, missing children, concurrent lock replacement and a writer arriving before release. Assert no incorrect handoff success or foreign lock deletion.
-- [ ] 4.3 Bound requests and delays by remaining budgets. Exercise late success and timeout paths with simulated time, verify redacted stage reporting and separate 300-second and 600-second budgets. Compare first release with existing-root behavior and check GitOps delivery and secrets maintenance pages.
+- [x] 4.1 Consolidate forwarding-only includes and scope identical Kubernetes defaults. Compare playbook task order and mocked client arguments for bootstrap, preparation, handoff and destroy.
+- [x] 4.2 Extract readiness predicates and keep final rereads. Simulate root revision drift, changed owner UID, missing children, concurrent lock replacement and a writer arriving before release. Assert no incorrect handoff success or foreign lock deletion.
+- [x] 4.3 Bound requests and delays by remaining budgets. Exercise late success and timeout paths with simulated time, verify redacted stage reporting and separate 300-second and 600-second budgets. Compare first release with existing-root behavior and check GitOps delivery and secrets maintenance pages.
 
 ## 5. Storage and Talos internals
 

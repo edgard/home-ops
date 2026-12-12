@@ -105,15 +105,16 @@ def platform_secret_ready(resource, patched, after_epoch):
         return False
 
 
-def platform_owned_applications(resources, appset_uid):
-    return [
+def platform_children_ready(resources, appset_uid, expected):
+    owned = {
         item["metadata"]["name"]
         for item in resources
         if any(
             owner.get("uid") == appset_uid
             for owner in item["metadata"].get("ownerReferences", [])
         )
-    ]
+    }
+    return bool(expected) and owned.issuperset(expected)
 
 
 class FilterModule:
@@ -124,5 +125,5 @@ class FilterModule:
             "platform_root_ready": platform_root_ready,
             "platform_secret_sources_present": platform_secret_sources_present,
             "platform_secret_ready": platform_secret_ready,
-            "platform_owned_applications": platform_owned_applications,
+            "platform_children_ready": platform_children_ready,
         }
