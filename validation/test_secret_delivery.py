@@ -63,3 +63,40 @@ def test_only_children_owned_by_expected_appset_count(delivery):
         {"metadata": {"name": "unrelated", "ownerReferences": [{"uid": "other"}]}},
     ]
     assert delivery.platform_owned_applications(resources, "expected") == ["child"]
+
+
+def test_effective_target_and_intent(delivery, repo_root):
+    from copy import deepcopy
+
+    from validation.sources import read_yaml
+
+    apps = repo_root / "apps/backup-system"
+    for name, keys in [
+        ("backup-workstation-sources", ["sources.json"]),
+        (
+            "backup-workstations",
+            ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "KOPIA_PASSWORD"],
+        ),
+    ]:
+        doc = read_yaml(
+            apps / "backup-checks/manifests" / f"{name}.externalsecret.yaml"
+        )
+        assert delivery.platform_target(doc) == {"name": name, "keys": keys}
+        live = deepcopy(doc)
+        live["spec"]["target"] = {
+            "name": name,
+            "creationPolicy": "Owner",
+            "deletionPolicy": "Retain",
+        }
+        live["spec"]["data"].reverse()
+        assert delivery.platform_secret_sources_present([live], [doc])
+        live["spec"]["data"] *= 2
+        assert not delivery.platform_secret_sources_present([live], [doc])
+    doc = read_yaml(apps / "velero/manifests/velero-s3-credentials.externalsecret.yaml")
+    assert delivery.platform_target(doc)["keys"] == ["cloud"]
+    live = deepcopy(doc)
+    live["spec"]["target"]["template"]["data"]["cloud"] = "stale"
+    assert not delivery.platform_secret_sources_present([live], [doc])
+    for data in ({}, {"cloud": ""}, {"cloud": "invalid!"}):
+        assert not delivery.platform_populated({"data": data}, ["cloud"])
+    assert delivery.platform_populated({"data": {"cloud": "YQ=="}}, ["cloud"])

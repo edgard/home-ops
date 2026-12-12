@@ -41,9 +41,9 @@ def read_application(vault, keys):
     git = {}
     for key in sorted(keys):
         value = run_op("read", "--no-newline", f"op://{vault}/{key}")
+        if not value:
+            raise ValueError("Empty application credential")
         if key in git_fields:
-            if not value:
-                raise ValueError("Empty repository credential")
             git[key.split("/")[0]] = value.decode("utf-8")
     return git
 

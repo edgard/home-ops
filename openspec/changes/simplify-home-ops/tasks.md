@@ -11,10 +11,10 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 2. Credential delivery
 
-- [ ] 2.1 Reject empty required provider fields. Mock scoped reads and prove Git-only access, single-vault enforcement and no secret-bearing failure output. Check secrets architecture and maintenance pages.
-- [ ] 2.2 Normalize supported ESO defaults and compare store, target, template and mappings before and after patch. Test a stale Velero cloud template, reordered mappings, ambiguous forms and correct live defaults. Exercise both workstation manifests with omitted targets through actual lookup construction and verify populated sources.json and the three direct workstation keys. Test templated cloud output separately.
-- [ ] 2.3 Require populated decoded output keys under no_log. Test stale UID, generation, timestamp, annotation, synced version, missing keys and deadline expiry with synthetic resources.
-- [ ] 2.4 Exercise replacement, client renewal, ambiguous writes with the previous token still present, concurrent edits and failed rollback against mocked calls. Confirm conditional updates and distinct redacted outcomes without contacting 1Password.
+- [x] 2.1 Reject empty required provider fields. Mock scoped reads and prove Git-only access, single-vault enforcement and no secret-bearing failure output. Check secrets architecture and maintenance pages.
+- [x] 2.2 Normalize supported ESO defaults and compare store, target, template and mappings before and after patch. Test a stale Velero cloud template, reordered mappings, ambiguous forms and correct live defaults. Exercise both workstation manifests with omitted targets through actual lookup construction and verify populated sources.json and the three direct workstation keys. Test templated cloud output separately.
+- [x] 2.3 Require populated decoded output keys under no_log. Test stale UID, generation, timestamp, annotation, synced version, missing keys and deadline expiry with synthetic resources.
+- [x] 2.4 Exercise replacement, client renewal, ambiguous writes with the previous token still present, concurrent edits and failed rollback against mocked calls. Confirm conditional updates and distinct redacted outcomes without contacting 1Password.
 
 ## 3. Storage inventory and coverage
 
