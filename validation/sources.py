@@ -176,8 +176,14 @@ def check_selection(root):
         "ApplicationSet project or destination",
     )
 
+    patch = spec["templatePatch"]
     for crds in (False, True):
-        chart, values, app, *extra = patch_sources(spec["templatePatch"], crds)
+        sources = patch_sources(patch, crds, rules=False)
+        require(
+            patch_sources(patch, crds, rules=True) == sources,
+            "ApplicationSet ignoreDifferences changed sources",
+        )
+        chart, values, app, *extra = sources
         helm = {
             "valueFiles": ['{{printf "$values/%s/values.yaml" .path.path | quote}}']
         }
@@ -229,13 +235,16 @@ def check_selection(root):
         )
 
 
-def patch_sources(patch, crds):
+def patch_sources(patch, crds, rules):
     """Expand only the supported control blocks and keep Go expressions distinct from literals."""
-    error = "ApplicationSet and manifest discovery disagree"
+    error = "ApplicationSet templatePatch sources or ignoreDifferences"
+    conditions = set()
 
     def branch(match):
         condition, body = match.groups()
         condition = " ".join(condition.split())
+        require(condition not in conditions, error)
+        conditions.add(condition)
         if condition == 'with dig "ignoreDifferences" (list) .':
             require(
                 re.fullmatch(
@@ -243,7 +252,7 @@ def patch_sources(patch, crds):
                 ),
                 error,
             )
-            return ""
+            return body if rules else ""
         if condition == 'if hasKey . "crdSource"':
             require(body.strip().startswith("skipCrds:"), "ApplicationSet CRD switch")
         else:
@@ -254,21 +263,30 @@ def patch_sources(patch, crds):
             )
         return body if crds else ""
 
+    def separator(match):
+        if match[0].startswith('"'):
+            return match[0]
+        return " | " if "|" in match[0] else " "
+
     def expression(match):
-        # Normalize separators without changing spaces inside quoted strings.
-        tokens = re.findall(r'"[^"]*"|[^\s"|]+|[|]', match[1])
-        return json.dumps("{{" + " ".join(tokens) + "}}")
+        # Replace separators only. Unmatched quotes and unknown tokens must survive.
+        value = re.sub(r'"[^"]*"|\s*\|\s*|\s+', separator, match[1])
+        return json.dumps("{{" + value + "}}")
 
     body = re.sub(
-        r"{{-?\s*((?:if|with)\s+[^{}]+)}}(.*?){{-?\s*end\s*}}",
+        r"{{(?:-\s)?\s*((?:if|with)\s+[^{}]+)}}(.*?){{(?:-\s)?\s*end\s*}}",
         branch,
         patch,
         flags=re.S,
     )
+    require(len(conditions) == 3, error)  # skipCrds, CRD source and ignoreDifferences
     try:
         doc = yaml.safe_load(re.sub(r"{{\s*([^{}]+?)\s*}}", expression, body))
         sources = doc["spec"]["sources"]
     except yaml.YAMLError, KeyError, TypeError:
         raise SourceError(error) from None
-    require(doc == {"spec": {"sources": sources}} and len(sources) == 3 + crds, error)
+    expected = {"sources": sources}
+    if rules:
+        expected["ignoreDifferences"] = "{{. | toJson}}"
+    require(doc == {"spec": expected} and len(sources) == 3 + crds, error)
     return sources
