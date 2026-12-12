@@ -7,8 +7,8 @@ here together; pytest does not run Helm or contact a cluster.
 
 | Command | Responsibility |
 | --- | --- |
-| `task deps` | Synchronize locked Python tools and pinned operator collections |
-| `task generate` / `task generate:check` | Rebuild / check application ConfigMaps from local files |
+| `task deps` | Synchronize Python tools, Ansible collections and verified go-jsonnet |
+| `task generate` / `task generate:check` | Refresh Grafana inventories / check drift and render file-backed ConfigMaps |
 | `task fmt` / `task fmt:check` | Format / check YAML, Python, and Terraform |
 | `task lint` | Native syntax, schema, workflow, Ansible, OpenTofu, and Kubernetes validation |
 | `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, and data guards |
@@ -16,15 +16,21 @@ here together; pytest does not run Helm or contact a cluster.
 | `task test -- validation/test_wiki.py` | Check wiki links and app-page coverage |
 | `task check` | Formatting checks, native validation, and offline tests |
 
-Run `task deps` first. Python must satisfy the project metadata; uv never downloads
-an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint, kubectl, jq,
+Run `task deps` first. On macOS or Linux (arm64 or x86_64), `task deps:jsonnet`
+installs the checksum-pinned Go CLI in the existing virtualenv. The Lint job uses
+the same task. Keep the matching binary with recovery tooling. Check the pinned
+version against the Argo CD release's go.mod when upgrading the repo-server.
+Rendering uses a private directory with only declared inputs and no search path.
+
+Python must satisfy the project metadata; uv never downloads
+an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint, jq,
 ShellCheck, Helm, kubeconform, and Pluto. Operator tasks also need the 1Password
 CLI. Offline credential checks use synthetic inputs. Kubernetes validation downloads charts and schemas. OpenTofu initializes locked
 providers in a temporary directory with the backend disabled and the committed
 provider lock read-only.
 
 CI keeps Format, Lint, Tests, and Quality Gate. All profiles synchronize the same
-Python lock; only Lint installs Ansible collections and Kubernetes validators.
+Python lock; only Lint installs go-jsonnet, Ansible collections and Kubernetes validators.
 Format also needs OpenTofu for formatting. Tests needs no operator CLI, native
 Kubernetes CLI, collection installation, credentials, or live services. JUnit
 results are retained even on failure; Quality Gate requires every job to succeed.

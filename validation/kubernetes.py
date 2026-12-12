@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from validation import configmaps
 from validation.data import check_paperless, check_resources, check_velero_coverage
 from validation.helm import render_chart
 from validation.schemas import SchemaError, export
@@ -24,10 +25,27 @@ def validate(root):
         / "apps/platform-system/tuppr/manifests/tuppr-kubernetes.kubernetesupgrade.yaml"
     )["spec"]["kubernetes"]["version"]
     assert isinstance(version, str) and version, "missing Kubernetes target"
-    raw_documents = [doc for path in sources for doc in read_yaml(path, multiple=True)]
-    check_resources(raw_documents)
     with TemporaryDirectory(prefix="home-ops-validation-") as temporary:
         output = Path(temporary)
+        sources += configmaps.render(
+            root, configmaps.manifests(root), output / "configmaps"
+        )
+        raw_documents = [
+            doc for path in sources for doc in read_yaml(path, multiple=True)
+        ]
+        check_resources(raw_documents)
+        identities = set()
+
+        def register_maps(docs, namespace=None):
+            for doc in docs:
+                if doc["kind"] == "ConfigMap":
+                    meta = doc["metadata"]
+                    key = (meta.get("namespace", namespace), meta["name"])
+                    if key in identities:
+                        raise SourceError(f"duplicate ConfigMap: {key}")
+                    identities.add(key)
+
+        register_maps(raw_documents)
         env = {
             key: os.environ[key]
             for key in ("PATH", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL", "LC_CTYPE")
@@ -142,6 +160,7 @@ def validate(root):
             documents = read_yaml(target, multiple=True)
             assert documents, f"{label}: no rendered resources"
             check_resources(documents)
+            register_maps(documents, app.category)
             if app.name == "paperless":
                 check_paperless(app.values, documents)
             rendered.append(target)

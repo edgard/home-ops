@@ -50,11 +50,12 @@ class Application:
 
 def applications(root):
     paths = sorted(path for path in (Path(root) / "apps").glob("*/*") if path.is_dir())
-    shared = Path(root) / "apps/media/_shared"
-    if shared in paths:
-        assert not (shared / "app.yaml").exists(), (
-            "reserved media directory cannot be an application"
-        )
+    for shared in [p for p in paths if p.name == "scripts"]:
+        if shared.is_symlink() or any(
+            not f.is_file() or f.is_symlink() or f.suffix != ".sh"
+            for f in shared.iterdir()
+        ):
+            raise SourceError(f"Only shared scripts are allowed in {shared}")
         paths.remove(shared)
     assert paths, f"no applications discovered: {root}"
     result = []
@@ -81,6 +82,17 @@ def manifest_paths(root):
         if path.is_file() and path.suffix in {".yaml", ".yml"}
     )
     assert argo_paths, "missing Argo CD manifests"
+    # Dropping an extension would cause Argo's automatic pruning to delete
+    # resources that still pass local validation.
+    patch = read_yaml(argo / "appsets/apps.appset.yaml")["spec"]["templatePatch"]
+    if (
+        'include: "{manifests/*.yaml,manifests/*.yml,manifests/*.configmap.jsonnet}"'
+        not in patch
+    ):
+        raise SourceError("ApplicationSet and manifest discovery disagree")
+    for manifest in (root / "apps").glob("*/*/manifests/*"):
+        if manifest.is_dir() or manifest.is_symlink():
+            raise SourceError(f"Expected a direct manifest file: {manifest}")
     paths = argo_paths + sorted(
         path
         for suffix in ("yaml", "yml")

@@ -22,13 +22,13 @@ The `Backup overdue` alert monitors the coverage jobs, maintenance and the night
 ## Sources
 
 Edit the [programs](../../../../apps/backup-system/backup-checks/scripts) listed in
-[assets.yaml](../../../../apps/backup-system/backup-checks/assets.yaml) and run
-`task generate` before committing their ConfigMap.
+[the ConfigMap](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.jsonnet). Run
+`task generate:check` to verify the imports.
 
 - [Application metadata](../../../../apps/backup-system/backup-checks/app.yaml) and [jobs, schedules and access](../../../../apps/backup-system/backup-checks/values.yaml)
-- [Repository and coverage checks](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.yaml)
+- [Repository and coverage checks](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.jsonnet)
 - [Credential mapping](../../../../apps/backup-system/backup-checks/manifests/backup-workstations.externalsecret.yaml) and [workstation roster](../../../../apps/backup-system/backup-checks/manifests/backup-workstation-sources.externalsecret.yaml)
-- [Velero schedules](../../../../apps/backup-system/velero/values.yaml) and [backup alert](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml)
+- [Velero schedules](../../../../apps/backup-system/velero/values.yaml) and [backup alert](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet)
 
 ## Related pages
 

@@ -8,19 +8,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-from validation.alert_inventory import ALERTS, generated_inventory
+from validation.alert_inventory import ALERTS, GRAFANA, generated_inventory
 from validation.sources import read_yaml
 
 
 @pytest.fixture
 def alert_config(repo_root):
-    config = read_yaml(repo_root / ALERTS)["data"]
+    config = read_yaml(repo_root / ALERTS)
     rules = {
         rule["uid"]: (rule, group["interval"])
-        for group in yaml.safe_load(config["rules.yaml"])["groups"]
+        for group in config["groups"]
         for rule in group["rules"]
     }
-    return rules, yaml.safe_load(config["notifications.yaml"])
+    return rules, read_yaml(repo_root / GRAFANA / "alerting/notifications.yaml")
 
 
 def test_alert_inventory_matches_desired_configuration(repo_root):
@@ -36,7 +36,7 @@ def test_grafana_linear_key_is_scoped_to_relay(repo_root, alert_config):
     (linear,) = (r for r in point["receivers"] if r["uid"] == "home-ops-linear")
     assert linear["settings"]["url"] == "http://127.0.0.1:8089/alerts"
     credentials = read_yaml(
-        repo_root / ALERTS.with_name("grafana-linear.externalsecret.yaml")
+        repo_root / GRAFANA / "manifests/grafana-linear.externalsecret.yaml"
     )["spec"]
     assert credentials["secretStoreRef"] == {
         "name": "onepassword-store",
@@ -48,7 +48,7 @@ def test_grafana_linear_key_is_scoped_to_relay(repo_root, alert_config):
             "remoteRef": {"key": "grafana_linear_api_key/password"},
         }
     ]
-    values = read_yaml((repo_root / ALERTS).parents[1] / "values.yaml")
+    values = read_yaml(repo_root / GRAFANA / "values.yaml")
     containers = values["controllers"]["main"]["containers"]
     ref = {"secretRef": {"name": credentials["target"]["name"]}}
     assert containers["linear"]["envFrom"] == [ref]

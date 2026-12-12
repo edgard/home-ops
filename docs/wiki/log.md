@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-12] revision | Render standalone ConfigMaps in Argo CD
+
+[Validation](architecture/validation.md) describes native payloads and shared
+scripts. [Recovery](operations/velero-recovery.md) explains how to prepare
+selected ConfigMaps offline before starting Argo.
+
 ## [2026-12-12] revision | Prepare Argo directory selection for Jsonnet
 
 [GitOps delivery](architecture/gitops-delivery.md) documents the compatibility

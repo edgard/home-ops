@@ -17,6 +17,11 @@ brew install go-task uv python@3.14 helm opentofu yamlfmt pluto kubeconform acti
 task deps
 ```
 
+`task deps` installs the pinned go-jsonnet CLI under `.venv/bin`. Run
+`task deps:jsonnet` to refresh it separately. Preserve this environment
+before offline recovery. Check the repo-server's go-jsonnet dependency
+on Argo upgrades and update the Task checksums and validation version together.
+
 When changing Python dependencies in `pyproject.toml`, update `uv.lock`
 with `uv lock`.
 
@@ -191,7 +196,7 @@ to force-push, use `--force-with-lease` on a feature branch.
 - [Pull request template](../../.github/pull_request_template.md) prompts for wiki impact.
 - [OpenSpec guide for existing projects](https://github.com/Fission-AI/OpenSpec/blob/main/docs/existing-projects.md) explains how archived changes update the main specs.
 - [ApplicationSet](../../argocd/appsets/apps.appset.yaml) defines app discovery.
-- [VictoriaMetrics scrapes](../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.yaml) define application Service discovery and explicit infrastructure probes.
+- [VictoriaMetrics scrapes](../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.jsonnet) define application Service discovery and explicit infrastructure probes.
 
 ## Related pages
 

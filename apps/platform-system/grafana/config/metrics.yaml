@@ -1,0 +1,12 @@
+apiVersion: 1
+datasources:
+  - name: VictoriaMetrics
+    uid: metrics
+    type: prometheus
+    access: proxy
+    url: http://victoria-metrics.platform-system.svc:8428
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 1m
+      prometheusType: Prometheus

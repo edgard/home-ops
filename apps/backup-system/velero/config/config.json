@@ -1,0 +1,4 @@
+{
+  "loadConcurrency": {"globalConfig": 1},
+  "restorePVC": {"ignoreDelayBinding": true}
+}

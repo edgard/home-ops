@@ -48,7 +48,7 @@ before restoring or releasing workloads.
 ## Sources
 
 - [Application metadata](../../../../apps/selfhosted/samba/app.yaml) and [pod, network and mounts](../../../../apps/selfhosted/samba/values.yaml)
-- [Samba configuration](../../../../apps/selfhosted/samba/manifests/samba-config.configmap.yaml) and [startup mount check](../../../../apps/selfhosted/samba/manifests/samba-storage-check.configmap.yaml)
+- [Samba configuration](../../../../apps/selfhosted/samba/manifests/samba-config.configmap.jsonnet) and [startup mount check](../../../../apps/selfhosted/samba/manifests/samba-storage-check.configmap.jsonnet)
 - [Selfhosted Argo project](../../../../argocd/projects/selfhosted.appproject.yaml)
 - [Recovery writer detection](../../../../ansible/roles/platform/filter_plugins/storage.py)
 - [Samba configuration reference](https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html) — guest mapping, share access and client restrictions.

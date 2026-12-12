@@ -10,12 +10,12 @@ Use the private Gateway route for Grafana. Git provisions the dashboards, data s
 Edit [dashboard JSON](../../../../apps/platform-system/grafana/dashboards),
 [alert provisioning](../../../../apps/platform-system/grafana/alerting) and the
 [Linear relay](../../../../apps/platform-system/grafana/scripts/relay.py) locally.
-Run `task generate` to refresh the inventories and committed ConfigMaps.
+Run `task generate` to refresh the two inventories in the native rules file. Argo imports the files directly.
 
-The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/grafana-dashboards.configmap.yaml)
+The [dashboard definitions](../../../../apps/platform-system/grafana/manifests/grafana-dashboards.configmap.jsonnet)
 own the uptime, Talos and workload views. Keep the uptime dashboard UID and
 its `target` variable stable so Telegram links open the affected target.
-The [alert configuration](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.yaml)
+The [alert configuration](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet)
 provisions the rules and the `Telegram` contact point. Its Telegram and Linear
 integrations deliver firing and resolved notifications. Scrape and Argo CD coverage use inventories generated
 from Git. The scrape rule notifies

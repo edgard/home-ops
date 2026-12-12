@@ -148,8 +148,8 @@ migration similarly requires independent verification and re-enrollment.
 ## Sources
 
 Edit the [programs](../../../../apps/backup-system/backup-store/scripts) listed in
-[assets.yaml](../../../../apps/backup-system/backup-store/assets.yaml) and run
-`task generate` before committing their ConfigMap.
+[the ConfigMap](../../../../apps/backup-system/backup-store/manifests/backup-store-scripts.configmap.jsonnet). Run
+`task generate:check` to verify the imports.
 
 - [Gateway, retention PV, job and External Secrets](../../../../apps/backup-system/backup-store/manifests)
 - [Mounts, private route, schedule and container privileges](../../../../apps/backup-system/backup-store/values.yaml)
