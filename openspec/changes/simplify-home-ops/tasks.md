@@ -36,9 +36,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 6. Application asset generation
 
-- [ ] 6.1 Add app-local declarations and a narrow validation/assets.py adapter using isolated client dry-run. Verify deterministic metadata and exact file bytes with temporary fixtures and no valid kubeconfig.
-- [ ] 6.2 Implement task generate and task generate:check, provision the pinned CI client and integrate formatting and drift checks now. Verify repeat generation, stale detection, missing sources, duplicate keys, path boundaries and unowned output refusal.
-- [ ] 6.3 Document prerequisites and ownership in agent workflow and validation guidance. Verify task check leaves tracked files unchanged and synthetic Renovate edits survive regeneration. Exercise task generate, task fmt, task generate:check and task fmt:check twice with formatter-compatible alert YAML and byte-sensitive script fixtures. Include application Python in Ruff, check shell syntax and ShellCheck, and parse native JSON. For groups 7–9 first prove exact extraction against baseline payload bytes before running formatters. Then review formatting changes separately, verify program behavior and compare final generated data byte-for-byte with the maintained sources. Confirm no second-pass diff.
+- [x] 6.1 Add app-local declarations and a narrow validation/assets.py adapter using isolated client dry-run. Verify deterministic metadata and exact file bytes with temporary fixtures and no valid kubeconfig.
+- [x] 6.2 Implement task generate and task generate:check, provision the pinned CI client and integrate formatting and drift checks now. Verify repeat generation, stale detection, missing sources, duplicate keys, path boundaries and unowned output refusal.
+- [x] 6.3 Document prerequisites and ownership in agent workflow and validation guidance. Verify task check leaves tracked files unchanged and synthetic Renovate edits survive regeneration. Exercise task generate, task fmt, task generate:check and task fmt:check twice with formatter-compatible alert YAML and byte-sensitive script fixtures. Include application Python in Ruff, check shell syntax and ShellCheck, and parse native JSON. For groups 7–9 first prove exact extraction against baseline payload bytes before running formatters. Then review formatting changes separately, verify program behavior and compare final generated data byte-for-byte with the maintained sources. Confirm no second-pass diff.
 
 ## 7. Backup programs
 

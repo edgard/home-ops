@@ -85,6 +85,21 @@ runs:
         sudo apt-get update
         sudo apt-get install -y shellcheck
 
+    - name: Install kubectl for client-side ConfigMap generation
+      if: ${{ inputs.profile == 'format' }}
+      shell: bash
+      env:
+        KUBECTL_VERSION: v1.37.4
+      run: |
+        tmp="$(mktemp -d)"
+        trap 'rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        url="https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+        curl -fsSL --retry 5 -o kubectl "$url"
+        curl -fsSL --retry 5 -o checksum "$url.sha256"
+        printf '%s  kubectl\n' "$(cat checksum)" | sha256sum --check --status
+        sudo install -m 755 kubectl /usr/local/bin/kubectl
+
     - name: Install yamlfmt
       if: ${{ inputs.profile == 'format' }}
       shell: bash

@@ -111,14 +111,29 @@ tasks:
           target: secrets-refresh.yml
 
   # Quality gate and local development
+  generate:
+    desc: Rebuild committed application ConfigMaps from local files
+    deps:
+      - python:check
+    cmds:
+      - "\"{{.VENV_PYTHON}}\" -m validation.assets"
+
+  generate:check:
+    desc: Check committed application ConfigMaps without writing
+    deps:
+      - python:check
+    cmds:
+      - "\"{{.VENV_PYTHON}}\" -m validation.assets --check"
+
   fmt:
     desc: Format YAML, Python imports/code, and Terraform
     deps:
       - python:check
     cmds:
       - yamlfmt "**/*.{yaml,yml}"
-      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I --fix ansible/roles validation"
-      - "\"{{.VENV_DIR}}/bin/ruff\" format ansible/roles validation"
+      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I --fix ansible/roles validation apps"
+      - "\"{{.VENV_DIR}}/bin/ruff\" format ansible/roles validation apps"
+      - task: generate
       - tofu fmt -recursive terraform
 
   fmt:check:
@@ -127,8 +142,9 @@ tasks:
       - python:check
     cmds:
       - yamlfmt -lint "**/*.{yaml,yml}"
-      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I ansible/roles validation"
-      - "\"{{.VENV_DIR}}/bin/ruff\" format --check ansible/roles validation"
+      - "\"{{.VENV_DIR}}/bin/ruff\" check --select I ansible/roles validation apps"
+      - "\"{{.VENV_DIR}}/bin/ruff\" format --check ansible/roles validation apps"
+      - task: generate:check
       - tofu fmt -check -recursive terraform
 
   lint:
@@ -136,6 +152,7 @@ tasks:
     cmds:
       - task: lint:yaml
       - task: lint:python
+      - task: lint:assets
       - task: lint:config
       - task: lint:workflows
       - task: lint:ansible
@@ -157,7 +174,21 @@ tasks:
       UV_PYTHON_DOWNLOADS: never
     cmds:
       - uv lock --check --python {{.PYTHON_BIN | shellQuote}}
-      - "\"{{.VENV_DIR}}/bin/ruff\" check ansible/roles validation"
+      - "\"{{.VENV_DIR}}/bin/ruff\" check ansible/roles validation apps"
+
+  lint:assets:
+    internal: true
+    cmds:
+      - |
+        for script in apps/*/*/scripts/*.sh apps/media/_shared/*.sh; do
+          [ -f "$script" ] || continue
+          sh -n "$script"
+          shellcheck -s sh "$script"
+        done
+        for data in apps/*/*/{config,dashboards}/*.json; do
+          [ -f "$data" ] || continue
+          jq -e . "$data" >/dev/null
+        done
 
   lint:config:
     desc: Validate Taskfile and Renovate configuration schemas

@@ -8,6 +8,7 @@ here together; pytest does not run Helm or contact a cluster.
 | Command | Responsibility |
 | --- | --- |
 | `task deps` | Synchronize locked Python tools and pinned operator collections |
+| `task generate` / `task generate:check` | Rebuild / check application ConfigMaps from local files |
 | `task fmt` / `task fmt:check` | Format / check YAML, Python, and Terraform |
 | `task lint` | Native syntax, schema, workflow, Ansible, OpenTofu, and Kubernetes validation |
 | `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, and data guards |
@@ -16,7 +17,7 @@ here together; pytest does not run Helm or contact a cluster.
 | `task check` | Formatting checks, native validation, and offline tests |
 
 Run `task deps` first. Python must satisfy the project metadata; uv never downloads
-an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint,
+an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint, kubectl, jq,
 ShellCheck, Helm, kubeconform, and Pluto. Operator tasks also need the 1Password
 CLI. Offline credential checks use synthetic inputs. Kubernetes validation downloads charts and schemas. OpenTofu initializes locked
 providers in a temporary directory with the backend disabled and the committed

@@ -13,7 +13,7 @@ Grafana • VictoriaMetrics • Helm • Ansible • Terraform
 On macOS, install the development tools and synchronize the checkout.
 
 ```sh
-brew install go-task uv python@3.14 helm opentofu yamlfmt pluto kubeconform actionlint shellcheck
+brew install go-task uv python@3.14 helm opentofu yamlfmt pluto kubeconform actionlint shellcheck kubectl jq
 task deps
 ```
 

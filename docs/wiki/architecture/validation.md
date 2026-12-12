@@ -73,3 +73,12 @@ services and data.
 - [Validation decision](../decisions/validation-architecture.md)
 - [Agent workflow](../agent-workflow.md)
 - [GitOps delivery](gitops-delivery.md)
+
+## Committed application assets
+
+An application can declare ConfigMap names and explicit key-to-file mappings
+in `assets.yaml` beside `app.yaml`. Edit the source files, then run
+`task generate` or `task fmt`. The client-side kubectl dry run and yamlfmt
+need no cluster credentials. `task generate:check` and the format gate report
+stale outputs without rewriting them. Helm image tags remain editable in
+values files. Argo CD reads only the resulting manifests and chart inputs.
