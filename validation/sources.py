@@ -1,5 +1,6 @@
 """Read authoritative sources without policy-specific inventories."""
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -122,15 +123,40 @@ def check_selection(root):
     """Check the supported ApplicationSet shape, independently of today's files."""
     spec = read_yaml(root / "argocd/appsets/apps.appset.yaml")["spec"]
     error = "ApplicationSet and manifest discovery disagree"
-    assert spec["goTemplate"] is True and len(spec["generators"]) == 1, error
-    generator = spec["generators"][0]
-    assert set(generator) == {"git"}, error
-    git = generator["git"]
-    assert set(git) == {"repoURL", "revision", "files", "values"}, error
-    assert git["files"] == [{"path": "apps/*/*/app.yaml"}], error
-    assert git["values"] == {"repoURL": git["repoURL"], "revision": git["revision"]}, (
-        error
+    root_spec = read_yaml(root / "argocd/root.app.yaml")["spec"]
+    repo = "https://github.com/edgard/home-ops.git"
+    server = "https://kubernetes.default.svc"
+    git = {"repoURL": repo, "revision": "master"}
+    appsets = {"repoURL": repo, "targetRevision": "master", "path": "argocd/appsets"}
+    assert root_spec["destination"] == {"server": server, "namespace": "argocd"}, (
+        "Root destination"
     )
+    assert [s for s in root_spec["sources"] if s.get("path") == "argocd/appsets"] == [
+        appsets
+    ], "Root ApplicationSet source"
+    assert spec["goTemplate"] is True and spec["generators"] == [
+        {"git": {**git, "files": [{"path": "apps/*/*/app.yaml"}], "values": git}}
+    ], "ApplicationSet Git generator"
+    template = spec["template"]
+    destination = template["spec"]["destination"]
+    assert re.fullmatch(
+        r"{{\s*\.path\.basenameNormalized\s*}}", template["metadata"]["name"]
+    ), "ApplicationSet release name"
+    assert (
+        set(template["spec"]) <= {"project", "destination", "syncPolicy"}
+        and set(destination) == {"server", "namespace"}
+        and destination["server"] == server
+        and all(
+            re.fullmatch(r"{{\s*index\s+\.path\.segments\s+1\s*}}", field)
+            for field in (template["spec"]["project"], destination["namespace"])
+        )
+    ), "ApplicationSet project or destination"
+
+    def expression(match):
+        # Normalize Go separators without changing spaces inside string literals.
+        tokens = re.findall(r'"[^"]*"|[^\s"|]+|[|]', match[1])
+        return json.dumps(" ".join(tokens))
+
     # Substitute only known control blocks. Preserve scalar expressions as
     # opaque tokens so another source's include cannot satisfy this check.
     patch = spec["templatePatch"]
@@ -140,11 +166,17 @@ def check_selection(root):
             condition, body = match.groups()
             condition = " ".join(condition.split())
             if condition == 'with dig "ignoreDifferences" (list) .':
-                return body
-            assert condition in (
-                'if hasKey . "crdSource"',
-                'with dig "crdSource" (dict) .',
-            ), error
+                assert re.fullmatch(
+                    r"\s*ignoreDifferences:\s*{{\s*\.\s*\|\s*toJson\s*}}\s*", body
+                ), error
+                return ""
+            if condition == 'if hasKey . "crdSource"':
+                assert body.strip().startswith("skipCrds:"), "ApplicationSet CRD switch"
+            else:
+                assert (
+                    condition == 'with dig "crdSource" (dict) .'
+                    and body.lstrip().startswith("-")
+                ), "ApplicationSet CRD scope"
             return body if crds else ""
 
         body = re.sub(
@@ -153,30 +185,44 @@ def check_selection(root):
             patch,
             flags=re.S,
         )
-        body = re.sub(
-            r"{{\s*([^{}]+?)\s*}}", lambda m: "'" + re.sub(r"\s+", "", m[1]) + "'", body
-        )
+        body = re.sub(r"{{\s*([^{}]+?)\s*}}", expression, body)
         try:
-            sources = yaml.safe_load(body)["spec"]["sources"]
+            patch_doc = yaml.safe_load(body)
+            sources = patch_doc["spec"]["sources"]
+            assert patch_doc == {"spec": {"sources": sources}}, error
         except yaml.YAMLError, KeyError, TypeError:
             raise SourceError(error) from None
         assert len(sources) == 3 + crds, error
         chart, values, app, *extra = sources
-        assert (
-            "helm" in chart and values.get("ref") == "values" and "path" not in values
-        ), error
-        assert chart["helm"].get("skipCrds", False) is crds, error
+        helm = {"valueFiles": ['printf "$values/%s/values.yaml" .path.path | quote']}
+        if crds:
+            helm["skipCrds"] = True
+        assert chart.get("helm") == helm, (
+            "ApplicationSet Helm valueFiles, overrides or skipCrds"
+        )
+        assert chart == {
+            "repoURL": ".chart.repo | quote",
+            "targetRevision": ".chart.version | quote",
+            "chart": 'dig "chart" "name" "" . | quote',
+            "path": 'dig "chart" "path" "" . | quote',
+            "helm": helm,
+        }, "ApplicationSet chart source"
         if extra:
-            assert extra[0]["path"] == ".path|quote" and extra[0]["directory"] == {
-                "recurse": True,
-                "include": ".include|quote",
-            }, error
-        assert "directory" not in chart and "directory" not in values, error
+            assert extra[0] == {
+                "repoURL": ".repo | quote",
+                "targetRevision": ".version | quote",
+                "path": ".path | quote",
+                "directory": {"recurse": True, "include": ".include | quote"},
+            }, "ApplicationSet CRD source"
+        checkout = {
+            "repoURL": ".values.repoURL | quote",
+            "targetRevision": ".values.revision | quote",
+        }
+        assert values == {**checkout, "ref": "values"}, "ApplicationSet values source"
         directory = app["directory"]
         assert app == {
-            "repoURL": ".values.repoURL|quote",
-            "targetRevision": ".values.revision|quote",
-            "path": ".path.path|quote",
+            **checkout,
+            "path": ".path.path | quote",
             "directory": directory,
         }, error
         include = directory["include"]

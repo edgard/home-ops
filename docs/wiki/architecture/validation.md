@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `6339c913` and this revision.
+Status: current. Reviewed against: `343d1cde` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -15,8 +15,10 @@ temporary storage with the backend disabled and the root lock read-only.
 
 Kubernetes validation is a serial native-tool adapter with a private temporary
 workspace and isolated Helm homes/environment. It discovers app metadata/values,
-owned YAML and rendered ConfigMap manifests, and Argo CD sources, not arbitrary repository YAML. Each
-chart is pulled once per run. Served CRD schemas precede default/catalog fallback.
+owned YAML and rendered ConfigMap manifests, and Argo CD sources, not arbitrary repository YAML. [Selection checks](../../../validation/sources.py)
+compare the ApplicationSet's chart, values, directory, CRD handling,
+release and destination with the local render before any chart download.
+Each distinct chart is pulled once per run. Served CRD schemas precede default/catalog fallback.
 Existing CRD strictness, composition, nullable/int-or-string handling, preserved
 unknown fields, conflict rejection, and safe YAML loading are retained. No new
 kubeconform `-strict` flag is implied. Raw and rendered validation skip only
@@ -26,7 +28,10 @@ Download failures still block PRs. Diagnostics omit configuration payloads.
 
 [Workload validation](../../../validation/inputs.py) resolves required Secret
 and ConfigMap inputs across rendered apps. It checks all six independent media
-verifiers even when a workload and its map disappear together. The offline
+verifiers even when a workload and its map disappear together. Each init
+container must mount its own script, boot directory and media claim
+read-only at the paths the script uses. Main-container access varies by app.
+The offline
 asset check alone cannot detect a missing producer. See the [coverage and
 external input contracts](../../../validation/README.md#workload-inputs).
 

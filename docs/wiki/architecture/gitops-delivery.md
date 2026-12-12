@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `6339c913` and this revision.
+Status: current. Reviewed against: `343d1cde` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -12,7 +12,12 @@ independently after handoff. Changes reach the cluster through a merged PR.
 The application directory source accepts YAML and `*.configmap.jsonnet` in
 `manifests/`. Keep manifests directly in that directory. The recursive Argo
 glob also matches nested files that the bootstrap inventory does not read.
-[Discovery](../../../validation/sources.py) checks the generator and directory selector with and without a separate CRD source. Keep category-level scripts outside application discovery. Nested manifests, links, stray Jsonnet and unsupported template branches fail validation.
+[Discovery](../../../validation/sources.py) checks the root target,
+generator, release name, project, destination and sources against the
+[local Helm render](../../../validation/helm.py). Keep the values reference
+on the same checkout and use the app's own values file. Validation checks
+both branches of the optional CRD source and rejects extra Helm overrides.
+Keep category-level scripts outside application discovery. Nested manifests, links, stray Jsonnet and unsupported template branches fail validation.
 
 Before replacing YAML, verify that every child has adopted the expanded
 selector. Automated pruning can remove a ConfigMap if a child still selects
@@ -64,6 +69,9 @@ kubectl --context admin@homelab -n argocd get applications -o json |
 
 1. Inspect orphan nodes in each affected Application's Argo resource tree
    using existing read access. Retain the reporting Applications per object.
+   Kubernetes Application status alone cannot confirm tree membership.
+   If a separate Argo login is needed, use an existing authorized session
+   and record the coverage gap until the tree is accessible.
    Namespace counts repeat across Applications. A covered observation with
    no warnings has zero findings. Missing access or stale status is a gap.
 2. Compare with Application `status.resources`, Git, tracking IDs and owner
