@@ -24,10 +24,10 @@
 
 ## 4. Verify Argo orphan ownership
 
-- [ ] 4.1 Confirm the intended cluster and authenticated read-only Argo access. Capture revision, time, project, namespace, reporting applications and coverage. If access is incomplete, report the gap and leave direct verification open.
-- [ ] 4.2 Compare authenticated orphan nodes with same-window Kubernetes metadata, tracking, owner UIDs and desired resources. Deduplicate by group, kind, namespace, name and UID. Repeat after normal reconciliation and distinguish replacements, inaccessible resources and count differences.
-- [ ] 4.3 Compare with PR #621's aggregate evidence and investigate initial admin material, bootstrap token lifecycle and the verification Restore using metadata only. Reconcile current totals across expected outputs, Git gaps, stale candidates and unknowns. Give each unresolved group an owner and next check.
-- [ ] 4.4 Deliver sanitized findings and any durable procedural corrections to docs/wiki/architecture/gitops-delivery.md. Verify that no Secret contents, credentials or raw runtime logs enter the PR and no live writes, refreshes or suppressions occurred.
+- [x] 4.1 Confirm the intended cluster and authenticated read-only Argo access. Capture revision, time, project, namespace, reporting applications and coverage. If access is incomplete, report the gap and leave direct verification open.
+- [x] 4.2 Compare authenticated orphan nodes with same-window Kubernetes metadata, tracking, owner UIDs and desired resources. Deduplicate by group, kind, namespace, name and UID. Repeat after normal reconciliation and distinguish replacements, inaccessible resources and count differences.
+- [x] 4.3 Compare with PR #621's aggregate evidence and investigate initial admin material, bootstrap token lifecycle and the verification Restore using metadata only. Reconcile current totals across expected outputs, Git gaps, stale candidates and unknowns. Give each unresolved group an owner and next check.
+- [x] 4.4 Deliver sanitized findings and any durable procedural corrections to docs/wiki/architecture/gitops-delivery.md. Verify that no Secret contents, credentials or raw runtime logs enter the PR and no live writes, refreshes or suppressions occurred.
 
 ## 5. Reduce redundant validation
 
@@ -39,4 +39,4 @@
 
 - [x] 6.1 Compare the final render, deployment files, alert inventory and private recovery outputs with the baseline. Explain all differences. Verify rollback of tracked changes independently of the local rebuild.
 - [x] 6.2 Follow the wiki log and review rules and run `task test -- validation/test_wiki.py`, `task fmt`, `task check` and `openspec validate --all --strict`. Verify required MetricsQL coverage, review ignored files and remove task-owned temporary fixtures.
-- [ ] 6.3 Prepare one draft PR with separately reviewable commits and sanitized evidence for all five workstreams. Verify file scope, Format, Lint, Tests and Quality Gate against the final head. Report operational gaps separately from CI results.
+- [x] 6.3 Prepare one draft PR with separately reviewable commits and sanitized evidence for all five workstreams. Verify file scope, Format, Lint, Tests and Quality Gate against the final head. Report operational gaps separately from CI results.

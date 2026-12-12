@@ -68,14 +68,20 @@ kubectl --context admin@homelab -n argocd get applications -o json |
 ```
 
 1. Inspect orphan nodes in each affected Application's Argo resource tree
-   using existing read access. Retain the reporting Applications per object.
+   using existing read access. In tree view, enable **Show Orphaned**,
+   turn off **Group Nodes** and expand all child nodes. Grouping can hide
+   individual identities and collapsed children can reduce visible counts.
+   Restore the display preferences afterward. Retain all reporting
+   Applications per object.
    Kubernetes Application status alone cannot confirm tree membership.
    If a separate Argo login is needed, use an existing authorized session
    and record the coverage gap until the tree is accessible.
    Namespace counts repeat across Applications. A covered observation with
    no warnings has zero findings. Missing access or stale status is a gap.
 2. Compare with Application `status.resources`, Git, tracking IDs and owner
-   UIDs. For metadata collection request Kubernetes
+   UIDs. If the tree shows only kind, namespace and name, require a
+   unique metadata match before assigning a group and UID. Record any
+   ambiguity as unresolved. For metadata collection request Kubernetes
    `application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1` only.
    Never fall back to full Secret reads or log raw annotations. If the tree
    is unavailable, report only inferred candidates. Enumerate namespaced
