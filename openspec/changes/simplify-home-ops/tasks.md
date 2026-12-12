@@ -30,9 +30,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 5. Storage and Talos internals
 
-- [ ] 5.1 Split evidence, storage class, static binding, CSI and dataset checks. Exercise verified empty and partially prepared sites, foreign data, missing claims and restored handles with matching or stale evidence.
-- [ ] 5.2 Simulate wrong hardware, pool, dataset, snapshot, missing hold and subsequent writes. Confirm release stays blocked and observers and consumers are cleaned up.
-- [ ] 5.3 Reuse only equivalent Talos predicates. Compare generated, staged, maintenance and routine apply decisions including four-member release, installer alignment, uplink, CPU policy and reset safeguards. Verify stale configuration, wrong boot disk serial and missing teardown confirmation block mutation. Check Talos bootstrap and storage guidance.
+- [x] 5.1 Split evidence, storage class, static binding, CSI and dataset checks. Exercise verified empty and partially prepared sites, foreign data, missing claims and restored handles with matching or stale evidence.
+- [x] 5.2 Simulate wrong hardware, pool, dataset, snapshot, missing hold and subsequent writes. Confirm release stays blocked and observers and consumers are cleaned up.
+- [x] 5.3 Reuse only equivalent Talos predicates. Compare generated, staged, maintenance and routine apply decisions including four-member release, installer alignment, uplink, CPU policy and reset safeguards. Verify stale configuration, wrong boot disk serial and missing teardown confirmation block mutation. Check Talos bootstrap and storage guidance.
 
 ## 6. Application asset generation
 

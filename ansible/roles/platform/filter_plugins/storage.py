@@ -122,29 +122,16 @@ def require_empty_site_inventory(pvs, zvols, datasets, bound_pvs, handles):
     )
 
 
-def storage_bindings(desired, inventory, dataset_log, recovery, mode):
-    preparing = mode == "prepare"
-    fresh = preparing or mode == "empty"
-    resources = {r["item"]["kind"]: r["resources"] for r in inventory}
-    require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
-    cluster_uid = resources["Namespace"][0]["metadata"]["uid"]
+def native_datasets(dataset_log):
     datasets = {}
     for line in dataset_log.splitlines():
         path, kind, identity = line.split("\t")
         require(guid(identity) and path not in datasets, "Invalid native ZFS inventory")
         datasets[path] = (kind, identity)
-    manifests = {claim_key(c): c for c in desired}
-    expected = set(manifests)
-    require(
-        expected and len(expected) == len(desired),
-        "Missing or duplicated desired claim",
-    )
-    pvcs = {claim_key(r): r for r in resources["PersistentVolumeClaim"]}
-    static = {"media/media": "/var/mnt/dpool/media"}
-    if "backup-system/backup-store" in pvcs:
-        static["backup-system/backup-store"] = "/var/mnt/dpool/backups"
-    pvs = {r["metadata"]["name"]: r for r in resources["PersistentVolume"]}
-    zvols = {r["metadata"]["name"]: r for r in resources["ZFSVolume"]}
+    return datasets
+
+
+def require_storage_class(resources):
     classes = {r["metadata"]["name"]: r for r in resources["StorageClass"]}
     sc = classes.get("zfs-appdata", {})
     default_classes = {
@@ -165,6 +152,100 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
         and sc["parameters"].get("shared") == "yes",
         "Unexpected OpenEBS StorageClass",
     )
+
+
+def require_retained_binding(claim, pvs, selector):
+    key = claim_key(claim)
+    require(claim.get("status", {}).get("phase") == "Bound", f"Unbound claim {key}")
+    meta, spec = claim["metadata"], claim["spec"]
+    uid, volume = meta["uid"], spec.get("volumeName")
+    pv = pvs.get(volume, {})
+    ref = pv.get("spec", {}).get("claimRef", {})
+    require(
+        str(UUID(uid)) == uid
+        and not meta.get("deletionTimestamp")
+        and spec.get("accessModes") == ["ReadWriteOnce"]
+        and spec.get("volumeMode", "Filesystem") == "Filesystem"
+        and pv.get("status", {}).get("phase") == "Bound"
+        and not pv["metadata"].get("deletionTimestamp")
+        and pv["spec"].get("persistentVolumeReclaimPolicy") == "Retain"
+        and pv["spec"].get("accessModes") == ["ReadWriteOnce"]
+        and pv["spec"].get("volumeMode", "Filesystem") == "Filesystem"
+        and (ref.get("namespace"), ref.get("name"), ref.get("uid"))
+        == (meta["namespace"], meta["name"], uid),
+        f"Wrong retained binding for {key}",
+    )
+    affinity = (
+        pv["spec"].get("nodeAffinity", {}).get("required", {}).get("nodeSelectorTerms")
+    )
+    require(
+        affinity
+        == [
+            {
+                "matchExpressions": [
+                    {"key": selector, "operator": "In", "values": ["homelab"]}
+                ]
+            }
+        ],
+        f"Wrong volume node affinity for {key}",
+    )
+    return pv
+
+
+def verified_csi(claim, pv, zvols, datasets, handles):
+    key = claim_key(claim)
+    spec = claim["spec"]
+    csi = pv["spec"].get("csi", {})
+    handle = csi.get("volumeHandle", "")
+    require(
+        re.fullmatch(r"pvc-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", handle)
+        and handle not in handles,
+        f"Missing, invalid or shared CSI volume handle for {key}",
+    )
+    ds = datasets.get("dpool/k8s/" + handle, ("", ""))
+    zvol = zvols.get(handle, {})
+    backend = zvol.get("spec", {})
+    require(
+        spec.get("storageClassName")
+        == pv["spec"].get("storageClassName")
+        == "zfs-appdata"
+        and spec.get("dataSource") is None
+        and spec.get("dataSourceRef") is None
+        and csi.get("driver") == "zfs.csi.openebs.io"
+        and csi.get("fsType") == "zfs"
+        and tuple(
+            backend.get(k)
+            for k in ("ownerNodeID", "poolName", "volumeType", "fsType", "shared")
+        )
+        == ("homelab", "dpool/k8s", "DATASET", "zfs", "yes")
+        and zvol.get("status", {}).get("state") == "Ready"
+        and not zvol["metadata"].get("deletionTimestamp")
+        and ds[0] == "filesystem",
+        f"Wrong CSI volume or native dataset for {key}",
+    )
+    return handle, ds[1]
+
+
+def storage_bindings(desired, inventory, dataset_log, recovery, mode):
+    preparing = mode == "prepare"
+    fresh = preparing or mode == "empty"
+    resources = {r["item"]["kind"]: r["resources"] for r in inventory}
+    require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
+    cluster_uid = resources["Namespace"][0]["metadata"]["uid"]
+    datasets = native_datasets(dataset_log)
+    manifests = {claim_key(c): c for c in desired}
+    expected = set(manifests)
+    require(
+        expected and len(expected) == len(desired),
+        "Missing or duplicated desired claim",
+    )
+    pvcs = {claim_key(r): r for r in resources["PersistentVolumeClaim"]}
+    static = {"media/media": "/var/mnt/dpool/media"}
+    if "backup-system/backup-store" in pvcs:
+        static["backup-system/backup-store"] = "/var/mnt/dpool/backups"
+    pvs = {r["metadata"]["name"]: r for r in resources["PersistentVolume"]}
+    zvols = {r["metadata"]["name"]: r for r in resources["ZFSVolume"]}
+    require_storage_class(resources)
     managed = {
         k
         for k, v in pvcs.items()
@@ -200,43 +281,13 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
             require_prepared_claim(claim, manifests[key]["spec"], cluster_uid)
             if preparing and claim["status"]["phase"] == "Pending":
                 continue
-        require(claim.get("status", {}).get("phase") == "Bound", f"Unbound claim {key}")
+        pv = require_retained_binding(
+            claim,
+            pvs,
+            "kubernetes.io/hostname" if key in static else "openebs.io/nodeid",
+        )
         meta, spec = claim["metadata"], claim["spec"]
-        uid, volume = meta["uid"], spec.get("volumeName")
-        pv = pvs.get(volume, {})
-        ref = pv.get("spec", {}).get("claimRef", {})
-        require(
-            str(UUID(uid)) == uid
-            and not meta.get("deletionTimestamp")
-            and spec.get("accessModes") == ["ReadWriteOnce"]
-            and spec.get("volumeMode", "Filesystem") == "Filesystem"
-            and pv.get("status", {}).get("phase") == "Bound"
-            and not pv["metadata"].get("deletionTimestamp")
-            and pv["spec"].get("persistentVolumeReclaimPolicy") == "Retain"
-            and pv["spec"].get("accessModes") == ["ReadWriteOnce"]
-            and pv["spec"].get("volumeMode", "Filesystem") == "Filesystem"
-            and (ref.get("namespace"), ref.get("name"), ref.get("uid"))
-            == (meta["namespace"], meta["name"], uid),
-            f"Wrong retained binding for {key}",
-        )
-        selector = "kubernetes.io/hostname" if key in static else "openebs.io/nodeid"
-        affinity = (
-            pv["spec"]
-            .get("nodeAffinity", {})
-            .get("required", {})
-            .get("nodeSelectorTerms")
-        )
-        require(
-            affinity
-            == [
-                {
-                    "matchExpressions": [
-                        {"key": selector, "operator": "In", "values": ["homelab"]}
-                    ]
-                }
-            ],
-            f"Wrong volume node affinity for {key}",
-        )
+        uid, volume = meta["uid"], spec["volumeName"]
         if key in static:
             require(
                 not spec.get("storageClassName")
@@ -246,34 +297,7 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
                 f"Wrong shared volume for {key}",
             )
             continue
-        csi = pv["spec"].get("csi", {})
-        handle = csi.get("volumeHandle", "")
-        require(
-            re.fullmatch(r"pvc-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", handle)
-            and handle not in handles,
-            f"Missing, invalid or shared CSI volume handle for {key}",
-        )
-        ds = datasets.get("dpool/k8s/" + handle, ("", ""))
-        zvol = zvols.get(handle, {})
-        backend = zvol.get("spec", {})
-        require(
-            spec.get("storageClassName")
-            == pv["spec"].get("storageClassName")
-            == "zfs-appdata"
-            and spec.get("dataSource") is None
-            and spec.get("dataSourceRef") is None
-            and csi.get("driver") == "zfs.csi.openebs.io"
-            and csi.get("fsType") == "zfs"
-            and tuple(
-                backend.get(k)
-                for k in ("ownerNodeID", "poolName", "volumeType", "fsType", "shared")
-            )
-            == ("homelab", "dpool/k8s", "DATASET", "zfs", "yes")
-            and zvol.get("status", {}).get("state") == "Ready"
-            and not zvol["metadata"].get("deletionTimestamp")
-            and ds[0] == "filesystem",
-            f"Wrong CSI volume or native dataset for {key}",
-        )
+        handle, dataset_guid = verified_csi(claim, pv, zvols, datasets, handles)
         if fresh:
             require(
                 handle == "pvc-" + uid,
@@ -283,7 +307,7 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
             require(
                 evidence[key]["uid"] == uid
                 and evidence[key].get("handle", "pvc-" + uid) == handle
-                and evidence[key]["dataset_guid"] == ds[1],
+                and evidence[key]["dataset_guid"] == dataset_guid,
                 f"Recovered handle or dataset changed for {key}",
             )
         bound.append(

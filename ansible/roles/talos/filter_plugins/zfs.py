@@ -46,6 +46,7 @@ def talos_zfs_state(resources):
                         raise ValueError
             result[key] = {
                 "policy": policy[0],
+                "members": [] if paths == ["/dev/null"] else paths,
                 "policy_position": docs.index(policy[0]),
                 "other_documents_sha256": hashlib.sha256(
                     yaml.safe_dump_all(
@@ -64,9 +65,7 @@ def talos_zfs_state(resources):
         )
         active = result["v1alpha1"]
         result["released"] = (
-            not result["pending"]
-            and active["module"]
-            and active["policy"]["environment"] != ["ZPOOL_IMPORT_PATH=/dev/null"]
+            not result["pending"] and active["module"] and len(active["members"]) == 4
         )
         return result
     except AttributeError, IndexError, KeyError, TypeError, ValueError, yaml.YAMLError:
