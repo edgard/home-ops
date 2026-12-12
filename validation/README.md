@@ -11,7 +11,7 @@ here together; pytest does not run Helm or contact a cluster.
 | `task generate` / `task generate:check` | Refresh Grafana inventories / check drift and render file-backed ConfigMaps |
 | `task fmt` / `task fmt:check` | Format / check YAML, Python, and Terraform |
 | `task lint` | Native syntax, schema, workflow, Ansible, OpenTofu, and Kubernetes validation |
-| `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, and data guards |
+| `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, workload input checks and data guards |
 | `task test` | Run the small serial offline suite |
 | `task test -- validation/test_wiki.py` | Check wiki links and app-page coverage |
 | `task check` | Formatting checks, native validation, and offline tests |
@@ -20,7 +20,11 @@ Run `task deps` first. On macOS or Linux (arm64 or x86_64), `task deps:jsonnet`
 installs the checksum-pinned Go CLI in the existing virtualenv. The Lint job uses
 the same task. Keep the matching binary with recovery tooling. Check the pinned
 version against the Argo CD release's go.mod when upgrading the repo-server.
-Rendering uses a private directory with only declared inputs and no search path.
+The installer reads `VERSION` from [configmaps.py](configmaps.py). Change that
+pin and all four Task checksums together. The CLI search path cannot restrict
+absolute imports, so validation allows only literal text imports in the
+JSON-shaped manifests and stages declared files in a private directory.
+Recovery publishes verified batches atomically and refuses existing paths.
 
 Python must satisfy the project metadata; uv never downloads
 an interpreter. Native local tools are Task, uv, yamlfmt, OpenTofu, actionlint, jq,
@@ -34,6 +38,32 @@ Python lock; only Lint installs go-jsonnet, Ansible collections and Kubernetes v
 Format also needs OpenTofu for formatting. Tests needs no operator CLI, native
 Kubernetes CLI, collection installation, credentials, or live services. JUnit
 results are retained even on failure; Quality Gate requires every job to succeed.
+
+## Workload inputs
+
+`task generate:check` checks the assets present and the alert inventory offline.
+It cannot see a missing chart dependency. Run `task lint:kubernetes` or
+`task check` for the [cross-resource checks](inputs.py). The same Lint job
+blocks Quality Gate. The check joins all source types once by namespace, kind
+and name after the last render. It checks Pod and standard controller templates,
+including CronJobs and init containers, env, envFrom, direct and projected
+volumes, item paths, static file subPaths and explicit imagePullSecrets.
+Optional references may be absent. Service-account injection, credential
+validity and arbitrary operator custom fields are outside this check.
+Dynamic file selections fail closed. There are no approved dynamic exceptions.
+
+The independent ExternalSecret check accepts implicit and explicit targets.
+A Replace template supplies only its output keys. The Argo credential object's
+creationPolicy Merge requires an existing Secret. Template mergePolicy Merge
+is unsupported by handoff. Populated Secrets remain forbidden.
+
+Exact prerequisites outside the render are the Kubernetes CA publisher's
+`backup-system/kube-root-ca.crt` (ca.crt), [mirror enrollment](../docs/wiki/apps/backup-system/backup-store.md)
+(dataset-guid and bucket), and [storage identity](../ansible/roles/platform/tasks/storage_identity.yml)
+(pool-guid and system-disk). An unused or shadowed contract fails validation.
+Other inferred Secrets require a rendered producer such as a Certificate, Talos
+ServiceAccount, Redis initialization Job or Envoy certgen Job. Static checks
+cannot establish that a controller has completed delivery.
 
 ## Permanent checks
 

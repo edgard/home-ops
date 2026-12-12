@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `6339c913` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -23,6 +23,12 @@ kubeconform `-strict` flag is implied. Raw and rendered validation skip only
 CRD definitions.
 Tool failures and unknown schemas fail the gate.
 Download failures still block PRs. Diagnostics omit configuration payloads.
+
+[Workload validation](../../../validation/inputs.py) resolves required Secret
+and ConfigMap inputs across rendered apps. It checks all six independent media
+verifiers even when a workload and its map disappear together. The offline
+asset check alone cannot detect a missing producer. See the [coverage and
+external input contracts](../../../validation/README.md#workload-inputs).
 
 Data guards reject populated Secrets and unsafe app-template PVC rollout settings,
 preserve shared-media ownership, and protect Paperless GPT persistence and
