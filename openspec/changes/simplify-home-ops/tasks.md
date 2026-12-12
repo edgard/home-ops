@@ -61,9 +61,9 @@ Use one reviewable commit per numbered group. For every group, update affected w
 
 ## 10. Validation and monitoring
 
-- [ ] 10.1 Separate Helm invocation within flat validation modules. Compare every rendered resource, retry and redaction behavior, private Helm homes, Kubernetes capability flags, external CRDs, schema conversion, Pluto and Paperless checks.
-- [ ] 10.2 Derive the testing release from the deployed VictoriaMetrics tag, verify the official artifact checksum and expose VMALERT_TOOL in CI. Confirm missing, mismatched and unavailable binaries fail CI while local offline tests remain usable.
-- [ ] 10.3 Run the six existing MetricsQL cases with matching tooling. Add distinct unexpected controller outage, Suspended application and old last-success cases with fresh unsuspended input. Verify pending and recovery windows and fail CI on zero selection, omissions or skips. Record evidence in the PR and leave the separate durable-alert-coverage change intact. Check validation and uptime guidance.
+- [x] 10.1 Separate Helm invocation within flat validation modules. Compare every rendered resource, retry and redaction behavior, private Helm homes, Kubernetes capability flags, external CRDs, schema conversion, Pluto and Paperless checks.
+- [x] 10.2 Derive the testing release from the deployed VictoriaMetrics tag, verify the official artifact checksum and expose VMALERT_TOOL in CI. Confirm missing, mismatched and unavailable binaries fail CI while local offline tests remain usable.
+- [x] 10.3 Run the six existing MetricsQL cases with matching tooling. Add distinct unexpected controller outage, Suspended application and old last-success cases with fresh unsuspended input. Verify pending and recovery windows and fail CI on zero selection, omissions or skips. Record evidence in the PR and leave the separate durable-alert-coverage change intact. Check validation and uptime guidance.
 
 ## 11. Task and CI simplification
 

@@ -64,6 +64,30 @@ runs:
           .venv/bin/ansible-galaxy collection install -r ansible/requirements.yml -p .ansible/collections
         fi
 
+    - name: Install release-matched MetricsQL test runner
+      if: ${{ inputs.profile == 'test' }}
+      shell: bash
+      run: |
+        version=$(.venv/bin/python -c '
+        from validation.sources import read_yaml
+        values = read_yaml("apps/platform-system/victoria-metrics/values.yaml")
+        print(values["controllers"]["main"]["containers"]["app"]["image"]["tag"].split("@")[0])
+        ')
+        [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        base="vmutils-linux-amd64-$version"
+        url="https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/$version"
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        curl -fsSL --retry 5 -o sums "$url/${base}_checksums.txt"
+        curl -fsSL --retry 5 -o "$base.tar.gz" "$url/$base.tar.gz"
+        awk -v file="$base.tar.gz" '$2 == file' sums | sha256sum --check --status
+        tar -xzf "$base.tar.gz" vmalert-tool-prod
+        awk '$2 == "vmalert-tool-prod"' sums | sha256sum --check --status
+        ./vmalert-tool-prod -version 2>&1 | grep -F -- "tags-$version-"
+        install -m 755 vmalert-tool-prod "$RUNNER_TEMP/vmalert-tool"
+        echo "VMALERT_TOOL=$RUNNER_TEMP/vmalert-tool" >> "$GITHUB_ENV"
+
     - name: Set Up pluto
       if: ${{ inputs.profile == 'lint' }}
       uses: FairwindsOps/pluto/github-action@34b8b64abd66f0360a16b66c6101e03e1e648910 # v5.24.7

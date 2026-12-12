@@ -75,3 +75,10 @@ Renovate limits and runtime safeguards remain in their owning configuration.
 Lifecycle, restore/rollback, transport, and installer simulations are removed.
 Changes to those operations need targeted implementation verification and review;
 the permanent suite does not prove a live restore, bootstrap, or application.
+
+The test profile verifies the VictoriaMetrics tools archive and runner for
+the version pinned in the deployed image. CI checks the named MetricsQL
+cases in JUnit and rejects missing or skipped cases. For equivalent local
+coverage set `VMALERT_TOOL` to the matching executable. Without it these
+scenarios skip locally. The Helm adapter in [helm.py](helm.py) uses the
+same isolated environment and tool budget as the Kubernetes checks.

@@ -64,6 +64,19 @@ jobs:
       - name: Run Tests
         run: task test -- --junitxml=.pytest_cache/junit.xml
 
+      - name: Require all MetricsQL scenarios
+        run: |
+          .venv/bin/python - <<'PY'
+          from xml.etree import ElementTree
+
+          cases = ElementTree.parse(".pytest_cache/junit.xml").iter("testcase")
+          runs = [c for c in cases if c.get("name", "").startswith("test_metricsql_and_pending_windows[")]
+          required = {"dns", "node", "controller-pause", "missing-app", "paused-apps",
+                      "backup-resume", "controller-down", "suspended-app", "stale-backup"}
+          assert {c.get("name").split("[")[1][:-1] for c in runs} == required
+          assert all(c.find("skipped") is None for c in runs)
+          PY
+
       - name: Upload Test Results
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
