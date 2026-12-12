@@ -18,7 +18,7 @@
 ## 3. Integration and deployment
 
 - [x] 3.1 Refresh master and compare all old and new selected resources, including unchanged Helm inputs, storage, policy and alert compatibility. Rehearse rollback offline. Run task fmt, task check, wiki and strict spec validation. Check monthly review, wiki log, staged and ignored files and full PR scope.
-- [ ] 3.2 Deliver the conversion in a separate protected PR after reconfirming selector adoption. Verify the merged tree, root and child revisions, ownership, 22 payloads, pod health, PVC bindings, ESO, Grafana provisioning, targets and latest backup history. Record limitations and rollback order. Remove temporary artifacts and verify a clean checkout.
+- [x] 3.2 Deliver the conversion in a separate protected PR after reconfirming selector adoption. Verify the merged tree, root and child revisions, ownership, 22 payloads, pod health, PVC bindings, ESO, Grafana provisioning, targets and latest backup history. Record limitations and rollback order. Remove temporary artifacts and verify a clean checkout.
 
 ## Workflow follow-up
 
