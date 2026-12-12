@@ -20,6 +20,7 @@ from validation.sources import (
     check_selection,
     manifests,
     read_yaml,
+    require,
 )
 
 
@@ -27,12 +28,12 @@ def validate(root):
     apps = applications(root)
     check_selection(root)
     inventory = manifests(root, apps)
-    assert len({app.name for app in apps}) == len(apps), "duplicate application names"
+    require(len({app.name for app in apps}) == len(apps), "duplicate application names")
     version = read_yaml(
         root
         / "apps/platform-system/tuppr/manifests/tuppr-kubernetes.kubernetesupgrade.yaml"
     )["spec"]["kubernetes"]["version"]
-    assert isinstance(version, str) and version, "missing Kubernetes target"
+    require(isinstance(version, str) and version, "missing Kubernetes target")
     with TemporaryDirectory(prefix="home-ops-validation-") as temporary:
         output = Path(temporary)
         sources = inventory.yaml + configmaps.render(
@@ -151,17 +152,18 @@ def validate(root):
                 paths = sorted(
                     (checkout / crd_source["path"]).glob(crd_source["include"])
                 )
-                assert paths, f"{label}: no release CRDs matched"
+                require(paths, f"{label}: no release CRDs matched")
                 for path in paths:
-                    assert read_yaml(path)["kind"] == "CustomResourceDefinition", (
-                        f"{label}: unexpected object in CRD source"
+                    require(
+                        read_yaml(path)["kind"] == "CustomResourceDefinition",
+                        f"{label}: unexpected object in CRD source",
                     )
                     text += "\n---\n" + path.read_text()
             target = output / "rendered" / app.category / f"{app.name}.yaml"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text)
             documents = read_yaml(target, multiple=True)
-            assert documents, f"{label}: no rendered resources"
+            require(documents, f"{label}: no rendered resources")
             check_resources(documents)
             inputs.extend((app.category, app.name, doc) for doc in documents)
             if app.name == "paperless":
@@ -216,7 +218,8 @@ def main():
     try:
         validate(Path(__file__).resolve().parents[1])
     except (
-        AssertionError,
+        IndexError,
+        StopIteration,
         RuntimeError,
         ValueError,
         KeyError,
@@ -227,9 +230,7 @@ def main():
         # KeyError/TypeError/OSError can embed source values; suppress their text.
         detail = (
             str(error)
-            if isinstance(
-                error, (AssertionError, RuntimeError, SourceError, SchemaError)
-            )
+            if isinstance(error, (RuntimeError, SourceError, SchemaError))
             else type(error).__name__
         )
         print(f"Kubernetes validation failed: {detail}", file=sys.stderr)

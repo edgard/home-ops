@@ -3,10 +3,11 @@
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from validation.sources import applications, read_yaml
+from validation.sources import SourceError, applications, read_yaml, require
 
 GRAFANA = Path("apps/platform-system/grafana")
 ALERTS = GRAFANA / "alerting/rules.yaml"
@@ -58,10 +59,13 @@ def generated_inventory(root, original):
     root_app = read_yaml(root / "argocd/root.app.yaml")["metadata"]["name"]
     # Existing app directory names are already normalized by the ApplicationSet.
     app_names = sorted([root_app, *(app.name for app in apps)])
-    assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) for name in app_names)
+    require(
+        all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) for name in app_names),
+        "invalid Application name",
+    )
     targets = sorted(scrape_targets(root, apps))
-    assert len(set(targets)) == len(targets), "duplicate scrape identities"
-    assert len(set(app_names)) == len(app_names), "duplicate Application names"
+    require(len(set(targets)) == len(targets), "duplicate scrape identities")
+    require(len(set(app_names)) == len(app_names), "duplicate Application names")
 
     def update(match):
         indent, kind = match.group("indent", "kind")
@@ -78,6 +82,15 @@ def generated_inventory(root, original):
             f"{indent}# END GENERATED {kind}"
         )
 
+    markers = re.findall(
+        r"^ *# (BEGIN|END) GENERATED (Applications|scrapes)$", original, re.MULTILINE
+    )
+    error = "expected one complete inventory section each for scrapes and Applications"
+    require(
+        len(markers) == 4
+        and {kind for _, kind in markers} == {"Applications", "scrapes"},
+        error,
+    )
     result, count = re.subn(
         r"^(?P<indent> *)# BEGIN GENERATED (?P<kind>Applications|scrapes)\n"
         r".*?^ *(?:# END GENERATED (?P=kind))$",
@@ -85,7 +98,7 @@ def generated_inventory(root, original):
         original,
         flags=re.MULTILINE | re.DOTALL,
     )
-    assert count == 2, "expected scrape and Application inventory markers"
+    require(count == 2, error)
     return result
 
 
@@ -97,7 +110,12 @@ if __name__ == "__main__":
     if path.resolve() != path:
         raise SystemExit("Unexpected alert rules path")
     original = path.read_text()
-    updated = generated_inventory(root, original)
+    try:
+        updated = generated_inventory(root, original)
+    except SourceError as error:
+        sys.exit(str(error))
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        sys.exit(f"Invalid alert inventory input ({type(error).__name__})")
     check = parser.parse_args().check
     if original != updated:
         if check:
