@@ -1,7 +1,7 @@
 # Storage and shared media
 
 Purpose: explain appdata provisioning and the two shared filesystem mounts.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `343d1cde` and this revision.
 
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
@@ -16,6 +16,14 @@ The [Samba service](../apps/selfhosted/samba.md) mounts the media and dump
 filesystems directly from its own namespace. Its startup checks the pool marker
 and each ZFS mount before allowing LAN guests to write. These shared datasets
 need independent backups.
+
+If [binding verification](../../../ansible/roles/platform/filter_plugins/storage.py)
+reports missing PVCs, keep the selected mode and stop. Check each namespace
+and claim against the chart, retained PVs, CSI volumes, native datasets and
+restore evidence before creating anything or retrying. Never switch to an
+empty site to bypass a missing claim. Only explicitly authorized empty-site
+preparation may return absent appdata claims for creation. The media claim
+is mandatory. Check the backup store binding whenever its claim exists.
 
 ## Local telemetry
 
