@@ -135,15 +135,21 @@ def check_selection(root):
     repo = "https://github.com/edgard/home-ops.git"
     server = "https://kubernetes.default.svc"
     git = {"repoURL": repo, "revision": "master"}
-    appsets = {"repoURL": repo, "targetRevision": "master", "path": "argocd/appsets"}
+    paths = ("argocd/namespaces", "argocd/projects", "argocd/appsets")
+    sources = root_spec.get("sources", [])
     require(
         root_spec["destination"] == {"server": server, "namespace": "argocd"},
         "Root destination",
     )
     require(
-        [s for s in root_spec["sources"] if s.get("path") == "argocd/appsets"]
-        == [appsets],
-        "Root ApplicationSet source",
+        isinstance(sources, list)
+        and len(sources) == len(paths)
+        and all(
+            {"repoURL": repo, "targetRevision": git["revision"], "path": path}
+            in sources
+            for path in paths
+        ),
+        "Root Application sources (namespaces, projects, appsets)",
     )
     require(
         spec["goTemplate"] is True
