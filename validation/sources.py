@@ -170,55 +170,11 @@ def check_selection(root):
         "ApplicationSet project or destination",
     )
 
-    def expression(match):
-        # Normalize Go separators without changing spaces inside string literals.
-        tokens = re.findall(r'"[^"]*"|[^\s"|]+|[|]', match[1])
-        return json.dumps(" ".join(tokens))
-
-    # Substitute only known control blocks. Preserve scalar expressions as
-    # opaque tokens so another source's include cannot satisfy this check.
-    patch = spec["templatePatch"]
     for crds in (False, True):
-
-        def branch(match):
-            condition, body = match.groups()
-            condition = " ".join(condition.split())
-            if condition == 'with dig "ignoreDifferences" (list) .':
-                require(
-                    re.fullmatch(
-                        r"\s*ignoreDifferences:\s*{{\s*\.\s*\|\s*toJson\s*}}\s*", body
-                    ),
-                    error,
-                )
-                return ""
-            if condition == 'if hasKey . "crdSource"':
-                require(
-                    body.strip().startswith("skipCrds:"), "ApplicationSet CRD switch"
-                )
-            else:
-                require(
-                    condition == 'with dig "crdSource" (dict) .'
-                    and body.lstrip().startswith("-"),
-                    "ApplicationSet CRD scope",
-                )
-            return body if crds else ""
-
-        body = re.sub(
-            r"{{-?\s*((?:if|with)\s+[^{}]+)}}(.*?){{-?\s*end\s*}}",
-            branch,
-            patch,
-            flags=re.S,
-        )
-        body = re.sub(r"{{\s*([^{}]+?)\s*}}", expression, body)
-        try:
-            patch_doc = yaml.safe_load(body)
-            sources = patch_doc["spec"]["sources"]
-            require(patch_doc == {"spec": {"sources": sources}}, error)
-        except yaml.YAMLError, KeyError, TypeError:
-            raise SourceError(error) from None
-        require(len(sources) == 3 + crds, error)
-        chart, values, app, *extra = sources
-        helm = {"valueFiles": ['printf "$values/%s/values.yaml" .path.path | quote']}
+        chart, values, app, *extra = patch_sources(spec["templatePatch"], crds)
+        helm = {
+            "valueFiles": ['{{printf "$values/%s/values.yaml" .path.path | quote}}']
+        }
         if crds:
             helm["skipCrds"] = True
         require(
@@ -228,10 +184,10 @@ def check_selection(root):
         require(
             chart
             == {
-                "repoURL": ".chart.repo | quote",
-                "targetRevision": ".chart.version | quote",
-                "chart": 'dig "chart" "name" "" . | quote',
-                "path": 'dig "chart" "path" "" . | quote',
+                "repoURL": "{{.chart.repo | quote}}",
+                "targetRevision": "{{.chart.version | quote}}",
+                "chart": '{{dig "chart" "name" "" . | quote}}',
+                "path": '{{dig "chart" "path" "" . | quote}}',
                 "helm": helm,
             },
             "ApplicationSet chart source",
@@ -240,36 +196,73 @@ def check_selection(root):
             require(
                 extra[0]
                 == {
-                    "repoURL": ".repo | quote",
-                    "targetRevision": ".version | quote",
-                    "path": ".path | quote",
-                    "directory": {"recurse": True, "include": ".include | quote"},
+                    "repoURL": "{{.repo | quote}}",
+                    "targetRevision": "{{.version | quote}}",
+                    "path": "{{.path | quote}}",
+                    "directory": {"recurse": True, "include": "{{.include | quote}}"},
                 },
                 "ApplicationSet CRD source",
             )
         checkout = {
-            "repoURL": ".values.repoURL | quote",
-            "targetRevision": ".values.revision | quote",
+            "repoURL": "{{.values.repoURL | quote}}",
+            "targetRevision": "{{.values.revision | quote}}",
         }
         require(values == {**checkout, "ref": "values"}, "ApplicationSet values source")
-        directory = app["directory"]
+        directory = app.get("directory", {})
+        include = directory.get("include", "")
         require(
             app
-            == {
-                **checkout,
-                "path": ".path.path | quote",
-                "directory": directory,
-            },
+            == {**checkout, "path": "{{.path.path | quote}}", "directory": directory}
+            and set(directory) == {"include", "recurse"}
+            and directory["recurse"] is True
+            and include.startswith("{")
+            and include.endswith("}")
+            and sorted(include[1:-1].split(","))
+            == sorted("manifests/*" + suffix for suffix in SUFFIXES),
             error,
         )
-        include = directory["include"]
-        require(
-            set(directory) == {"include", "recurse"} and directory["recurse"] is True,
-            error,
-        )
-        require(include.startswith("{") and include.endswith("}"), error)
-        require(
-            sorted(include[1:-1].split(","))
-            == sorted("manifests/*" + s for s in SUFFIXES),
-            error,
-        )
+
+
+def patch_sources(patch, crds):
+    """Expand only the supported control blocks and keep Go expressions distinct from literals."""
+    error = "ApplicationSet and manifest discovery disagree"
+
+    def branch(match):
+        condition, body = match.groups()
+        condition = " ".join(condition.split())
+        if condition == 'with dig "ignoreDifferences" (list) .':
+            require(
+                re.fullmatch(
+                    r"\s*ignoreDifferences:\s*{{\s*\.\s*\|\s*toJson\s*}}\s*", body
+                ),
+                error,
+            )
+            return ""
+        if condition == 'if hasKey . "crdSource"':
+            require(body.strip().startswith("skipCrds:"), "ApplicationSet CRD switch")
+        else:
+            require(
+                condition == 'with dig "crdSource" (dict) .'
+                and body.lstrip().startswith("-"),
+                "ApplicationSet CRD scope",
+            )
+        return body if crds else ""
+
+    def expression(match):
+        # Normalize separators without changing spaces inside quoted strings.
+        tokens = re.findall(r'"[^"]*"|[^\s"|]+|[|]', match[1])
+        return json.dumps("{{" + " ".join(tokens) + "}}")
+
+    body = re.sub(
+        r"{{-?\s*((?:if|with)\s+[^{}]+)}}(.*?){{-?\s*end\s*}}",
+        branch,
+        patch,
+        flags=re.S,
+    )
+    try:
+        doc = yaml.safe_load(re.sub(r"{{\s*([^{}]+?)\s*}}", expression, body))
+        sources = doc["spec"]["sources"]
+    except yaml.YAMLError, KeyError, TypeError:
+        raise SourceError(error) from None
+    require(doc == {"spec": {"sources": sources}} and len(sources) == 3 + crds, error)
+    return sources
