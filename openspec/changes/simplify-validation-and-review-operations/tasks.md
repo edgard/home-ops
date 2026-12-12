@@ -50,4 +50,4 @@
 
 - [x] 7.1 Compare final deployment inputs, rendered identities and payloads, alert inventory and recovery outputs with the baseline. Explain any differences before proceeding. Rehearse reverse-order rollback in a disposable checkout and verify restored checks.
 - [x] 7.2 Follow wiki review and log conventions and run `task fmt`, `task check` and `openspec validate --all --strict` before committing. Inspect tracked, untracked and ignored files and remove task-owned scratch material. Keep only eligible small serial offline regression tests under the validation guide.
-- [ ] 7.3 Prepare one draft PR with separately reviewable commits and sanitized results for all six groups. Verify the final file list, required CI jobs, all configured MetricsQL scenarios and Quality Gate. Keep unresolved live findings distinct from implementation failures.
+- [x] 7.3 Prepare one draft PR with separately reviewable commits and sanitized results for all six groups. Verify the final file list, required CI jobs, all configured MetricsQL scenarios and Quality Gate. Keep unresolved live findings distinct from implementation failures.
