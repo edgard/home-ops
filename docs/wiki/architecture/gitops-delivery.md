@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `343d1cde` and this revision.
+Status: current. Reviewed against: `706fd3b9` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -12,8 +12,12 @@ independently after handoff. Changes reach the cluster through a merged PR.
 The application directory source accepts YAML and `*.configmap.jsonnet` in
 `manifests/`. Keep manifests directly in that directory. The recursive Argo
 glob also matches nested files that the bootstrap inventory does not read.
-[Discovery](../../../validation/sources.py) checks the root target,
-generator, release name, project, destination and sources against the
+[Discovery](../../../validation/sources.py) checks that the
+[root Application](../../../argocd/root.app.yaml) targets the in-cluster
+`argocd` namespace and selects exactly `argocd/namespaces`, `argocd/projects`
+and `argocd/appsets` once each from this repository on `master`. Source order
+can vary. Filters, extra sources and duplicate paths fail validation.
+It checks the generator, release name, project, destination and sources against the
 [local Helm render](../../../validation/helm.py). Keep the values reference
 on the same checkout and use the app's own values file. Validation checks
 both branches of the optional CRD source and rejects extra Helm overrides.
@@ -28,6 +32,9 @@ Apps can declare Argo CD `ignoreDifferences` rules in their `app.yaml`.
 The ApplicationSet copies that list to the generated Application only when
 it contains rules. [Argo CD's app metadata](../../../apps/argocd/argocd/app.yaml)
 uses this to let External Secrets manage fields on `argocd-secret`.
+Validation checks that the template forwards the whole list exactly once
+and omits the field for apps without rules. It checks both cases with and
+without a separate CRD source.
 
 ## First installation and recovery
 

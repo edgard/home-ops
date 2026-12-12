@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-12] revision | Verify root sources and difference rules
+
+[GitOps delivery](architecture/gitops-delivery.md) and
+[validation](architecture/validation.md) describe how local checks verify
+the root source set and conditional forwarding of application difference rules.
+
 ## [2026-12-12] revision | Preserve checks under optimized Python
 
 [Validation](architecture/validation.md) explains how deployment and

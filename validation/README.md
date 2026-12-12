@@ -43,8 +43,15 @@ results are retained even on failure; Quality Gate requires every job to succeed
 
 Before pulling charts, [discovery](sources.py) checks the root target and
 Git generator, category project and namespace, server and release name.
-It recognizes the repository's two template branches, including the CRD
-checkout and Helm skipCrds switch. The values alias must select the same
+The root must select namespaces, projects and appsets exactly once each.
+Discovery checks the [ApplicationSet](../argocd/appsets/apps.appset.yaml)
+with and without separate CRDs and with and without difference rules.
+The CRD checkout follows the Helm skipCrds switch. The conditional
+`ignoreDifferences` field must forward the full list and leave sources alone.
+Discovery compares only the supported expressions. It preserves quoted
+contents and rejects stray tokens even when spacing around a pipe varies.
+It does not execute Go templates or predict controller reconciliation.
+The values alias must select the same
 repository and master revision as the app directory. Only the matching
 app's values.yaml is supported. Extend the [Helm adapter](helm.py) and the
 check together before adding overrides or changing the template structure.
@@ -52,7 +59,12 @@ check together before adding overrides or changing the template structure.
 ## Workload inputs
 
 `task generate:check` checks the assets present and the alert inventory offline.
-It cannot see a missing chart dependency. Run `task lint:kubernetes` or
+Both generation modes require the root name and every child directory name
+to be unique across namespaces. Use lowercase ASCII letters, digits and
+internal hyphens. Names such as `x`, `2` and `a-b` are valid. A trailing
+hyphen, as in `a-`, fails before the rules file is replaced.
+
+The offline check cannot see a missing chart dependency. Run `task lint:kubernetes` or
 `task check` for the [cross-resource checks](inputs.py). The same Lint job
 blocks Quality Gate. The check joins all source types once by namespace, kind
 and name after the last render. It checks Pod and standard controller templates,
