@@ -58,14 +58,19 @@ def generated_inventory(root, original):
     apps = applications(root)
     root_app = read_yaml(root / "argocd/root.app.yaml")["metadata"]["name"]
     # Existing app directory names are already normalized by the ApplicationSet.
-    app_names = sorted([root_app, *(app.name for app in apps)])
+    app_names = [root_app, *(app.name for app in apps)]
     require(
-        all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) for name in app_names),
+        all(
+            isinstance(name, str)
+            and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", name)
+            for name in app_names
+        ),
         "invalid Application name",
     )
+    require(len(set(app_names)) == len(app_names), "duplicate Application names")
+    app_names.sort()
     targets = sorted(scrape_targets(root, apps))
     require(len(set(targets)) == len(targets), "duplicate scrape identities")
-    require(len(set(app_names)) == len(app_names), "duplicate Application names")
 
     def update(match):
         indent, kind = match.group("indent", "kind")

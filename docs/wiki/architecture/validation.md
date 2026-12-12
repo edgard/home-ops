@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `b211bf27` and this revision.
+Status: current. Reviewed against: `706fd3b9` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -23,8 +23,10 @@ temporary storage with the backend disabled and the root lock read-only.
 Kubernetes validation is a serial native-tool adapter with a private temporary
 workspace and isolated Helm homes/environment. It discovers app metadata/values,
 owned YAML and rendered ConfigMap manifests, and Argo CD sources, not arbitrary repository YAML. [Selection checks](../../../validation/sources.py)
-compare the ApplicationSet's chart, values, directory, CRD handling,
-release and destination with the local render before any chart download.
+check all three root sources and compare the ApplicationSet's chart, values,
+directory, CRD handling, release and destination with the local render before
+any chart download. The check expands the supported template branches locally
+to verify that forwarding difference rules leaves source selection unchanged.
 Each distinct chart is pulled once per run. Served CRD schemas precede default/catalog fallback.
 Existing CRD strictness, composition, nullable/int-or-string handling, preserved
 unknown fields, conflict rejection, and safe YAML loading are retained. No new
