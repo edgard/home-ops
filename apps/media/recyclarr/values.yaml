@@ -18,7 +18,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/recyclarr/recyclarr
-          tag: 9.0.0
+          tag: 9.1.0
         env:
           ASPNETCORE_URLS: http://127.0.0.1:7982
         envFrom:
