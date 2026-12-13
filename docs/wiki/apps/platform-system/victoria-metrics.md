@@ -8,9 +8,11 @@ One process discovers application probes from labeled Services, scrapes the expl
 The [flush interval](../../../../apps/platform-system/victoria-metrics/values.yaml)
 reduces how often VictoriaMetrics writes buffered samples to disk. Scrapes
 keep their existing cadence and queries can read in-memory samples. A crash
-can lose the most recent unflushed samples, and a volume snapshot can omit
-them. [VictoriaMetrics storage](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#storage)
-explains when samples become durable.
+can lose unflushed samples, and a volume snapshot can omit them. Allow for
+more than one interval of missing data. The [storage engine](https://github.com/VictoriaMetrics/VictoriaMetrics/blob/v1.158.0/lib/storage/partition.go#L926-L977)
+checks periodically and can defer a part until the next check if its
+[flush deadline](https://github.com/VictoriaMetrics/VictoriaMetrics/blob/v1.158.0/lib/storage/partition.go#L723-L731)
+has yet to pass.
 
 The query and ingestion API is reachable on the cluster network. The deletion
 and snapshot APIs each require a rotating projected token with a separate
