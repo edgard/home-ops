@@ -1,9 +1,18 @@
 # VictoriaMetrics
 
 Purpose: collect and store one year of metrics for Grafana.
-Status: current. Reviewed against: `c42ddffa` and this revision.
+Status: current. Reviewed against: `471fde54` and this revision.
 
 One process discovers application probes from labeled Services, scrapes the explicit infrastructure targets and serves the private query API. The appdata claim retains samples across pod replacements. Recover the data from the verified Velero backup of its claim after pool loss. Authenticate kubelet scrapes with the dedicated service account and validate its serving certificate against the Kubernetes cluster CA mounted with that account.
+
+The [flush interval](../../../../apps/platform-system/victoria-metrics/values.yaml)
+reduces how often VictoriaMetrics writes buffered samples to disk. Scrapes
+keep their existing cadence and queries can read in-memory samples. A crash
+can lose unflushed samples, and a volume snapshot can omit them. Allow for
+more than one interval of missing data. The [storage engine](https://github.com/VictoriaMetrics/VictoriaMetrics/blob/v1.158.0/lib/storage/partition.go#L926-L977)
+checks periodically and can defer a part until the next check if its
+[flush deadline](https://github.com/VictoriaMetrics/VictoriaMetrics/blob/v1.158.0/lib/storage/partition.go#L723-L731)
+has yet to pass.
 
 The query and ingestion API is reachable on the cluster network. The deletion
 and snapshot APIs each require a rotating projected token with a separate

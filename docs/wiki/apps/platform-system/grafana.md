@@ -1,9 +1,17 @@
 # Grafana
 
 Purpose: serve host, workload and uptime dashboards and evaluate alerts against VictoriaMetrics.
-Status: current. Reviewed against: `6287438e` and this revision.
+Status: current. Reviewed against: `471fde54` and this revision.
 
 Use the private Gateway route for Grafana. Git provisions the dashboards, data source and alerting configuration. The appdata volume holds SQLite and UI state across pod replacements. Velero protects that claim for pool recovery. Open [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) directly and sign in. Anonymous access and public dashboard sharing are disabled.
+
+The [Grafana deployment](../../../../apps/platform-system/grafana/values.yaml)
+enables SQLite write-ahead logging to reduce disk syncs. Committed changes
+can still be in `grafana.db-wal` when [Velero](../backup-system/velero.md)
+snapshots the volume. Restore the whole claim and follow the
+[database checks](../../operations/velero-recovery.md#verify-and-release-writers)
+before starting Grafana. [SQLite WAL](https://sqlite.org/wal.html#the_wal_file)
+explains why the database and its log must stay together.
 
 ## Dashboards and notifications
 

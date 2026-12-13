@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-13] revision | Reduce monitoring writes and verify SQLite recovery
+
+[VictoriaMetrics](apps/platform-system/victoria-metrics.md) describes the
+durability trade-off of batching writes. [Grafana](apps/platform-system/grafana.md)
+and the [recovery runbook](operations/velero-recovery.md) cover restoring
+the SQLite database with its write-ahead log and checking a known record.
+
 ## [2026-12-12] revision | Verify root sources and difference rules
 
 [GitOps delivery](architecture/gitops-delivery.md) and
