@@ -26,6 +26,7 @@ controllers:
               name: grafana-credentials
         env:
           GF_SERVER_ROOT_URL: https://grafana.edgard.org
+          GF_DATABASE_WAL: "true"
           GF_AUTH_ANONYMOUS_ENABLED: "false"
           GF_PUBLIC_DASHBOARDS_ENABLED: "false"
           GF_USERS_ALLOW_SIGN_UP: "false"

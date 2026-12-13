@@ -26,6 +26,7 @@ controllers:
         args:
           - -storageDataPath=/storage
           - -retentionPeriod=1y
+          - -inmemoryDataFlushInterval=30s
           - -promscrape.config=/config/scrape.yaml
           - -deleteAuthKey=file:///run/vm-admin/key
           - -snapshotAuthKey=file:///run/vm-admin/snapshot-key
