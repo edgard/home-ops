@@ -18,7 +18,7 @@ controllers:
       samba:
         image:
           repository: quay.io/samba.org/samba-server
-          tag: latest@sha256:c859e1600e5d3187fd69f72c1ea0e69fe78dbb4794d123d3d9dfaf80d46ade4f
+          tag: latest@sha256:e49d3de4bc7fca68dcf280cfc6b77eb09fb01870b39c722c93e4770aaf6e2294
         command:
           - /bin/sh
           - /etc/samba-site/start
