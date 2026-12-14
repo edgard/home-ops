@@ -1,16 +1,17 @@
 # Envoy Gateway
 
 Purpose: serve the cluster's HTTPRoutes through the shared LAN gateway.
-Status: current. Reviewed against: `ea9268f6` and this revision.
+Status: current. Reviewed against: `074926b6` and this revision.
 
 The controller watches the Envoy GatewayClass and creates the proxy Deployment
 and Service. Each [Gateway listener](../../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.gateway.yaml) allows HTTPRoutes to attach from application namespaces. Its HTTPS
 listeners use the Secret maintained by cert-manager. The chart's certgen hook
 creates separate credentials for controller-to-proxy communication.
 
-The EnvoyProxy container image explicitly selects the distroless version
-tag. Check it against the controller's default proxy version on each Gateway
-upgrade and review proxy updates for compatibility before merging.
+[Renovate](../../../../.renovaterc.json5) parses the proxy's `distroless-v`
+tags and includes patch and minor updates in the routine non-major PR.
+Major versions require review. When reviewing the Gateway and CRD charts
+together, compare the pinned proxy version with the controller's default.
 
 The proxy uses a Multus interface with a fixed IP and MAC. A single replica and
 the Recreate strategy release that interface before a replacement acquires it.
