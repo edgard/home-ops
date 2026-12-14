@@ -9,7 +9,6 @@
     ":semanticCommits",
     ":timezone(Europe/Warsaw)",
     ":prHourlyLimitNone",
-    "docker:enableMajor",
     "helpers:pinGitHubActionDigestsToSemver",
   ],
 
@@ -64,11 +63,6 @@
 
   // === Package Rules ===
   packageRules: [
-    {
-      description: "Keep container images on version tags",
-      matchDatasources: ["docker"],
-      pinDigests: false,
-    },
     // Paperless's bundled client still sends the Gotenberg 8 pdfa form field.
     {
       description: "Keep Gotenberg compatible with the Paperless conversion client",
@@ -83,20 +77,6 @@
       matchManagers: ["pep621"],
       matchDepTypes: ["requires-python"],
       enabled: false,
-    },
-
-    {
-      description: "Use the OpenTofu provider registry for dependency locks",
-      matchDatasources: ["terraform-provider"],
-      registryUrls: ["https://registry.opentofu.org"],
-    },
-
-    // Query-only include_shadow_metadata forces DNS PUTs; lift after a no-change plan proves the upstream fix.
-    {
-      description: "Keep Cloudflare below the DNS query-parameter regression",
-      matchDatasources: ["terraform-provider"],
-      matchPackageNames: ["cloudflare/cloudflare"],
-      allowedVersions: "<5.26.0",
     },
 
     // Resolve Talos updates from upstream installer tags while keeping factory path in file
@@ -173,8 +153,7 @@
       matchDatasources: ["github-tags"],
       matchPackageNames: ["siderolabs/kubelet"],
       allowedVersions: "<1.38.0",
-      minimumReleaseAge: "7 days",
-      internalChecksFilter: "strict",
+      minimumReleaseAge: "3 days",
     },
 
     // Delay OpenTofu CLI updates so setup-opentofu installer metadata can publish
@@ -182,8 +161,7 @@
       description: "Defer OpenTofu CLI updates",
       matchDatasources: ["github-releases"],
       matchPackageNames: ["opentofu/opentofu"],
-      minimumReleaseAge: "7 days",
-      internalChecksFilter: "strict",
+      minimumReleaseAge: "3 days",
     },
 
     // Routine updates share one PR. Platform release rules below override this group.
@@ -246,7 +224,7 @@
     // OpenTofu's required_version is manually managed; keep provider updates enabled.
     {
       description: "Disable Terraform CLI version updates (using OpenTofu)",
-      matchManagers: ["terraform", "terraform-version"],
+      matchManagers: ["terraform"],
       matchPackageNames: ["hashicorp/terraform"],
       enabled: false,
     },
