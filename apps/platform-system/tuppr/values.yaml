@@ -1,4 +1,6 @@
 ---
 replicaCount: 1
+image:
+  digest: ""
 controller:
   logLevel: info

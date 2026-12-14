@@ -20,7 +20,7 @@ controllers:
       app:
         image:
           repository: grafana/grafana
-          tag: 13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+          tag: 13.4.0
         envFrom:
           - secretRef:
               name: grafana-credentials
@@ -54,7 +54,7 @@ controllers:
       linear:
         image:
           repository: python
-          tag: 3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732
+          tag: 3.15-alpine
         command:
           - python
           - -B

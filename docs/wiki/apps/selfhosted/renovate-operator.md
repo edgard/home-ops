@@ -39,10 +39,9 @@ directly above the matching key for upgrade targets, remaining CI tool pins
 or the storage inspection image. When moving a pin, check its manager's file patterns and compare the dependencies
 reported by a local extraction dry run.
 
-For a digest-pinned app-template image, put `tag@sha256:…` in `image.tag`.
-The built-in Helm values manager reads both parts and updates them together.
-A separate `image.digest` is invisible to that manager; a tag-only update then
-leaves Kubernetes pulling the old digest.
+Use version tags for container images. In app-template values, set
+`image.repository` and `image.tag` and omit the digest. The Helm values
+manager tracks the tag. GitHub Actions keep their separate commit pins.
 
 Talos updates cover both the machine-config installer and the TalosUpgrade
 target in one dedicated release PR, including patches. The group requires both

@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-14] revision | Use version tags for container images
+
+[Renovate](apps/selfhosted/renovate-operator.md) tracks image versions.
+[Tuppr](apps/platform-system/tuppr.md) follows the chart appVersion and
+[Envoy Gateway](apps/platform-system/envoy-gateway.md) uses an explicit proxy tag.
+
 ## [2026-12-13] revision | Reduce monitoring writes and verify SQLite recovery
 
 [VictoriaMetrics](apps/platform-system/victoria-metrics.md) describes the

@@ -5,6 +5,9 @@ Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
+The empty image digest in the chart values selects the chart's appVersion
+as the controller image tag. Verify the rendered image on chart upgrades.
+
 Bootstrap reads the Talos and Kubernetes versions from their upgrade manifests.
 The controller namespace has `os:admin` Talos API access through the committed
 machine configuration. Tuppr coordinates the two upgrade types so they do not

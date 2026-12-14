@@ -27,7 +27,7 @@ controllers:
       app:
         image:
           repository: golift/unpackerr
-          tag: v1.1.0
+          tag: v1.1.1
         env:
           UN_WEBSERVER_LISTEN_ADDR: ""
           UN_RADARR_0_URL: http://radarr.media.svc.cluster.local:7878

@@ -18,7 +18,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/postfinance/kubelet-csr-approver
-          tag: v1.2.16@sha256:3a09df2f9e1e628863fccbe5479e63b11bbc1f411c82134ee975778e1a25b5e6
+          tag: v1.2.16
         args:
           - --metrics-bind-address=0
           - --health-probe-bind-address=:8081
