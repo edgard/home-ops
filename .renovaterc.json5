@@ -51,7 +51,7 @@
       ],
       matchStrings: [
         "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*(?:version|IMAGE_TAG|kubeconform-version|YAMLFMT_VERSION|ACTIONLINT_VERSION):[ \\t]*[\"']?(?<currentValue>v?[0-9][^\\s\"']*)",
-        "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*platform_check_image:[ \\t]*[\"']?[^:\\s]+:(?<currentValue>[^\\s@\"']+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+        "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*platform_check_image:[ \\t]*[\"']?[^:\\s]+:(?<currentValue>[^\\s@\"']+)",
       ],
     },
   ],
@@ -64,6 +64,11 @@
 
   // === Package Rules ===
   packageRules: [
+    {
+      description: "Keep container images on version tags",
+      matchDatasources: ["docker"],
+      pinDigests: false,
+    },
     // Paperless's bundled client still sends the Gotenberg 8 pdfa form field.
     {
       description: "Keep Gotenberg compatible with the Paperless conversion client",
@@ -192,6 +197,15 @@
       ],
       groupName: "Envoy Gateway",
       minimumGroupSize: 2,
+      automerge: false,
+      labels: ["renovate/manual-review"],
+    },
+
+    {
+      description: "Check proxy compatibility with Envoy Gateway before updating",
+      matchPackageNames: ["docker.io/envoyproxy/envoy"],
+      versioning: "regex:^distroless-v(?<major>[0-9]+)[.](?<minor>[0-9]+)[.](?<patch>[0-9]+)$",
+      groupName: "Envoy proxy",
       automerge: false,
       labels: ["renovate/manual-review"],
     },

@@ -8,6 +8,10 @@ and Service. Each [Gateway listener](../../../../apps/platform-system/envoy-gate
 listeners use the Secret maintained by cert-manager. The chart's certgen hook
 creates separate credentials for controller-to-proxy communication.
 
+The EnvoyProxy container image explicitly selects the distroless version
+tag. Check it against the controller's default proxy version on each Gateway
+upgrade and review proxy updates for compatibility before merging.
+
 The proxy uses a Multus interface with a fixed IP and MAC. A single replica and
 the Recreate strategy release that interface before a replacement acquires it.
 Clients reach the pod's listener ports directly on the LAN, so the proxy binds

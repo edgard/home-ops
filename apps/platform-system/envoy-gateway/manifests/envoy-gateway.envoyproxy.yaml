@@ -16,6 +16,7 @@ spec:
         strategy:
           type: Recreate
         container:
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2
           securityContext:
             capabilities:
               drop:
