@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-14] revision | Simplify Renovate and retire the Cloudflare ceiling
+
+[Renovate](apps/selfhosted/renovate-operator.md) uses the committed provider
+lock for registry selection and waits three days for Kubernetes and OpenTofu
+CLI releases. The [Terraform root](architecture/terraform.md) now owns the
+Cloudflare version pin after a clean plan with the fixed provider.
+
 ## [2026-12-14] revision | Apply standard update rules to the Envoy proxy
 
 [Envoy proxy](apps/platform-system/envoy-gateway.md) patches and minor releases

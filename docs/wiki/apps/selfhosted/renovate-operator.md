@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: a self-hosted Renovate CronJob creates dependency updates for this repository.
-Status: current. Reviewed against: `bcbbe16f` and this revision.
+Status: current. Reviewed against: `c15e16e9` and this revision.
 
 ## Dependencies
 
@@ -64,8 +64,9 @@ manual-review PR so one compatibility decision can proceed while another waits.
 Rendering and offline checks leave deployed workloads, provider plans, and
 operator procedures outside their coverage. Kubernetes release-line changes,
 Talos major upgrades and downgrades require review of live upgrade preconditions.
-Kubernetes patches and Talos patches and minors remain eligible for automerge
-within the version and release-age limits in the repository configuration. When changing the Talos release line,
+Kubernetes patches and Talos patches and minors remain eligible for automerge.
+Renovate waits three days for Kubernetes releases to allow time for schema
+publication. When changing the Talos release line,
 review its Kubernetes ceiling against the [Talos support matrix](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix).
 
 Gotenberg stays within the major supported by Paperless's bundled conversion
@@ -73,16 +74,17 @@ client. The [Paperless operational note](paperless.md) records the request-field
 incompatibility and the acceptance check required before lifting that limit.
 
 The OpenTofu `required_version` constraint is manually managed. Renovate excludes
-the Terraform CLI dependency from both `.terraform-version` files and Terraform
-configuration, while provider dependencies and the CI OpenTofu tool remain managed.
+the Terraform CLI dependency it detects in the root module. It tracks the CI
+OpenTofu version with a three-day delay so the installer can publish metadata.
 
 CI reads the supported Python range from project metadata; the Taskfile's
 preferred interpreter must satisfy it. Renovate leaves this range manually
 managed and continues updating Python packages and their uv lock. Review the
-range with Ansible core upgrades. Provider updates use the OpenTofu registry,
-and native lock maintenance refreshes Python transitive dependencies and maintains
-provider selections within their constraints. Provider version PRs regenerate
-their lock hashes. Verify extraction and artifact updates when changing these files.
+range with Ansible core upgrades. Renovate reads the OpenTofu registry from
+the provider lock. Native lock maintenance refreshes Python transitive
+dependencies and maintains provider selections within their constraints.
+Provider version PRs regenerate their lock hashes. Verify extraction and
+artifact updates when changing these files.
 The [Ansible support matrix](https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix)
 defines the upstream compatibility boundary.
 
