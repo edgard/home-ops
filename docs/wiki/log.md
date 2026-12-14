@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-14] revision | Apply standard update rules to the Envoy proxy
+
+[Envoy proxy](apps/platform-system/envoy-gateway.md) patches and minor releases
+join routine dependency updates. The Gateway and CRD charts retain joint review.
+
 ## [2026-12-14] revision | Use version tags for container images
 
 [Renovate](apps/selfhosted/renovate-operator.md) tracks image versions.

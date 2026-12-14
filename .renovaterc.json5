@@ -117,6 +117,12 @@
       allowedVersions: "/^[1-9]\\.[0-9]+\\.[0-9]+$/",
     },
 
+    {
+      description: "Parse Envoy's distroless image tags",
+      matchPackageNames: ["docker.io/envoyproxy/envoy"],
+      versioning: "regex:^distroless-v(?<major>[0-9]+)[.](?<minor>[0-9]+)[.](?<patch>[0-9]+)$",
+    },
+
     // Deployment and operator-tool majors need review beyond static CI.
     {
       description: "Review each independent major upgrade separately",
@@ -197,15 +203,6 @@
       ],
       groupName: "Envoy Gateway",
       minimumGroupSize: 2,
-      automerge: false,
-      labels: ["renovate/manual-review"],
-    },
-
-    {
-      description: "Check proxy compatibility with Envoy Gateway before updating",
-      matchPackageNames: ["docker.io/envoyproxy/envoy"],
-      versioning: "regex:^distroless-v(?<major>[0-9]+)[.](?<minor>[0-9]+)[.](?<patch>[0-9]+)$",
-      groupName: "Envoy proxy",
       automerge: false,
       labels: ["renovate/manual-review"],
     },
