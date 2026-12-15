@@ -22,7 +22,7 @@ controllers:
       provision:
         image:
           repository: amazon/aws-cli
-          tag: 2.43.7
+          tag: 2.44.0
         command:
           - /bin/sh
           - /scripts/provision

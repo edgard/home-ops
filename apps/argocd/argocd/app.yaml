@@ -2,7 +2,7 @@
 chart:
   repo: oci://ghcr.io/argoproj/argo-helm/argo-cd
   path: "."
-  version: 10.20.9
+  version: 10.20.12
 ignoreDifferences:
   - group: ""
     kind: Secret
