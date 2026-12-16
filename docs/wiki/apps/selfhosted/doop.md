@@ -1,7 +1,7 @@
 # Doop
 
 Purpose: run a private multiplayer design canvas with browser and MCP access.
-Status: current. Reviewed against: `822f4ffa` and this revision.
+Status: current. Reviewed against: `2846e290` and this revision.
 
 ## Access and monitoring
 
@@ -20,8 +20,9 @@ private network who obtains an upload URL can retrieve that file.
 
 ## First account and secrets
 
-Before deployment, create the [mapped fields](../../../../apps/selfhosted/doop/manifests/doop-credentials.externalsecret.yaml)
-in a single Homelab item. Use independent random 32-byte values, hex for
+Before deployment, create one Password item per [service credential](../../../../apps/selfhosted/doop/manifests/doop-credentials.externalsecret.yaml)
+in Homelab. Use the mapped `doop_` names, the `workload` tag and each item's
+built-in password field. Use independent random 32-byte values, hex for
 the database password and signing secret, and base64 prefixed with `k1:`
 for the encryption key. Keep the keys through restores. Changing the password
 field alone cannot rotate an initialized PostgreSQL role.

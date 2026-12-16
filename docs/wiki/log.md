@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-16] revision | Align Doop service credentials
+
+[Doop](apps/selfhosted/doop.md#first-account-and-secrets) uses a named
+Homelab Password item for each workload credential. The personal login
+remains separate.
+
 ## [2026-12-16] revision | Add the private Doop canvas
 
 [Doop](apps/selfhosted/doop.md) covers the verified source build, account
