@@ -1,0 +1,275 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 60
+  securityContext:
+    fsGroup: 10042
+    fsGroupChangePolicy: OnRootMismatch
+    runAsGroup: 10042
+    runAsNonRoot: true
+    runAsUser: 10042
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    defaultContainerOptionsStrategy: merge
+    defaultContainerOptions:
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    initContainers:
+      release:
+        image:
+          repository: docker.io/library/node
+          tag: 26.13.1-slim
+        workingDir: /app
+        command:
+          - node
+          - /etc/doop/release.mjs
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: "1"
+            memory: 512Mi
+      build:
+        dependsOn: release
+        image:
+          repository: docker.io/oven/bun
+          tag: 1.4.5
+        workingDir: /tmp
+        command:
+          - /bin/sh
+          - /etc/doop/build.sh
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: "4"
+            memory: 4Gi
+            ephemeral-storage: 6Gi
+      postgres:
+        dependsOn: build
+        restartPolicy: Always
+        image:
+          repository: docker.io/library/postgres
+          tag: 16.16-alpine
+        securityContext:
+          runAsUser: 70
+          runAsGroup: 70
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            # Administration stays on the container-local Unix socket.
+            export POSTGRES_PASSWORD="$(head -c 48 /dev/urandom | base64)"
+            exec docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1
+        env:
+          PGDATA: /var/lib/postgresql/data/pgdata
+          POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+          DOOP_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: doop-credentials
+                key: DOOP_PASSWORD
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - pg_isready
+                  - -h
+                  - 127.0.0.1
+                  - -U
+                  - doop
+                  - -d
+                  - doop
+              periodSeconds: 5
+              timeoutSeconds: 3
+              failureThreshold: 60
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - pg_isready
+                  - -h
+                  - 127.0.0.1
+                  - -U
+                  - doop
+                  - -d
+                  - doop
+              periodSeconds: 10
+              timeoutSeconds: 3
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+    containers:
+      app:
+        image:
+          repository: ghcr.io/puppeteer/puppeteer
+          tag: 26.1.0
+        workingDir: /app
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            set -- /home/pptruser/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome
+            test "$#" -eq 1 && test -x "$1" || exit 1
+            export CHROME_PATH="$1" PATH="/app:$PATH"
+            exec /app/node server/index.ts
+        env:
+          NODE_ENV: production
+          PORT: "4400"
+          BETTER_AUTH_URL: "https://{{ first .Values.route.main.hostnames }}"
+          TRUSTED_ORIGINS: "https://{{ first .Values.route.main.hostnames }}"
+          CHATGPT_CONNECT_DISABLED: "true"
+          DOOP_CUSTOM_PROVIDERS: "false"
+          CHROME_NO_SANDBOX: "1"
+          RENDER_CONCURRENCY: "1"
+          DATABASE_URL:
+            valueFrom:
+              secretKeyRef:
+                name: doop-credentials
+                key: DATABASE_URL
+          BETTER_AUTH_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: doop-credentials
+                key: BETTER_AUTH_SECRET
+          SECRETS_ENCRYPTION_KEYS:
+            valueFrom:
+              secretKeyRef:
+                name: doop-credentials
+                key: SECRETS_ENCRYPTION_KEYS
+        ports:
+          - name: http
+            containerPort: 4400
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: http
+              periodSeconds: 5
+              failureThreshold: 60
+              timeoutSeconds: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: http
+              periodSeconds: 10
+              timeoutSeconds: 5
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: http
+              periodSeconds: 30
+              timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            cpu: "2"
+            memory: 2Gi
+
+serviceAccount:
+  main:
+    enabled: false
+
+service:
+  main:
+    labels:
+      monitoring.edgard.org/uptime: "true"
+    annotations:
+      monitoring.edgard.org/probe-url: "https://{{ first .Values.route.main.hostnames }}/healthz"
+    controller: main
+    ports:
+      http:
+        port: 4400
+        targetPort: http
+
+route:
+  main:
+    parentRefs:
+      - name: gateway
+        namespace: platform-system
+        sectionName: https
+    hostnames:
+      - doop.edgard.org
+    rules:
+      - backendRefs:
+          - identifier: main
+            port: 4400
+
+persistence:
+  data:
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    annotations:
+      argocd.argoproj.io/sync-options: Delete=false
+    advancedMounts:
+      main:
+        postgres:
+          - path: /var/lib/postgresql/data
+            subPath: database
+        app:
+          - path: /app/data
+            subPath: assets
+  runtime:
+    type: emptyDir
+    advancedMounts:
+      main:
+        release:
+          - path: /app
+        build:
+          - path: /app
+        app:
+          - path: /app
+            readOnly: true
+  config:
+    type: configMap
+    name: doop-config
+    advancedMounts:
+      main:
+        release:
+          - path: /etc/doop
+            readOnly: true
+        build:
+          - path: /etc/doop
+            readOnly: true
+        postgres:
+          - path: /docker-entrypoint-initdb.d/init.sql
+            subPath: init.sql
+            readOnly: true
+        app:
+          - path: /etc/doop
+            readOnly: true
