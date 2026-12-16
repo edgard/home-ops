@@ -101,6 +101,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Atuin](apps/selfhosted/atuin.md)
 - [Bambuddy](apps/selfhosted/bambuddy.md)
 - [Changedetection](apps/selfhosted/changedetection.md)
+- [Doop](apps/selfhosted/doop.md)
 - [Echo](apps/selfhosted/echo.md)
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)

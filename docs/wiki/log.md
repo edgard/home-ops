@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-16] revision | Add the private Doop canvas
+
+[Doop](apps/selfhosted/doop.md) covers the verified source build, account
+enrollment with signup closed, MCP access and recovery of PostgreSQL and
+uploaded assets from the same claim.
+
 ## [2026-12-14] revision | Simplify Renovate and retire the Cloudflare ceiling
 
 [Renovate](apps/selfhosted/renovate-operator.md) uses the committed provider
