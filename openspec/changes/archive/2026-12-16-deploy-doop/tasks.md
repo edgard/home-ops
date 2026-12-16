@@ -8,9 +8,9 @@
 
 ## 2. Delivery and verification
 
-- [ ] 2.1 Check generated inventory, run task fmt and task check, validate the change strictly and review the PR diff and required checks.
-- [ ] 2.2 Verify the vault prerequisite, protected merge, Argo revision, health, private HTTPS, closed signup, anonymous denial and backup upload.
-- [ ] 2.3 Verify disposable browser and MCP edits, WebSocket updates and reopen through the private origin, then check cleanup and revocation.
+- [x] 2.1 Check generated inventory, run task fmt and task check, validate the change strictly and review the PR diff and required checks.
+- [x] 2.2 Verify the vault prerequisite, protected merge, Argo revision, health, private HTTPS, closed signup, anonymous denial and backup upload.
+- [x] 2.3 Verify disposable browser and MCP edits, WebSocket updates and reopen through the private origin, then check cleanup and revocation.
 
 ## Workflow follow-up
 
