@@ -29,7 +29,7 @@ controllers:
       release:
         image:
           repository: docker.io/library/node
-          tag: 26.15.0-slim
+          tag: 26.15.1-slim
         workingDir: /app
         command:
           - node
@@ -126,7 +126,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/puppeteer/puppeteer
-          tag: 26.2.0
+          tag: 26.3.0
         workingDir: /app
         command:
           - /bin/sh
