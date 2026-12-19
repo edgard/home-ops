@@ -69,6 +69,9 @@ controllers:
             '
             test -f allowed && test ! -e ../outside
         securityContext:
+          seccompProfile:
+            type: Localhost
+            localhostProfile: profiles/t3-codex.json
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities:
@@ -127,6 +130,9 @@ controllers:
               failureThreshold: 5
               timeoutSeconds: 5
         securityContext:
+          seccompProfile:
+            type: Localhost
+            localhostProfile: profiles/t3-codex.json
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities:

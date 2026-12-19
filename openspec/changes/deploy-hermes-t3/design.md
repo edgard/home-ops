@@ -65,6 +65,8 @@ Use the [Hermes OAuth client](https://hermesagent.com/docs/user-guide/features/m
 
 ### Constrain network and execution
 
+Use the node-managed `profiles/t3-codex.json` seccomp profile only for T3's application and sandbox init container. The standard runtime filter blocks the namespace creation required by Bubblewrap. Keep the pod default for networking, TLS and Hermes. Verify the same profile with a disposable repository before the server starts. A missing profile or failed isolation check must prevent startup.
+
 Disable service-account token automount, host mounts, host networking, runtime sockets and privileged mode. Keep unrelated credentials and cluster tooling out of both homes. Verify [Codex sandboxing](https://learn.chatgpt.com/docs/agent-approvals-security) and Chromium under the selected Talos security contexts before using real accounts. Supervised Codex can pause for edits or command approval. Do not switch to Full access to work around a sandbox failure.
 
 [Local Chromium can reach private hosts](https://hermesagent.com/docs/user-guide/features/browser) and [Flannel alone does not enforce NetworkPolicy](https://github.com/flannel-io/flannel#network-policy). Start with a per-pod network filter installed before application startup by a dedicated init container with only the required network capability and no credentials. Keep that capability out of running containers. Fail startup if enforcement fails. Permit response traffic, cluster DNS and necessary public traffic. Deny new connections to other cluster, node, metadata, LAN and tailnet destinations across IPv4 and IPv6.

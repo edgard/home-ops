@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `1614d44e` and this revision.
 
 ## Identify the node
 
@@ -71,6 +71,31 @@ the Kubernetes cluster CA with the `homelab` hostname. Then check
 `up{job="kubelet"} == 1`, fresh pod CPU/memory samples and `kubectl top pods -A`.
 If issuance stalls, inspect the CSR and approver logs; do not blindly approve
 unvalidated requests or disable TLS verification.
+
+## T3 sandbox profile
+
+[Talos generation](../../../ansible/roles/talos/tasks/generate.yml) installs the
+[T3 seccomp profile](../../../ansible/roles/talos/files/t3-seccomp.yaml) through
+`machine.seccompProfiles`. The [apply check](../../../ansible/roles/talos/tasks/apply.yml)
+rejects an older cached configuration that would remove or replace it. Run
+`task talos:gen` before the next full apply if that check reports a stale file.
+
+On an existing node check for pending changes and preview the standalone patch
+privately. Keep the machine configuration and its diff out of logs and Git.
+
+```sh
+talosctl -e "$TALOS_NODE" -n "$TALOS_NODE" patch mc --mode=no-reboot \
+  --dry-run --patch @ansible/roles/talos/files/t3-seccomp.yaml
+```
+
+For initial installation require a diff adding only the named profile. Stop
+if it would remove other profiles, change unrelated settings or require a
+reboot. After approval repeat without `--dry-run`. For updates compare the
+existing entry and verify a single replacement. Check the [T3 startup
+test](../apps/selfhosted/t3.md#build-and-upgrade) on a new pod. Existing
+processes retain their original filter. For rollback stop T3 first, restore
+the previous profile through a reviewed targeted patch and recreate the pod
+only with a compatible image.
 
 ## CPU power preference
 

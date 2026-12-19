@@ -4,6 +4,8 @@ name: T3 Code image
 on:
   pull_request:
     paths:
+      - ansible/roles/talos/files/t3-seccomp.yaml
+      - apps/selfhosted/t3/values.yaml
       - images/t3/**
       - .github/workflows/t3.yml
   push:
@@ -33,10 +35,22 @@ jobs:
           docker buildx build --platform linux/amd64 --load -t "$image" images/t3
           echo "IMAGE=$image" >> "$GITHUB_ENV"
 
+      - name: Check workspace isolation with the Talos profile
+        shell: bash
+        run: |
+          values=apps/selfhosted/t3/values.yaml
+          profile="$RUNNER_TEMP/t3-codex.json"
+          yq -e -o=json '.machine.seccompProfiles[0].value' ansible/roles/talos/files/t3-seccomp.yaml > "$profile"
+          probe=$(yq -e '.controllers.main.initContainers.sandbox.command[2]' "$values")
+          docker run --rm --network=none --read-only --cap-drop=ALL --security-opt no-new-privileges \
+            --security-opt "seccomp=$profile" --tmpfs /home/node:uid=1000,gid=1000,mode=0700,exec \
+            --tmpfs /tmp:exec "$IMAGE" sh -ec "$probe"
+
       - name: Check the client, tools and startup logs without credentials or network access
         shell: bash
         run: |
           id=$(docker run --detach --network=none --read-only --cap-drop=ALL --security-opt no-new-privileges \
+            --security-opt "seccomp=$RUNNER_TEMP/t3-codex.json" \
             --tmpfs /home/node:uid=1000,gid=1000,mode=0700,exec --tmpfs /tmp:exec "$IMAGE")
           trap 'docker rm -f "$id" >/dev/null' EXIT
           docker exec "$id" sh -ec '

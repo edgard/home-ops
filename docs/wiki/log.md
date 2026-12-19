@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-19] revision | Isolate Codex workspaces on Talos
+
+[Talos generation and apply](architecture/talos-bootstrap.md#t3-sandbox-profile)
+manage a dedicated profile for [T3](apps/selfhosted/t3.md). The image workflow
+and startup check exercise workspace writes and rejection of outside writes.
+
 ## [2026-12-19] revision | Delegate coding from Hermes to T3
 
 [Hermes](apps/selfhosted/hermes.md) owns the browser and assistant state.

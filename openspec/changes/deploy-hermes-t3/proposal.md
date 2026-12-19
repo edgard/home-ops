@@ -11,6 +11,7 @@ The owner should be able to ask a personal assistant for help from a phone, clos
 - Connect Hermes to T3's native MCP endpoint. Launch each independent assignment in a separate worktree, report its thread identity and let the owner take over.
 - Use the linked OpenAI API organization's grant for eligible Hermes usage and a separate ChatGPT sign-in for Codex. Keep credentials and spend controls independent.
 - Protect both services with private HTTPS, restricted network access, separate storage and the existing backup process.
+- Install a dedicated Talos seccomp profile for the T3 server and workspace check so Codex can create its own Linux sandbox without privileged mode.
 
 Grafana and Kubernetes MCP, cluster credentials, automated remediation and additional orchestration services are deferred.
 

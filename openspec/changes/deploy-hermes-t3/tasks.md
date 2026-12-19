@@ -6,7 +6,7 @@ Use disposable data and test identities for preflight checks. Reserve production
 
 - [x] 1.1 Pin the Hermes desktop image and test its stock entrypoint with disposable data. Verify the gateway runs unprivileged, the Webapp serves HTTP and WebSockets, and Agent Screen opens Chromium without exposing VNC or debugging ports.
 - [x] 1.2 Package the complete checksum-verified T3 Linux release and pinned development tools in a versioned image. Verify the client loads, the non-root server handles termination, the expected tool versions run and startup logs contain no pairing credentials or QR codes.
-- [ ] 1.3 Exercise the Codex sandbox with the intended pod security settings and a disposable repository. Verify an allowed command works, an unauthorized write outside the worktree fails and neither workload needs privileged mode, a host mount or a runtime socket.
+- [x] 1.3 Exercise the Codex sandbox with the intended pod security settings and a disposable repository. Verify an allowed command works, an unauthorized write outside the worktree fails and neither workload needs privileged mode, a host mount or a runtime socket.
 
 ## 2. Establish private connectivity
 

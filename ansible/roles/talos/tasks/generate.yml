@@ -52,6 +52,8 @@
           - --config-patch-control-plane
           - "@{{ talos_controlplane_patch_file }}"
           - --config-patch-control-plane
+          - "@{{ role_path }}/files/t3-seccomp.yaml"
+          - --config-patch-control-plane
           - "{{ lookup('ansible.builtin.template', 'install-target.yaml.j2') }}"
           - --config-patch-control-plane
           - "{{ lookup('ansible.builtin.template', 'uplink.yaml.j2') }}"

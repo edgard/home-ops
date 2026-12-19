@@ -7,12 +7,15 @@
 - name: Verify the generated machine configuration matches the hardware and current upgrade targets (regenerate with task talos:gen if stale)
   no_log: true
   vars:
+    talos_profiles: "{{ (lookup('ansible.builtin.file', role_path + '/files/t3-seccomp.yaml') | from_yaml).machine.seccompProfiles }}"
+    talos_machine: "{{ lookup('ansible.builtin.file', talos_controlplane_config_path) | from_yaml_all | selectattr('machine', 'defined') | first }}"
     talos_documents: "{{ lookup('ansible.builtin.file', talos_controlplane_config_path) | from_yaml_all | selectattr('kind', 'defined') | list }}"
     talos_generated_install: "{{ talos_documents | selectattr('kind', 'equalto', 'UnattendedInstallConfig') | first }}"
     talos_generated_cluster: "{{ talos_documents | selectattr('kind', 'equalto', 'KubeClusterConfig') | first }}"
     talos_expected_install: "{{ lookup('ansible.builtin.template', 'install-target.yaml.j2') | from_yaml }}"
   ansible.builtin.assert:
     that:
+      - talos_machine.machine.seccompProfiles | default([]) == talos_profiles
       - talos_generated_install.provisioning == talos_expected_install.provisioning
       - talos_generated_install.installer.image == talos_generation_targets.installer
       - talos_documents | talos_kubernetes_images_match(talos_generation_targets.kubernetes)
