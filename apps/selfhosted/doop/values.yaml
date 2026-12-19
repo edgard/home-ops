@@ -63,7 +63,7 @@ controllers:
         restartPolicy: Always
         image:
           repository: docker.io/library/postgres
-          tag: 16.16-alpine
+          tag: 19.0-alpine
         securityContext:
           runAsUser: 70
           runAsGroup: 70
