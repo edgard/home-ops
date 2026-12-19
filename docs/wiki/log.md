@@ -7,7 +7,8 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 [Talos generation and apply](architecture/talos-bootstrap.md#t3-sandbox-profile)
 manage a dedicated profile for [T3](apps/selfhosted/t3.md). The image workflow
-and startup check exercise workspace writes and rejection of outside writes.
+tests the server and tools under this profile. The startup check on Talos
+verifies that commands can write only inside the test workspace.
 
 ## [2026-12-19] revision | Delegate coding from Hermes to T3
 

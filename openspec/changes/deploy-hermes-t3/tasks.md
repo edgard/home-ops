@@ -23,7 +23,7 @@ Use disposable data and test identities for preflight checks. Reserve production
 
 ## 4. Deliver the personal assistant
 
-- [ ] 4.1 Add `apps/selfhosted/hermes` with a single Recreate gateway, resource bounds, retained `/opt/data`, headed Chromium and authenticated Webapp. Test empty and populated claims, including session continuity and configuration changes without overwriting memory or the browser profile.
+- [x] 4.1 Add `apps/selfhosted/hermes` with a single Recreate gateway, resource bounds, retained `/opt/data`, headed Chromium and authenticated Webapp. Test empty and populated claims, including session continuity and configuration changes without overwriting memory or the browser profile.
 - [ ] 4.2 Configure the dedicated OpenAI API project for main and auxiliary inference. Verify grant eligibility in the linked organization, the owner-selected spending limit, absence of alternate billing credentials and a clear failure on a rejected API call.
 - [x] 4.3 Map individual Homelab workload passwords through External Secrets. Verify key delivery and rotation without printing values. Check that stale local settings cannot override new secrets and the owner's personal login stays separate.
 - [ ] 4.4 Restrict a dedicated polling Telegram bot to the owner's direct chat. Verify a permitted message is answered with the laptop offline and group, guest and unauthorized messages trigger no tools or pairing codes.
