@@ -45,7 +45,7 @@ controllers:
         dependsOn: release
         image:
           repository: docker.io/oven/bun
-          tag: 1.4.5
+          tag: 1.5.0
         workingDir: /tmp
         command:
           - /bin/sh
