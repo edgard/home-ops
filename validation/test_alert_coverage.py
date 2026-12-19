@@ -149,6 +149,10 @@ def test_dependency_no_data_has_one_notification_owner(alert_config):
                     'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="backup-system",cronjob="backup-store-mirror"}',
                     "_x35 946686900",
                 ),
+                (
+                    'home_ops_b2_snapshot_timestamp_seconds{job="node-exporter",instance="homelab"}',
+                    "_x35 946686900",
+                ),
             ],
             [("18m", 0), ("19m", 1), ("35m", 0), ("40m", None)],
             [("33m", False), ("34m", True), ("35m", False), ("40m", False)],
@@ -198,10 +202,14 @@ def test_dependency_no_data_has_one_notification_owner(alert_config):
                 ),
                 (
                     'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="backup-system",cronjob="backup-store-mirror"}',
-                    "946577100x34 946686900",
+                    "946577100x20 946686060x14",
+                ),
+                (
+                    'home_ops_b2_snapshot_timestamp_seconds{job="node-exporter",instance="homelab"}',
+                    "946577100x29 _x5 946686900",
                 ),
             ],
-            [("5m", 0), ("6m", 1), ("35m", 0)],
+            [("5m", 0), ("6m", 1), ("25m", 1), ("34m", 1), ("35m", 0)],
             [("20m", False), ("21m", True), ("35m", False)],
         ),
     ],

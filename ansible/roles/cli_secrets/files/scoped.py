@@ -160,7 +160,10 @@ def run_tofu(env, *, apply):
             ) from None
         if result.returncode not in expected:
             # Provider diagnostics can contain credentials. Keep them out of terminal logs.
-            raise SystemExit(f"OpenTofu {args[0]} failed (exit {result.returncode}).")
+            message = f"OpenTofu {args[0]} failed (exit {result.returncode})."
+            if (Path(project) / "errored.tfstate").exists():
+                message += " Preserve errored.tfstate and reconcile remote state before retrying."
+            raise SystemExit(message)
         if display:
             sys.stdout.buffer.write(result.stdout)
         return result.returncode

@@ -1,7 +1,7 @@
 # Sonarr
 
 Purpose: Sonarr manages television acquisition and library state.
-Status: current. Reviewed against: `ea9268f6` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 ## Dependencies
 
@@ -12,6 +12,8 @@ It mounts its appdata claim and the shared media claim and uses the HTTPS Gatewa
 The `sonarr` PVC holds `/config`. [Velero coverage](../backup-system/velero.md#data-and-recovery). The shared media claim is outside that restore set.
 
 ## Networking and monitoring
+
+Follow the [Forms login procedure](../../architecture/networking.md#media-sign-in) before rollout or restore.
 
 The [app values](../../../../apps/media/sonarr/values.yaml) define the Gateway route and declare its Blackbox probe URL on the web Service.
 

@@ -1,7 +1,7 @@
 # Backup object store
 
 Purpose: operate the local backup bucket, its B2 replica, and recovery after an interrupted mirror or pool loss.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 The private S3 endpoint is `https://backups.edgard.org`. Velero writes under
 `backups/velero/` and standalone Kopia writes under `backups/workstations/`.
@@ -95,10 +95,15 @@ than 1,000 removals stops before writing. Investigate the key list and
 retention changes before changing that limit. A completed sync requires exact
 membership and a SHA-1 for every object in both published prefixes, including
 multipart payloads. The Job writes and reads back
-`mirror-control/last-verified` before releasing its snapshot. Monitor
+`mirror-control/last-verified` before releasing its snapshot. The receipt
+records creation time as `snapshot-created-unix`. After matching the verified
+GUID, the release container atomically publishes that time for
+[Node Exporter](../platform-system/node-exporter.md). Compare
+`home_ops_b2_snapshot_timestamp_seconds` with the receipt and monitor
 `kube_cronjob_status_last_successful_time` for `backup-store-mirror`.
-An absent success after enrollment or a growing gap means the offsite point
-is stale.
+A successful retry of an old snapshot leaves the replica overdue. Verify
+the next fresh run. On rollout, let active Jobs finish first. An existing
+mirror can alert until the first verified run publishes the new metric.
 
 Prefer the automatic retry from the retained snapshot. For an immediate
 manual retry, first suspend the CronJob through GitOps and confirm

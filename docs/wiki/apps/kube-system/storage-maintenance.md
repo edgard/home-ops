@@ -1,10 +1,13 @@
 # ZFS and disk maintenance
 
 Purpose: describe storage dependencies, recovery and monitoring for ZFS and disk maintenance.
-Status: current. Reviewed against: `dae123f8` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 This application takes hourly recursive snapshots beneath `dpool/k8s`.
-Retention applies only to snapshots carrying its own policy and name prefix.
+Retention applies only to snapshots carrying its own local policy and name prefix.
+Hourly cleanup skips snapshots with ZFS holds. If a policy lookup or deletion
+fails it continues through the remaining snapshots and fails the Job. Inspect
+the Job logs and holds before intervening.
 It schedules a scrub after 35 days and weekly extended SMART tests across
 the four pool members and the recorded system SSD. A successful SMART Job
 records when it started the tests. Check their eventual device self-test

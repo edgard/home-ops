@@ -143,6 +143,14 @@ route:
             port: 8080
 
 persistence:
+  metrics:
+    type: hostPath
+    hostPath: /var/lib/home-ops-metrics
+    hostPathType: DirectoryOrCreate
+    advancedMounts:
+      mirror:
+        app:
+          - {path: /metrics}
   scripts:
     type: configMap
     name: backup-store-scripts

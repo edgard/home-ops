@@ -220,7 +220,8 @@ def inspect_schedule(schedule, copies, live, now):
         )
         if expiration <= now:
             continue
-        seen.add(slot_for(backup, name, zone, hour, minute))
+        slot = slot_for(backup, name, zone, hour, minute)
+        seen.add(slot)
         records = [b for b in (copies.get(key), live.get(key)) if b]
         phases = {b.get("status", {}).get("phase", "New") for b in records}
         if (
@@ -235,7 +236,7 @@ def inspect_schedule(schedule, copies, live, now):
             "FailedValidation",
             "PartiallyFailed",
             "Deleting",
-        } or now - original_time(backup) > timedelta(hours=6):
+        } or now - (slot or original_time(backup)) >= timedelta(hours=6):
             issues.append(
                 f"{key}: phases={sorted(phases)}, archived metadata present={key in copies}"
             )

@@ -22,7 +22,8 @@ controllers:
           PGID: "1000"
           TMPDIR: /tmp
           UMASK: "022"
-          PROWLARR__AUTH__METHOD: External
+          PROWLARR__AUTH__METHOD: Forms
+          PROWLARR__AUTH__REQUIRED: Enabled
         probes:
           startup:
             enabled: true

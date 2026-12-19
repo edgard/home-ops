@@ -33,7 +33,8 @@ else
 fi
 check_replica "$@"
 guid=$(cat /run/mirror/snapshot-guid)
-printf 'verified-utc %s\nsnapshot-guid %s\nidentity-sha256 %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$guid" "$identity" > /run/mirror/receipt
+created=$(cat /run/mirror/snapshot-created)
+printf 'verified-utc %s\nsnapshot-guid %s\nsnapshot-created-unix %s\nidentity-sha256 %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$guid" "$created" "$identity" > /run/mirror/receipt
 rclone copyto /run/mirror/receipt "$control/last-verified" --ignore-times
 rclone cat "$control/last-verified" > /run/mirror/published
 cmp /run/mirror/receipt /run/mirror/published

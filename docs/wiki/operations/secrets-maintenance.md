@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 ## Setup without cluster access
 
@@ -38,8 +38,7 @@ startup files, `.envrc`, commands saved to history, and Git.
 | `terraform` | `task tf:plan` and `task tf:apply` read the OpenTofu backend and provider inputs. |
 
 The [scope files](../../../ansible/roles/cli_secrets/files) hold references only.
-In `Homelab`, store credentials in the fields named by their consumers. Most items use a concealed `value` field. The multi-field backup items are described below. The router and OpenTofu share the Tailscale OAuth
-client secret. OpenTofu and cert-manager use separate Cloudflare credentials.
+In `Homelab`, store credentials in the fields named by their consumers. Most items use a concealed `value` field. The multi-field backup items are described below. The [router](../apps/platform-system/tailscale-router.md#operational-note) has a dedicated Tailscale OAuth client. Keep OpenTofu’s client ID and secret separate. OpenTofu and cert-manager use separate Cloudflare credentials.
 
 Use the deployed Git revision and the intended `KUBECONFIG` and `KUBE_CONTEXT`
 for secret refresh and token rotation. Both commands take the ExternalSecret
@@ -68,6 +67,12 @@ adding consumers or changing refresh intervals. Allow headroom for forced
 refreshes and retries. [1Password service account rate limits](https://developer.1password.com/docs/service-accounts/rate-limits/)
 
 ## Rotate the ESO service account token
+
+Use the authenticated Talos client and set `TALOS_NODE`, `TALOS_INSTALL_DISK`,
+`TALOS_INSTALL_SERIAL` and `TALOS_UPLINK_MAC` from the hardware record.
+The [target check](../../../ansible/roles/platform/tasks/target.yml) verifies
+the physical node and matches its UUID and address to the selected Kubernetes
+context before the replacement. Resolve any mismatch before retrying.
 
 In 1Password, rotate the ESO token with an overlap that keeps the previous
 token valid through verification. Save the replacement in the same field of

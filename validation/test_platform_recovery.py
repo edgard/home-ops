@@ -55,7 +55,48 @@ def test_direct_pool_writer_must_stop_before_restore(module_loader):
     mount["subPathExpr"] = "$(DIR)"
     assert storage.recovery_consumers(inventory, [])
     mount["readOnly"] = True
-    assert storage.recovery_consumers(inventory, []) == []
+    assert storage.recovery_consumers(inventory, [])
+    mount["recursiveReadOnly"] = "IfPossible"
+    assert storage.recovery_consumers(inventory, [])
+    mount["recursiveReadOnly"] = "Enabled"
+    assert not storage.recovery_consumers(inventory, [])
+
+
+def test_only_bootstrap_driver_can_propagate_host_root(module_loader):
+    storage = module_loader("platform/filter_plugins/storage.py")
+    mount = dict(
+        name="host-root",
+        mountPath="/host",
+        readOnly=True,
+        mountPropagation="HostToContainer",
+    )
+    spec = {
+        "serviceAccountName": "openebs-zfs-node-sa",
+        "volumes": [{"name": "host-root", "hostPath": {"path": "/"}}],
+        "containers": [{"name": "openebs-zfs-plugin", "volumeMounts": [mount]}],
+    }
+    owner = dict(
+        kind="DaemonSet", name="zfs-localpv-node", uid="driver", controller=True
+    )
+    driver = {
+        "kind": "DaemonSet",
+        "metadata": dict(name=owner["name"], namespace="kube-system", uid="driver"),
+        "spec": {"template": {"spec": spec}},
+    }
+    pod = {
+        "kind": "Pod",
+        "metadata": dict(name="node", namespace="kube-system", ownerReferences=[owner]),
+        "spec": spec,
+    }
+    inventory = [
+        {"api_found": True, "item": {"kind": o["kind"]}, "resources": [o]}
+        for o in (driver, pod)
+    ]
+    assert not storage.recovery_consumers(inventory, [])
+    owner["uid"] = "other"
+    assert storage.recovery_consumers(inventory, []) == ["Pod kube-system/node"]
+    mount["readOnly"] = False
+    assert len(storage.recovery_consumers(inventory, [])) == 2
 
 
 def test_rebound_csi_handle_is_the_data_identity(module_loader):

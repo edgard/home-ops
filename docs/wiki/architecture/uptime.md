@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `aceee851` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 Grafana sends notifications through [Telegram](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -26,6 +26,10 @@ controller scale-down during a restore. The scrape rule owns controller and
 kube-state-metrics outage notifications. During those outages Grafana shows
 No Data for dependent rules and suppresses their duplicate No Data notifications.
 A fresh CronJob suspension report keeps that job quiet during maintenance.
+
+For the B2 mirror, check both the last successful Job and the age of
+`home_ops_b2_snapshot_timestamp_seconds`. A retry can publish older data.
+Inspect the Node Exporter textfile collector if the value is missing.
 
 For a backup alert, inspect the relevant backup-system CronJob, its latest Job's status, logs and last successful execution. Check Velero's daily and monthly backup phases and per-claim DataUploads, the enrolled workstation sources and the external mirror receipt. See the [backup checks](../apps/backup-system/backup-checks.md), [mirror runbook](../apps/backup-system/backup-store.md) and [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet).
 
