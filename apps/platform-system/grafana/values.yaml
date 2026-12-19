@@ -51,29 +51,6 @@ controllers:
           requests:
             cpu: 100m
             memory: 256Mi
-      linear:
-        image:
-          repository: python
-          tag: 3.15-alpine
-        command:
-          - python
-          - -B
-          - /opt/linear/relay.py
-        envFrom:
-          - secretRef:
-              name: grafana-linear
-        securityContext:
-          readOnlyRootFilesystem: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - ALL
-        resources:
-          requests:
-            cpu: 5m
-            memory: 24Mi
-          limits:
-            memory: 64Mi
 service:
   main:
     controller: main
@@ -93,14 +70,6 @@ route:
           - identifier: main
             port: 3000
 persistence:
-  linear:
-    type: configMap
-    name: grafana-linear
-    advancedMounts:
-      main:
-        linear:
-          - path: /opt/linear
-            readOnly: true
   data:
     type: persistentVolumeClaim
     forceRename: grafana-appdata

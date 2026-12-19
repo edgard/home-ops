@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-19] revision | Retire Grafana delivery to Linear
+
+The [Grafana runbook](apps/platform-system/grafana.md#verify-notification-changes-and-restores)
+covers receiver removal on rollout and restore, Telegram verification and
+rollback. The [uptime guide](architecture/uptime.md) and
+[agent workflow](agent-workflow.md) now describe Telegram delivery alone.
+
 ## [2026-12-16] revision | Align Doop service credentials
 
 [Doop](apps/selfhosted/doop.md#first-account-and-secrets) uses a named
@@ -92,19 +99,19 @@ copies.
 
 ## [2026-12-11] revision | Replace Grafana Slack delivery with Linear
 
-The [Grafana runbook](apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
+The [Grafana runbook](https://github.com/edgard/home-ops/blob/0831801177dd442fd5b0916886247ec197ea8c95/docs/wiki/apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
 covers the incident lifecycle. Provisioning removes the retired Slack receiver
 by UID on both rollout and restore.
 
 ## [2026-12-10] revision | Stage Grafana delivery to Linear
 
-The [Grafana runbook](apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
+The [Grafana runbook](https://github.com/edgard/home-ops/blob/5d156bfeffc7e8d00d88f94b671392d55b5677d6/docs/wiki/apps/platform-system/grafana.md#linear-delivery-and-episode-verification)
 documents episode correlation, closure of the original issue on confirmed
 recovery, and the synthetic intake test during parallel delivery.
 
 ## [2026-12-09] revision | Deliver Grafana alerts to Slack
 
-The [Grafana procedure](apps/platform-system/grafana.md#retired-slack-receiver)
+The [Grafana procedure](https://github.com/edgard/home-ops/blob/fbd0ddf0b513c306035b46d24804b96f986cd4d4/docs/wiki/apps/platform-system/grafana.md#slack-webhook-rollout-and-rollback)
 documents the 1Password webhook, credential-first rollout and receiver deletion
 in Grafana. The Slack integration shares the existing contact point and
 notification policy with Telegram.

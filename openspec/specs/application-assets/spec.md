@@ -56,7 +56,9 @@ Extracted backup programs SHALL preserve existing coverage, retention, enrollmen
 
 ### Requirement: Monitoring payload compatibility
 
-Provisioned dashboards, rules, notification routes and Linear episode identity SHALL remain stable across extraction.
+Provisioned dashboards, rules, Telegram delivery and notification policies
+SHALL remain stable across asset changes. Grafana SHALL retire Linear delivery
+on both fresh installations and restored databases.
 
 #### Scenario: Dashboard provisioning
 
@@ -65,13 +67,19 @@ Provisioned dashboards, rules, notification routes and Linear episode identity S
 
 #### Scenario: Repeated notification
 
-- **WHEN** the same episode is delivered twice and later recovers
-- **THEN** delivery uses one deterministic issue ID and updates that issue without leaking private annotations
+- **WHEN** Grafana evaluates firing and resolved notifications
+- **THEN** only the existing Telegram integration handles delivery with its original template, grouping, repeat interval and mute policy
 
 #### Scenario: Administrative resolution
 
-- **WHEN** an administrative resolution arrives or delivery is retried after partial success
-- **THEN** the relay skips administrative closure and retries real episodes without duplicating issues or overwriting operator notes
+- **WHEN** Grafana closes an alert for an administrative reason
+- **THEN** Telegram reports the closure without claiming recovery or updating an external issue
+
+#### Scenario: Restored receiver
+
+- **WHEN** Grafana provisions a database containing the former Linear integration
+- **THEN** it removes that receiver while keeping Telegram and the existing Slack removal
+- **AND** the deployment runs without the relay or its dedicated credential and leaves upstream data intact
 
 ### Requirement: Independent media startup
 
