@@ -1,0 +1,326 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  terminationGracePeriodSeconds: 60
+  securityContext:
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    initContainers:
+      network:
+        image:
+          repository: docker.io/nicolaka/netshoot
+          tag: v0.17
+        command:
+          - /bin/sh
+          - /network/agent-network.sh
+          - t3
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+          runAsNonRoot: false
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+            add:
+              - NET_ADMIN
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+            ephemeral-storage: 32Mi
+      sandbox:
+        dependsOn: network
+        image:
+          repository: "{{ .Values.controllers.main.containers.app.image.repository }}"
+          tag: "{{ .Values.controllers.main.containers.app.image.tag }}"
+        # A working UI alone cannot establish that supervised commands are isolated.
+        # Test in a fresh home without the real claim, Git token or provider login.
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            home=$(mktemp -d "$HOME/preflight.XXXXXX")
+            export HOME="$home" CODEX_HOME="$home/.codex"
+            mkdir "$CODEX_HOME" "$home/project"
+            cd "$home/project"
+            git init -q
+            codex sandbox -P :workspace -- sh -ec '
+              touch allowed
+              if touch ../outside 2>/dev/null; then exit 1; fi
+            '
+            test -f allowed && test ! -e ../outside
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: "1"
+            memory: 512Mi
+            ephemeral-storage: 256Mi
+    containers:
+      app:
+        image:
+          repository: ghcr.io/edgard/home-ops-t3
+          tag: 0.1.16-1
+        env:
+          T3CODE_HOSTED_APP_URL: "https://{{ first .Values.route.main.hostnames }}"
+          GH_TOKEN:
+            valueFrom:
+              secretKeyRef:
+                name: t3-credentials
+                key: GH_TOKEN
+        ports:
+          - name: http
+            containerPort: 3773
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /
+                port: http
+              periodSeconds: 5
+              failureThreshold: 60
+              timeoutSeconds: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /
+                port: http
+              periodSeconds: 10
+              timeoutSeconds: 5
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: http
+              periodSeconds: 30
+              failureThreshold: 5
+              timeoutSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 5900m
+            memory: 12160Mi
+            ephemeral-storage: 2Gi
+          limits:
+            cpu: 11500m
+            memory: 24320Mi
+            ephemeral-storage: 16Gi
+      tls:
+        image:
+          repository: docker.io/library/caddy
+          tag: 2.11.9-alpine
+        ports:
+          - name: https
+            containerPort: 8443
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: https
+              periodSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+            ephemeral-storage: 16Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+            ephemeral-storage: 64Mi
+
+serviceAccount:
+  main:
+    enabled: false
+
+service:
+  main:
+    labels:
+      monitoring.edgard.org/uptime: "true"
+    annotations:
+      monitoring.edgard.org/probe-url: "https://{{ first .Values.route.main.hostnames }}/"
+    controller: main
+    ports:
+      http:
+        port: 3773
+        targetPort: http
+
+route:
+  main:
+    parentRefs:
+      - name: gateway
+        namespace: platform-system
+        sectionName: https
+    hostnames:
+      - t3.edgard.org
+    rules:
+      - backendRefs:
+          - identifier: main
+            port: 3773
+
+persistence:
+  network:
+    type: configMap
+    name: t3-network
+    advancedMounts:
+      main:
+        network:
+          - path: /network
+            readOnly: true
+  data:
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    size: 256Gi
+    annotations:
+      argocd.argoproj.io/sync-options: Delete=false
+    advancedMounts:
+      main:
+        app:
+          - path: /home/node
+  sandbox:
+    type: emptyDir
+    sizeLimit: 256Mi
+    advancedMounts:
+      main:
+        sandbox:
+          - path: /home/node
+            subPath: home
+          - path: /tmp
+            subPath: tmp
+  cache:
+    type: emptyDir
+    sizeLimit: 10Gi
+    advancedMounts:
+      main:
+        app:
+          - path: /home/node/.cache
+  tmp:
+    type: emptyDir
+    sizeLimit: 4Gi
+    advancedMounts:
+      main:
+        app:
+          - path: /tmp
+  policy:
+    type: configMap
+    identifier: policy
+    advancedMounts:
+      main:
+        app:
+          - path: /etc/t3code
+            readOnly: true
+  tls:
+    type: secret
+    name: t3-internal-tls
+    advancedMounts:
+      main:
+        tls:
+          - path: /etc/t3/tls
+            readOnly: true
+  proxy:
+    type: configMap
+    identifier: proxy
+    advancedMounts:
+      main:
+        tls:
+          - path: /etc/caddy
+            readOnly: true
+
+configMaps:
+  policy:
+    data:
+      policy.json: |-
+        {
+          "schemaVersion": 1,
+          "organization": "Homelab",
+          "limits": {
+            "maxRuntimeMode": "approval-required",
+            "connect": false,
+            "linkedEnvironments": false,
+            "webhookTasks": false,
+            "browserCookieImport": false,
+            "telemetry": false,
+            "updates": { "mode": "off" },
+            "providers": {
+              "allowedDrivers": ["codex"],
+              "instances": {
+                "codex": { "locked": true, "binaryPath": "/usr/local/bin/codex" }
+              }
+            }
+          }
+        }
+  proxy:
+    data:
+      Caddyfile: |-
+        {
+          admin off
+          auto_https off
+          persist_config off
+          log {
+            output discard
+          }
+          servers {
+            protocols h1 h2
+            strict_sni_host on
+          }
+        }
+
+        https://{{ first .Values.route.main.hostnames }}:8443 {
+          tls /etc/t3/tls/tls.crt /etc/t3/tls/tls.key
+          # Browser approval and pairing use the owner-facing Gateway.
+          @agent {
+            path /mcp /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp
+            path /.well-known/oauth-authorization-server /oauth/mcp/register /oauth/mcp/token /oauth/mcp/revoke
+          }
+          handle @agent {
+            reverse_proxy 127.0.0.1:3773 {
+              header_up T3-Mode-Limit approval-required/default
+            }
+          }
+          handle {
+            respond 404
+          }
+        }

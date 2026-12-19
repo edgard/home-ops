@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3-internal
+  namespace: selfhosted
+spec:
+  # Reserve a low-band IP for the Hermes pod's host alias and egress rule.
+  clusterIP: 10.96.0.53
+  selector:
+    app.kubernetes.io/instance: t3
+    app.kubernetes.io/controller: main
+  ports:
+    - name: https
+      port: 443
+      targetPort: https

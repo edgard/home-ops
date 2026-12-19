@@ -103,8 +103,10 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Changedetection](apps/selfhosted/changedetection.md)
 - [Doop](apps/selfhosted/doop.md)
 - [Echo](apps/selfhosted/echo.md)
+- [Hermes Agent](apps/selfhosted/hermes.md) — personal assistant and remote browser.
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
 - [Renovate](apps/selfhosted/renovate-operator.md)
 - [Samba](apps/selfhosted/samba.md) — guest access to shared NAS datasets on the LAN.
+- [T3 Code](apps/selfhosted/t3.md) — remote projects and supervised Codex sessions.
 - [Twitch Drops Miner](apps/selfhosted/twitch-drops-miner.md)

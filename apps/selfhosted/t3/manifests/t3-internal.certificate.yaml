@@ -1,0 +1,19 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: t3-internal
+  namespace: selfhosted
+spec:
+  secretName: t3-internal-tls
+  dnsNames:
+    - t3.edgard.org
+  usages:
+    - digital signature
+    - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: t3-internal

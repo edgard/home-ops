@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `b898924ceaf8be0a1b00e20fed8f57369259f669`.
+Status: current. Reviewed against: `aceee851` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -41,6 +41,31 @@ k8s-gateway for HTTPRoute discovery, and sends other queries upstream.
 For routed applications, check resolution and HTTPS from a pod as well as a
 LAN client. The proxy Service supplies the internal Gateway address. External DNS
 publishes the Multus address to UniFi and Tailscale advertises a route to it.
+
+## Assistant and coding traffic
+
+The owner's clients reach [Hermes](../apps/selfhosted/hermes.md) and
+[T3](../apps/selfhosted/t3.md) through Envoy. Inside Hermes only, a
+[host alias](../../../apps/selfhosted/hermes/values.yaml) resolves the same
+T3 hostname to a [dedicated ClusterIP](../../../apps/selfhosted/t3/manifests/t3-internal.service.yaml).
+The T3 proxy serves MCP and OAuth discovery and token operations there.
+Interactive authorization stays on the owner-facing path. Reserving an
+address in the [lower Service range](https://kubernetes.io/docs/concepts/services-networking/cluster-ip-allocation/)
+reduces conflicts with dynamic allocation. Keep the Service, host alias and
+[network script](../../../apps/selfhosted/scripts/agent-network.sh) in sync.
+
+Each pod runs the script once in its own network namespace before application
+startup. Only this init container has network administration rights. It
+permits replies, loopback, cluster DNS and public IPv4 web traffic, and blocks
+other private destinations including the shared Gateway. External IPv6 is
+closed on this IPv4 cluster. The filter also limits new inbound connections
+to the declared listeners. It does not filter public URLs or content.
+
+Hermes checks the T3 hostname and certificate against the projected public
+issuer before allowing the private connection. Missing trust or an unavailable
+listener leaves delegation closed. Correct issuance and routing, then restart
+Hermes to repeat the check. A filter installation error blocks pod startup.
+Verify both paths separately after a certificate or address change.
 
 ## Sources
 

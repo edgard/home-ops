@@ -82,6 +82,7 @@ groups:
                     or scrape_expected("uptime", "dns-quad9", "dns")
                     or scrape_expected("uptime", "doop", "apps")
                     or scrape_expected("uptime", "echo", "apps")
+                    or scrape_expected("uptime", "hermes", "apps")
                     or scrape_expected("uptime", "homeassistant", "apps")
                     or scrape_expected("uptime", "internet-akamai", "internet")
                     or scrape_expected("uptime", "internet-amazon", "internet")
@@ -98,6 +99,7 @@ groups:
                     or scrape_expected("uptime", "scrypted", "apps")
                     or scrape_expected("uptime", "sonarr", "apps")
                     or scrape_expected("uptime", "storage", "infrastructure")
+                    or scrape_expected("uptime", "t3", "apps")
                     or scrape_expected("uptime", "twitch-drops-miner", "apps")
                     or scrape_expected("victoria-metrics", "localhost:8428", ""),
                   # END GENERATED scrapes
@@ -200,6 +202,7 @@ groups:
                     or app_expected("external-secrets")
                     or app_expected("flaresolverr")
                     or app_expected("grafana")
+                    or app_expected("hermes")
                     or app_expected("homeassistant")
                     or app_expected("jellyfin")
                     or app_expected("k8s-gateway")
@@ -222,6 +225,7 @@ groups:
                     or app_expected("scrypted")
                     or app_expected("sonarr")
                     or app_expected("storage-maintenance")
+                    or app_expected("t3")
                     or app_expected("tailscale-router")
                     or app_expected("tuppr")
                     or app_expected("twitch-drops-miner")

@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `aceee851` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
 the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. Terraform and the
@@ -21,6 +21,15 @@ namespace admitted to that store can request fields from the same vault.
 Direct ExternalSecrets refresh every six hours. Use `task secrets:refresh` for
 a rotation or an immediate reconciliation check. The [maintenance runbook](../operations/secrets-maintenance.md)
 covers service account access, token replacement and recovery.
+
+[Hermes](../apps/selfhosted/hermes.md) receives its own OpenAI project key,
+private Webapp credentials and Telegram identity. [T3](../apps/selfhosted/t3.md)
+receives a repository-scoped GitHub credential. Pairings, refreshed Codex
+and MCP grants, and browser cookies persist on their respective app volumes.
+Treat restores as copies of signed-in devices. Review and revoke stale sessions
+before enabling network access. The [T3 issuer](../../../apps/selfhosted/t3/manifests/t3-internal.issuer.yaml)
+keeps its signing key in a separate Secret. Only its public certificate is
+projected into the Hermes init container.
 
 ## Sources
 

@@ -1,0 +1,20 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: t3-ca
+  namespace: selfhosted
+spec:
+  secretName: t3-ca
+  commonName: home-ops-t3-ca
+  subject:
+    organizations:
+      - home-ops
+  isCA: true
+  duration: 43800h
+  privateKey:
+    rotationPolicy: Never
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: t3-selfsigned

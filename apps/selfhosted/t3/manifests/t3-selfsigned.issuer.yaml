@@ -1,0 +1,8 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: t3-selfsigned
+  namespace: selfhosted
+spec:
+  selfSigned: {}

@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-19] revision | Delegate coding from Hermes to T3
+
+[Hermes](apps/selfhosted/hermes.md) owns the browser and assistant state.
+[T3](apps/selfhosted/t3.md) keeps coding sessions, repositories and worktrees.
+The [private network path](architecture/networking.md#assistant-and-coding-traffic)
+lets the assistant reach the supervised MCP endpoint while desktop clients
+use the Gateway. The two apps have separate billing identities and recovery steps.
+
 ## [2026-12-16] revision | Align Doop service credentials
 
 [Doop](apps/selfhosted/doop.md#first-account-and-secrets) uses a named

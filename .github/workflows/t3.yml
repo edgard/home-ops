@@ -1,0 +1,70 @@
+---
+name: T3 Code image
+
+on:
+  pull_request:
+    paths:
+      - images/t3/**
+      - .github/workflows/t3.yml
+  push:
+    branches:
+      - master
+    paths:
+      - images/t3/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the release selected by GitOps
+        run: |
+          image=$(yq '.controllers.main.containers.app.image | .repository + ":" + .tag' apps/selfhosted/t3/values.yaml)
+          [[ "$image" =~ ^ghcr\.io/edgard/home-ops-t3:[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]
+          docker buildx build --platform linux/amd64 --load -t "$image" images/t3
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Check the client, tools and startup logs without credentials or network access
+        shell: bash
+        run: |
+          id=$(docker run --detach --network=none --read-only --cap-drop=ALL --security-opt no-new-privileges \
+            --tmpfs /home/node:uid=1000,gid=1000,mode=0700,exec --tmpfs /tmp:exec "$IMAGE")
+          trap 'docker rm -f "$id" >/dev/null' EXIT
+          docker exec "$id" sh -ec '
+            test "$(id -u)" = 1000
+            curl -fs --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3773/ -o /tmp/client.html
+            grep -q "<title>T3 Code" /tmp/client.html
+            test -d "$CODEX_HOME"
+            for tool in t3 codex bwrap rg git gh openspec task python3 uv node npm; do "$tool" --version; done
+            if echo offline-test | codex login --with-api-key >/tmp/login 2>&1; then exit 1; fi
+            grep -q "API key login is disabled" /tmp/login
+            test ! -e "$CODEX_HOME/auth.json"
+          '
+          docker stop --timeout 30 "$id"
+          test "$(docker wait "$id")" = 0
+          logs=$(docker logs "$id" 2>&1)
+          if grep -Eiq 'token[:=]|pairing URL|app link|[█▄▀]' <<< "$logs"; then
+            echo "::error::T3 emitted pairing details"
+            exit 1
+          fi
+
+      - name: Publish the tested image
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |-
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "::error::Choose a new T3 image revision in the application values"
+            exit 1
+          fi
+          docker push "$IMAGE"

@@ -1,0 +1,9 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: t3-internal
+  namespace: selfhosted
+spec:
+  ca:
+    secretName: t3-ca
