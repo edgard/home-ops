@@ -34,6 +34,7 @@ controllers:
           UMASK: "022"
           RADARR__AUTH__METHOD: Forms
           RADARR__AUTH__REQUIRED: Enabled
+          RADARR__SERVER__TRUSTEDNETWORKS: 10.244.0.0/24
         probes:
           startup:
             enabled: true
@@ -71,7 +72,12 @@ route:
     hostnames:
       - radarr.edgard.org
     rules:
-      - backendRefs:
+      - filters:
+          - type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - X-Forwarded-Host
+        backendRefs:
           - identifier: main
             port: 7878
 

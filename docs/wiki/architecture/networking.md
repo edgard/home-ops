@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `a4058652` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -29,7 +29,15 @@ complete setup with that override removed on an isolated instance using
 the same configuration and no concurrent writers. Keep new or restored
 instances isolated until account setup is complete.
 
-After rollout, check that a private browser reaches sign-in from both
+These apps trust forwarded headers from the single node’s Pod network so
+Envoy’s HTTPS scheme reaches the login redirect. The HTTPS routes strip
+`X-Forwarded-Host` to preserve the matched request host. If the Pod range
+changes, compare `kubectl get node homelab -o jsonpath='{.spec.podCIDR}'`
+with each app’s `TrustedNetworks` setting. Keep authentication required
+for all clients, including other Pods.
+
+After rollout, verify the first redirect stays on the same HTTPS host.
+Check that a private browser reaches sign-in from both
 LAN and tailnet, then verify authenticated access and each API-key
 integration. A green Blackbox probe can mean only that the login page loads.
 

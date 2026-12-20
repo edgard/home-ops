@@ -24,6 +24,7 @@ controllers:
           UMASK: "022"
           PROWLARR__AUTH__METHOD: Forms
           PROWLARR__AUTH__REQUIRED: Enabled
+          PROWLARR__SERVER__TRUSTEDNETWORKS: 10.244.0.0/24
         probes:
           startup:
             enabled: true
@@ -63,7 +64,12 @@ route:
     hostnames:
       - prowlarr.edgard.org
     rules:
-      - backendRefs:
+      - filters:
+          - type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - X-Forwarded-Host
+        backendRefs:
           - identifier: main
             port: 9696
 
