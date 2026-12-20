@@ -1,11 +1,11 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `a1fd3d90` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
-the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. Terraform and the
-Tailscale router read the same OAuth client secret.
+the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. OpenTofu and the
+[Tailscale router](../apps/platform-system/tailscale-router.md) use separate OAuth clients.
 
 | Consumer | How it gets its inputs |
 | --- | --- |

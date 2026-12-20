@@ -27,18 +27,19 @@ def test_secret_scopes_and_shared_vault(repo_root, module_loader):
         repo_root
         / "apps/platform-system/tailscale-router/manifests/tailscale-router-credentials.externalsecret.yaml"
     )
-    shared = next(
+    router = next(
         row["remoteRef"]
         for row in tailscale["spec"]["data"]
         if row["secretKey"] == "client_secret"
     )
+    assert router["key"] == "tailscale_router_oauth_client_secret/password"
     terraform = {
         "AWS_ACCESS_KEY_ID": f"op://{vault}/terraform_backend_access_key_id/value",
         "AWS_SECRET_ACCESS_KEY": f"op://{vault}/terraform_backend_secret_access_key/value",
         "TF_VAR_cloudflare_api_token": f"op://{vault}/cloudflare_token/value",
         "TF_VAR_cloudflare_zone_id": f"op://{vault}/cloudflare_zone_id/value",
         "TF_VAR_tailscale_client_id": f"op://{vault}/tailscale_oauth_client_id/value",
-        "TF_VAR_tailscale_client_secret": f"op://{vault}/{shared['key']}",
+        "TF_VAR_tailscale_client_secret": f"op://{vault}/tailscale_oauth_client_secret/value",
     }
     talos = {"TALOS_SECRETS_YAML": f"op://{vault}/talos_secrets_yaml/value"}
     platform = {"ESO_OP_SERVICE_ACCOUNT_TOKEN": "op://Personal/_home-ops-eso/token"}
@@ -73,6 +74,8 @@ def test_private_artifacts_stay_ignored_and_untracked(repo_root):
         "ansible/roles/talos/files/secrets.yaml.backup",
         "terraform/crash.123.log",
         "terraform/terraform.tfstate.backup",
+        "terraform/errored.tfstate",
+        "terraform/recovery/errored.tfstate.backup",
         "terraform/recovery.tfplan.backup",
     ]
     ignored = subprocess.run(
@@ -91,7 +94,7 @@ def test_private_artifacts_stay_ignored_and_untracked(repo_root):
         ":(glob)terraform/**/.*-state",
         ":(glob)terraform/**/.*-state/**",
         "ansible/roles/talos/files/secrets.*",
-        "terraform/**/terraform.tfstate*",
+        ":(glob)terraform/**/*.tfstate*",
         "terraform/**/*.tfplan*",
         "terraform/**/crash*.log",
     ]

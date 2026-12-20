@@ -3,6 +3,15 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-20] revision | Tighten access and recovery checks
+
+Updated [router enrollment](apps/platform-system/tailscale-router.md),
+[media sign-in](architecture/networking.md#media-sign-in),
+[token rotation](operations/secrets-maintenance.md) and
+[OpenTofu state recovery](architecture/terraform.md). Documented
+[storage fencing](architecture/storage.md), [held snapshots](apps/kube-system/storage-maintenance.md)
+and [backup freshness](apps/backup-system/backup-checks.md).
+
 ## [2026-12-19] revision | Retire Grafana delivery to Linear
 
 The [Grafana runbook](apps/platform-system/grafana.md#verify-notification-changes-and-restores)

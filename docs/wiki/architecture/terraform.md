@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `c15e16e9` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -26,7 +26,11 @@ declarations and lock together, using the OpenTofu registry.
 `task tf:clean` runs locally without 1Password. In `TERRAFORM_DIR` (the
 repository's `terraform/` directory by default), it removes `.terraform/`
 and top-level, nonhidden files matching `*.tfplan` or `terraform.tfstate*`.
-It preserves the provider lock file and the remote B2 state.
+It preserves the provider lock file, remote B2 state and `errored.tfstate`.
+If a write fails, check for that private recovery file in the project
+directory. Secure a copy and compare its lineage, serial and resources with
+the latest backend state before reconciling and planning again. Keep state
+contents out of Git, logs and tickets.
 
 The root module pins the Cloudflare provider version. The DNS module declares
 the provider source. When reviewing a provider upgrade, check `task tf:plan`

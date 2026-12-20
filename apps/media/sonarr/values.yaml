@@ -32,7 +32,8 @@ controllers:
           PGID: "1000"
           TMPDIR: /tmp
           UMASK: "022"
-          SONARR__AUTH__METHOD: External
+          SONARR__AUTH__METHOD: Forms
+          SONARR__AUTH__REQUIRED: Enabled
         probes:
           startup:
             enabled: true

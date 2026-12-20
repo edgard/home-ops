@@ -1,7 +1,7 @@
 # Storage and shared media
 
 Purpose: explain appdata provisioning and the two shared filesystem mounts.
-Status: current. Reviewed against: `343d1cde` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
@@ -85,8 +85,12 @@ On an empty site, prepare `dpool/backups` and follow the [backup-store enrollmen
 
 Before first handoff, the recovery check rejects writable mounts of the pool,
 its descendants and parents such as `/var/mnt` or `/`. A literal subpath
-narrows the check. Dynamic subpaths cannot establish isolation. Read-only
-infrastructure mounts pass this check. Independently stop privileged writers.
+narrows the check. Dynamic subpaths cannot establish isolation. A read-only bind can
+leave nested mounts writable. The [recovery check](../../../ansible/roles/platform/filter_plugins/storage.py)
+requires recursive read-only mode set to `Enabled` for overlapping mounts.
+The bootstrap ZFS node driver and its controlled Pods need their specific
+propagated `/host` mount for CSI. Verify that trusted driver and independently
+stop privileged writers before recovery.
 
 Recovery includes explicit namespaced PVC manifests and renders only
 app-template charts declaring managed persistence. Validation compares that

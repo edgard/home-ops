@@ -20,13 +20,22 @@ esac
 test "$(get org.home-ops:policy "$name")" = b2-mirror
 test "$(fs get -H -o source org.home-ops:policy "$name")" = local
 guid=$(get guid "$name")
+created=$(get creation "$name")
+case "$created" in ""|*[!0-9]*) exit 1 ;; esac
+test "$created" -gt 0
+test "$created" -le "$(date -u +%s)"
 case "$1" in
   freeze)
     cp "$(command -v rclone)" /run/mirror/rclone
     cp /etc/ssl/certs/ca-certificates.crt /run/mirror/ca-certificates.crt
+    printf '%s\n' "$created" > /run/mirror/snapshot-created
     printf '%s\n' "$guid" > /run/mirror/snapshot-guid ;;
   release)
     test "$guid" = "$(cat /run/mirror/verified-guid)"
+    test "$created" = "$(cat /run/mirror/snapshot-created)"
+    printf 'home_ops_b2_snapshot_timestamp_seconds %s\n' "$created" > /metrics/b2.tmp
+    chmod 0644 /metrics/b2.tmp
+    mv /metrics/b2.tmp /metrics/b2.prom
     fs destroy "$name"
     ;;
 esac

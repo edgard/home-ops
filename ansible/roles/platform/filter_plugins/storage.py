@@ -322,7 +322,7 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
 
 
 def overlaps_pool(path, mount):
-    if mount.get("readOnly"):
+    if mount.get("readOnly") and mount.get("recursiveReadOnly") == "Enabled":
         return False
     # Dynamic subpaths cannot narrow the possible host paths at inspection time.
     subpath = "" if mount.get("subPathExpr") else mount.get("subPath", "")
@@ -332,6 +332,17 @@ def overlaps_pool(path, mount):
 
 
 def recovery_consumers(results, namespaces):
+    # The bootstrap CSI driver needs host mount propagation before claims exist.
+    driver = "kube-system/zfs-localpv-node"
+    driver_uid = next(
+        (
+            obj["metadata"].get("uid")
+            for result in results
+            for obj in result.get("resources", [])
+            if obj["kind"] == "DaemonSet" and claim_key(obj) == driver
+        ),
+        None,
+    )
     offenders = []
     for result in results:
         require(result["api_found"], f"Missing {result['item']['kind']} API")
@@ -357,6 +368,22 @@ def recovery_consumers(results, namespaces):
                 spec = spec["jobTemplate"]["spec"]
             template = obj if kind == "Pod" else spec["template"]
             pod = template["spec"]
+            driver_owner = (
+                kind == "DaemonSet"
+                and name == driver
+                or (
+                    kind == "Pod"
+                    and obj["metadata"]["namespace"] == "kube-system"
+                    and driver_uid
+                    and any(
+                        owner.get("controller")
+                        and owner["kind"] == "DaemonSet"
+                        and owner["name"] == "zfs-localpv-node"
+                        and owner["uid"] == driver_uid
+                        for owner in obj["metadata"].get("ownerReferences", [])
+                    )
+                )
+            )
             used = app_namespace and bool(templates)
             for volume in pod.get("volumes", []):
                 claim = volume.get("persistentVolumeClaim", {}).get("claimName")
@@ -365,6 +392,19 @@ def recovery_consumers(results, namespaces):
                     used = True
                 if path and any(
                     overlaps_pool(path, m)
+                    and not (
+                        driver_owner
+                        and pod.get("serviceAccountName") == "openebs-zfs-node-sa"
+                        and path == "/"
+                        and c.get("name") in ("verify-storage", "openebs-zfs-plugin")
+                        and m
+                        == {
+                            "name": "host-root",
+                            "mountPath": "/host",
+                            "mountPropagation": "HostToContainer",
+                            "readOnly": True,
+                        }
+                    )
                     for c in pod.get("initContainers", [])
                     + pod["containers"]
                     + pod.get("ephemeralContainers", [])

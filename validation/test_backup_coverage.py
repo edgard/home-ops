@@ -126,7 +126,10 @@ def test_missing_or_partial_run_survives_later_success(checks):
                 "creationTimestamp": f"2026-12-{day:02d}T00:00:03Z",
                 "labels": {"velero.io/schedule-name": "velero-daily"},
             },
-            "status": {"phase": phase},
+            "status": {
+                "phase": phase,
+                "completionTimestamp": f"2026-12-{day:02d}T00:30:00Z",
+            },
         }
 
     backups = dict(
@@ -147,6 +150,25 @@ def test_missing_or_partial_run_survives_later_success(checks):
     assert "20261201010002" not in messages and "2026-12-02" not in messages
     backups = dict(backup(day) for day in (3, 4, 5))
     assert not checks["inspect_schedule"](schedule, backups, {}, now)[1]
+    delayed = "velero-daily-20261205080002"
+    for name in (delayed, "operator-backup"):
+        _, run = backup(5, "InProgress")
+        run["metadata"].update(name=name, creationTimestamp="2026-12-05T07:00:03Z")
+        live = {k: v for k, v in backups.items() if "20261205" not in k}
+        live[name] = run
+        _, issues = checks["inspect_schedule"](schedule, live, live, now)
+        assert len(issues) == 1
+        assert (delayed if name == delayed else "missed scheduled slots") in issues[0]
+
+        run["status"].update(
+            phase="Completed", completionTimestamp="2026-12-05T07:20:00Z"
+        )
+        selected, issues = checks["inspect_schedule"](schedule, live, live, now)
+        assert name in selected and len(issues) == 1
+        assert ("deadline" if name == delayed else "missed scheduled slots") in issues[
+            0
+        ]
+
     monthly = deepcopy(schedule)
     monthly["metadata"].update(
         name="velero-monthly", creationTimestamp="2026-12-02T00:00:00Z"

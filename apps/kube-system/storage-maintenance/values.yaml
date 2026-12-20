@@ -121,35 +121,24 @@ persistence:
     hostPathType: Directory
     advancedMounts:
       health:
-        check:
+        check: &hostRoot
           - path: /host
             readOnly: true
             mountPropagation: HostToContainer
       snapshot:
-        app:
-          - path: /host
-            readOnly: true
-            mountPropagation: HostToContainer
+        app: *hostRoot
       scrub:
-        app:
-          - path: /host
-            readOnly: true
-            mountPropagation: HostToContainer
+        app: *hostRoot
       smart:
-        app:
-          - path: /host
-            readOnly: true
-            mountPropagation: HostToContainer
+        app: *hostRoot
   disk-identities:
     type: hostPath
     hostPath: /dev/disk/by-id
     hostPathType: Directory
     advancedMounts:
       health:
-        check:
+        check: &disks
           - path: /dev/disk/by-id
             readOnly: true
       smart:
-        app:
-          - path: /dev/disk/by-id
-            readOnly: true
+        app: *disks

@@ -22,6 +22,7 @@ controllers:
           repository: quay.io/prometheus/node-exporter
           tag: v1.13.1
         args:
+          - --collector.textfile.directory=/metrics
           - --path.procfs=/host/proc
           - --path.sysfs=/host/sys
           - --path.rootfs=/host/root
@@ -55,6 +56,12 @@ service:
         port: 9100
 
 persistence:
+  metrics:
+    type: hostPath
+    hostPath: /var/lib/home-ops-metrics
+    hostPathType: DirectoryOrCreate
+    globalMounts:
+      - {path: /metrics, readOnly: true}
   proc:
     type: hostPath
     hostPath: /proc

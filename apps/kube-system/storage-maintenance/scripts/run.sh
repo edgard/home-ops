@@ -34,14 +34,17 @@ case "$1" in
       fs snapshot -r -o org.home-ops:policy=hourly "dpool/k8s@$stamp"
     fi
     cutoff=$((now - 7 * 86400))
-    fs list -Hpr -t snapshot -o name,creation,org.home-ops:policy dpool/k8s > /tmp/snapshots
-    while read -r snap created policy; do
+    failed=0
+    fs list -Hpr -t snapshot -o name,creation,org.home-ops:policy,userrefs dpool/k8s > /tmp/snapshots
+    while read -r snap created policy holds; do
       case "$snap" in *@home-ops-hourly-*) ;; *) continue ;; esac
-      if [ "$policy" = hourly ] && [ "$created" -lt "$cutoff" ] &&
-         [ "$(fs get -H -o source org.home-ops:policy "$snap")" = local ]; then
-        fs destroy "$snap"
+      if [ "$policy" = hourly ] && [ "$created" -lt "$cutoff" ] && [ "$holds" = 0 ]; then
+        source=$(fs get -H -o source org.home-ops:policy "$snap") || { failed=1; continue; }
+        [ "$source" = local ] || continue
+        fs destroy "$snap" || failed=1
       fi
     done < /tmp/snapshots
+    exit "$failed"
     ;;
   scrub)
     last=$(zp get -Hp -o value org.home-ops:last-scrub dpool)

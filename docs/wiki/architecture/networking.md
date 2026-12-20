@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `b898924ceaf8be0a1b00e20fed8f57369259f669`.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -16,6 +16,22 @@ separate sources; a routed HTTPS endpoint and a direct LAN listener can coexist.
 The [Samba pod](../apps/selfhosted/samba.md) uses the node's reserved LAN
 address and TCP port 445. Kubernetes forwards that port to the pod. The service
 uses its own source restrictions, outside the HTTP Gateway and Tailscale routes.
+
+## Media sign-in
+
+[Radarr](../../../apps/media/radarr/values.yaml),
+[Sonarr](../../../apps/media/sonarr/values.yaml) and
+[Prowlarr](../../../apps/media/prowlarr/values.yaml) require Forms login
+even on the LAN. Before enabling it, restrict access to the operator,
+back up each configuration and confirm a working local account in each
+application. If the external authentication override prevents setup,
+complete setup with that override removed on an isolated instance using
+the same configuration and no concurrent writers. Keep new or restored
+instances isolated until account setup is complete.
+
+After rollout, check that a private browser reaches sign-in from both
+LAN and tailnet, then verify authenticated access and each API-key
+integration. A green Blackbox probe can mean only that the login page loads.
 
 ## Find the node on the LAN
 

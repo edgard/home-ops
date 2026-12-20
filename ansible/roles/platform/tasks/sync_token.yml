@@ -1,4 +1,7 @@
 ---
+- name: Verify the physical node and Kubernetes context
+  ansible.builtin.import_tasks: target.yml
+
 - name: Load the committed workload credential requirements
   ansible.builtin.import_tasks: secret_inventory.yml
 

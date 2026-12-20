@@ -1,7 +1,7 @@
 # Tailscale router
 
 Purpose: The Tailscale router advertises access paths into the local network.
-Status: current. Reviewed against: `ea9268f6` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 ## Dependencies
 
@@ -17,7 +17,19 @@ Tailnet clients reach the advertised LAN addresses through the router.
 
 ## Operational note
 
-Its elevated network capability is purposeful; route advertisement changes affect remote access.
+Before switching credentials, arrange LAN access. Create a dedicated
+[Tailscale OAuth client](https://tailscale.com/docs/features/oauth-clients)
+with only `auth_keys` write access for `tag:k8s-router`. Store the secret in
+the `password` field of a Homelab Password item named
+`tailscale_router_oauth_client_secret` tagged `workload` before merging.
+The Secret role limits reads and changes to the state Secret. Creation
+remains namespace-wide so the router can enroll after loss of state.
+
+After rollout, verify ESO delivery and both advertised routes from the
+tailnet. A running router can reuse its state. Test fresh enrollment with
+the new client in isolation before retiring the shared credential.
+Rotate the formerly shared OpenTofu credential, verify `task tf:plan` and
+revoke the old credential. Keep the state Secret during rotation.
 
 ## Sources
 
