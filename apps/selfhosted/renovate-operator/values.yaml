@@ -27,7 +27,7 @@ controllers:
       renovate:
         image:
           repository: ghcr.io/renovatebot/renovate
-          tag: 45.43.3
+          tag: 45.44.2
         command:
           - renovate
         args:
