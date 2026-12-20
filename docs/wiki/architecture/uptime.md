@@ -30,6 +30,8 @@ A fresh CronJob suspension report keeps that job quiet during maintenance.
 For the B2 mirror, check both the last successful Job and the age of
 `home_ops_b2_snapshot_timestamp_seconds`. A retry can publish older data.
 Inspect the Node Exporter textfile collector if the value is missing.
+During an exporter outage the scrape alert owns that failure. The backup
+alert continues to check the Job age independently.
 
 For a backup alert, inspect the relevant backup-system CronJob, its latest Job's status, logs and last successful execution. Check Velero's daily and monthly backup phases and per-claim DataUploads, the enrolled workstation sources and the external mirror receipt. See the [backup checks](../apps/backup-system/backup-checks.md), [mirror runbook](../apps/backup-system/backup-store.md) and [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet).
 

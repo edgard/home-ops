@@ -155,10 +155,11 @@ groups:
                   success = by_job(default_rollup(kube_cronjob_status_last_successful_time{job="kube-state-metrics"}[90s])),
                   snapshot = max(default_rollup(home_ops_b2_snapshot_timestamp_seconds{job="node-exporter",instance="homelab"}[90s])),
                   fresh = (snapshot >= time() - 30h) and (snapshot <= time()),
+                  exporter = last_over_time(up{job="node-exporter",instance="homelab"}[90s]) == 1,
                   last_ok = success or by_job(default_rollup(kube_cronjob_created{job="kube-state-metrics"}[90s])),
                   suspend = by_job(default_rollup(kube_cronjob_spec_suspend{job="kube-state-metrics"}[90s])),
                   overdue = ((suspend == 1) * 0)
-                    or (((mirror and success) unless on() fresh) * 0 + 1)
+                    or (((mirror and success) and on() exporter unless on() fresh) * 0 + 1)
                     or ((time() - last_ok > bool expected) and (suspend == 0))
                     or (expected * 0 + 1)
                 )

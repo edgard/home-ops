@@ -222,6 +222,7 @@ def inspect_schedule(schedule, copies, live, now):
             continue
         slot = slot_for(backup, name, zone, hour, minute)
         seen.add(slot)
+        deadline = (slot or original_time(backup)).astimezone(UTC) + timedelta(hours=6)
         records = [b for b in (copies.get(key), live.get(key)) if b]
         phases = {b.get("status", {}).get("phase", "New") for b in records}
         if (
@@ -230,13 +231,20 @@ def inspect_schedule(schedule, copies, live, now):
             and not any(b.get("status", {}).get("errors") for b in records)
         ):
             completed[key] = backup
-        elif phases & {
-            "Completed",
-            "Failed",
-            "FailedValidation",
-            "PartiallyFailed",
-            "Deleting",
-        } or now - (slot or original_time(backup)) >= timedelta(hours=6):
+            finished = status.get("completionTimestamp")
+            if not finished or datetime.fromisoformat(finished) > deadline:
+                issues.append(f"{key}: no archived completion by deadline {deadline}")
+        elif (
+            phases
+            & {
+                "Completed",
+                "Failed",
+                "FailedValidation",
+                "PartiallyFailed",
+                "Deleting",
+            }
+            or now >= deadline
+        ):
             issues.append(
                 f"{key}: phases={sorted(phases)}, archived metadata present={key in copies}"
             )
