@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: a self-hosted Renovate CronJob creates dependency updates for this repository.
-Status: current. Reviewed against: `c15e16e9` and this revision.
+Status: current. Reviewed against: `54928a8c` and this revision.
 
 ## Dependencies
 
@@ -53,9 +53,13 @@ The CRD chart also carries the standard Gateway API schemas and their admission 
 
 Routine dependency updates and scheduled lockfile refreshes are eligible for
 automerge through the required [Quality Gate](../../architecture/validation.md).
-Renovate creates lockfile maintenance on a separate branch. If another update
-changes a shared lock first, Renovate regenerates the maintenance branch from the
-updated base on a later run and CI checks the new result.
+The [daily CronJob](../../../../apps/selfhosted/renovate-operator/values.yaml)
+runs at 03:17 Europe/Warsaw. Renovate opens lockfile maintenance on Mondays
+and creates or updates routine automerge branches Tuesday through Sunday.
+This keeps routine merges from immediately putting the new maintenance branch
+behind `master`. Manual-review updates and vulnerability alerts remain eligible
+every day. Renovate can still refresh an existing maintenance branch on a later
+run so a stale lockfile PR can retry before the next Monday.
 
 The PR gate also exercises the CI actions, their uv, Helm, and OpenTofu inputs,
 and the allowlisted validation tools whose major updates are eligible for

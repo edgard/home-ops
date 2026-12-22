@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-22] revision | Separate Renovate update schedules
+
+Documented the [Monday lockfile window and routine update days](apps/selfhosted/renovate-operator.md#operational-note)
+within the daily run.
+
 ## [2026-12-20] revision | Keep media sign-in on HTTPS
 
 Documented the [trusted proxy range and redirect check](architecture/networking.md#media-sign-in)
