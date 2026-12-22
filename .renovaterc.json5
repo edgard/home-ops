@@ -59,6 +59,7 @@
   lockFileMaintenance: {
     enabled: true,
     automerge: true,
+    schedule: ["* * * * 1"],
   },
 
   // === Package Rules ===
@@ -227,6 +228,14 @@
       matchManagers: ["terraform"],
       matchPackageNames: ["hashicorp/terraform"],
       enabled: false,
+    },
+
+    // Apply after the review rules so manual updates stay eligible every day.
+    {
+      description: "Reserve Mondays for lockfile maintenance",
+      matchJsonata: ["automerge and $not(isLockFileMaintenance or isVulnerabilityAlert)"],
+      schedule: ["* * * * 0,2-6"],
+      updateNotScheduled: false,
     },
   ],
 }
