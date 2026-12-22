@@ -22,7 +22,7 @@ controllers:
       app:
         image:
           repository: victoriametrics/victoria-metrics
-          tag: v1.158.0
+          tag: v1.159.0
         args:
           - -storageDataPath=/storage
           - -retentionPeriod=1y
