@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-23] revision | Retry stale Renovate branches
+
+Documented how [morning Renovate runs](apps/selfhosted/renovate-operator.md#operational-note)
+give branches that fall behind `master` another chance to pass CI the same day.
+
 ## [2026-12-22] revision | Separate Renovate update schedules
 
 Documented the [Monday lockfile window and routine update days](apps/selfhosted/renovate-operator.md#operational-note)
