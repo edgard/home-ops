@@ -12,6 +12,8 @@
     "helpers:pinGitHubActionDigestsToSemver",
   ],
 
+  rebaseWhen: "behind-base-branch",
+
   // === Kubernetes Manager ===
   kubernetes: {
     managerFilePatterns: [
