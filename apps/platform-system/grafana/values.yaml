@@ -20,7 +20,7 @@ controllers:
       app:
         image:
           repository: grafana/grafana
-          tag: 13.4.0
+          tag: 13.4.1
         envFrom:
           - secretRef:
               name: grafana-credentials
