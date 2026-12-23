@@ -17,7 +17,7 @@ controllers:
     type: cronjob
     forceRename: renovate-home-ops
     cronjob:
-      schedule: "17 3 * * *"
+      schedule: "17,47 3-5 * * *"
       timeZone: Europe/Warsaw
       concurrencyPolicy: Forbid
       startingDeadlineSeconds: 1800
