@@ -1,25 +1,14 @@
 # Use an existing dedicated, remotely managed tunnel and service token.
 # Only identifiers belong in the plan. No token lookup or secret generation.
-variable "luna" {
-  type = object({
-    account_id       = string
-    team_name        = string
-    tunnel_id        = string
-    service_token_id = string
-    publish_dns      = optional(bool, false)
-  })
-  default = null
-}
-
 locals {
   luna_host = "api.edgard.org"
-  luna      = var.luna == null ? {} : { api = var.luna }
+  luna      = try(var.zero_trust.luna, null) == null ? {} : { api = var.zero_trust.luna }
 }
 
 resource "cloudflare_zero_trust_access_application" "luna" {
   for_each = local.luna
 
-  account_id                  = each.value.account_id
+  account_id                  = cloudflare_zero_trust_organization.homelab[0].account_id
   type                        = "self_hosted"
   name                        = "Luna parcel API"
   domain                      = local.luna_host
@@ -37,7 +26,7 @@ resource "cloudflare_zero_trust_access_application" "luna" {
 resource "cloudflare_zero_trust_tunnel_cloudflared_config" "luna" {
   for_each = local.luna
 
-  account_id = each.value.account_id
+  account_id = cloudflare_zero_trust_organization.homelab[0].account_id
   tunnel_id  = each.value.tunnel_id
   config = {
     ingress = [
@@ -50,7 +39,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "luna" {
           no_tls_verify      = false
           access = {
             required  = true
-            team_name = each.value.team_name
+            team_name = trimsuffix(cloudflare_zero_trust_organization.homelab[0].auth_domain, ".cloudflareaccess.com")
             aud_tag   = [cloudflare_zero_trust_access_application.luna[each.key].aud]
           }
         }

@@ -9,6 +9,7 @@
 
 ## 2. Edge configuration and credential delivery
 
+- [x] 2.0 Add optional OpenTofu Zero Trust organization bootstrap; verify an organization-only synthetic plan has no subscription, tunnel, application or Luna DNS changes.
 - [ ] 2.1 Check Cloudflare entitlements and locked provider state behavior. Add disabled-by-default OpenTofu configuration for proxied DNS, Service Auth, fixed HTTPS tunnel origin and rejecting fallback. Validate and review a sanitized plan for unintended changes, costs or secret persistence.
 - [ ] 2.2 Add separate ExternalSecret mappings and scoped delivery checks. Verify only the intended consumer can read each secret, rotation reloads it and missing values fail closed without printing values.
 - [ ] 2.3 Document independent issuance, handoff, rotation, emergency denial and rollback in `docs/wiki/architecture/terraform.md`, `docs/wiki/architecture/secrets.md` and `docs/wiki/operations/secrets-maintenance.md`; verify the procedure needs no Luna vault access or plaintext prompts.

@@ -37,19 +37,46 @@ the provider source. When reviewing a provider upgrade, check `task tf:plan`
 for unexpected writes to unchanged records, as seen in the earlier
 [DNS refresh regression](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396).
 
+## Cloudflare Zero Trust bootstrap
+
+The [organization](../../../terraform/cloudflare/zero-trust.tf) is account-wide,
+optional and independent of Luna. To stage only the organization, supply this
+root input in the operator configuration (replace both placeholders):
+
+```hcl
+zero_trust = {
+  account_id = "<account ID>"
+  team_name  = "<unique team slug>"
+}
+```
+
+Use a provider credential with Access organization write permission, not
+billing write permission. Review `task tf:plan`: the only new resource should
+be `module.cloudflare.cloudflare_zero_trust_organization.homelab[0]`.
+If the account already has an organization, import that address using the
+account ID and match its existing team domain before any apply. Never replace
+an existing organization to onboard Luna. Keep the input on subsequent runs;
+`prevent_destroy` guards against accidental removal, not team domain changes.
+
+Creating the organization does not confirm Free plan enrollment. OpenTofu
+does not purchase or change subscriptions. If Cloudflare requests billing
+onboarding, stop and follow [Cloudflare's setup guide](https://developers.cloudflare.com/cloudflare-one/setup/)
+for the Free plan only. It describes payment details even for Free. If that
+step creates the organization, import it rather than creating it twice.
+
 ## Optional Luna configuration
 
-The [machine API module resources](../../../terraform/cloudflare/luna.tf)
-are absent by default. Before enabling them, confirm free account entitlements,
+The [machine API resources](../../../terraform/cloudflare/luna.tf) are absent
+even with the organization configured. Before enabling them, confirm free account entitlements,
 no competing Access applications or records, and an unused, dedicated remotely
 managed tunnel without private routes. The configuration replaces its ingress
 rules. Create the tunnel and a separate expiring service token outside OpenTofu;
 never pass credential values or fetch tunnel credentials through a data source.
 
-The root `luna` object takes only `account_id`, `team_name` (slug), `tunnel_id`
-and `service_token_id` (resource UUID, not client ID). Keep these identifiers
-consistent across plans and applies: omitting the object after staging requests
-destruction. Review the plan before every apply. DNS requires a second explicit
+Add `luna` inside `zero_trust` with `tunnel_id` and `service_token_id`
+(resource UUID, not client ID). Keep these identifiers consistent across
+plans and applies: omitting `luna` after staging requests destruction of
+its resources, not the shared organization. Review the plan before every apply. DNS requires a second explicit
 `publish_dns` opt-in. Keep it false until the [connector prerequisites](../apps/machine-api/luna-tunnel.md)
 are satisfied. The application uses Service Auth on the entire hostname; the
 tunnel validates the application audience. The origin must independently enforce

@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-24] revision | Separate Zero Trust bootstrap
+
+Documented [organization provisioning](architecture/terraform.md#cloudflare-zero-trust-bootstrap)
+independent of Luna configuration, public DNS and subscription changes.
+
 ## [2026-12-24] revision | Stage machine API connector
 
 Documented the inactive [Luna tunnel](apps/machine-api/luna-tunnel.md),
