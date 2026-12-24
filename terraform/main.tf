@@ -38,7 +38,7 @@ variable "zero_trust" {
   description = "Optional Cloudflare organization and Luna identifiers. Never supply token values."
   type = object({
     account_id = string
-    team_name  = string
+    team_name  = optional(string, "edgard")
     luna = optional(object({
       tunnel_id        = string
       service_token_id = string

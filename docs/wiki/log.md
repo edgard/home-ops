@@ -7,6 +7,7 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 Documented [organization provisioning](architecture/terraform.md#cloudflare-zero-trust-bootstrap)
 independent of Luna configuration, public DNS and subscription changes.
+Recorded the default team name and how to handle a naming conflict.
 
 ## [2026-12-24] revision | Stage machine API connector
 

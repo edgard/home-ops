@@ -41,14 +41,17 @@ for unexpected writes to unchanged records, as seen in the earlier
 
 The [organization](../../../terraform/cloudflare/zero-trust.tf) is account-wide,
 optional and independent of Luna. To stage only the organization, supply this
-root input in the operator configuration (replace both placeholders):
+root input in the operator configuration (replace the account ID):
 
 ```hcl
 zero_trust = {
   account_id = "<account ID>"
-  team_name  = "<unique team slug>"
 }
 ```
+
+The [root input](../../../terraform/main.tf) defaults `team_name` to `edgard`
+(`edgard.cloudflareaccess.com`). A plan does not reserve the name. If Cloudflare
+reports a conflict, stop and agree on an override before applying again.
 
 Use a provider credential with Access organization write permission, not
 billing write permission. Review `task tf:plan`: the only new resource should
