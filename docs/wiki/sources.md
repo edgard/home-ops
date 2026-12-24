@@ -15,6 +15,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | --- | --- | --- |
 | App discovery and reconciliation | [ApplicationSet](../../argocd/appsets/apps.appset.yaml) | [GitOps delivery](architecture/gitops-delivery.md) |
 | App definitions | [Apps](../../apps) | [App catalog](index.md#applications) |
+| Machine API | [Connector](../../apps/machine-api/luna-tunnel), [Cloudflare configuration](../../terraform/cloudflare/luna.tf) | [Luna tunnel](apps/machine-api/luna-tunnel.md), [networking](architecture/networking.md) |
 | Monitoring | [Grafana](../../apps/platform-system/grafana), [collector](../../apps/platform-system/victoria-metrics) and [probes](../../apps/platform-system/blackbox-exporter) | [Uptime and cutover](architecture/uptime.md) |
 | Kubelet certificate issuance | [Talos rotation](../../ansible/roles/talos/files/controlplane-patch.yaml) and [CSR approval policy](../../apps/kube-system/kubelet-csr-approver/values.yaml) | [CSR approver](apps/kube-system/kubelet-csr-approver.md), [Talos migration](architecture/talos-bootstrap.md#kubelet-serving-certificates) |
 | Persistent storage | [OpenEBS and local volumes](../../apps/kube-system/zfs-localpv), [storage gates](../../ansible/roles/platform/tasks) | [Storage](architecture/storage.md), [backup and restore](operations/velero-recovery.md) |

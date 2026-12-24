@@ -34,8 +34,30 @@ provider "cloudflare" {
   api_token = var.cloudflare_api_token
 }
 
+variable "luna" {
+  description = "Optional Luna configuration: public identifiers only, never token values."
+  type = object({
+    account_id       = string
+    team_name        = string
+    tunnel_id        = string
+    service_token_id = string
+    publish_dns      = optional(bool, false)
+  })
+  default = null
+
+  validation {
+    condition = var.luna == null ? true : (
+      can(regex("^[a-f0-9]{32}$", var.luna.account_id)) &&
+      can(regex("^[a-z0-9][a-z0-9-]*$", var.luna.team_name)) &&
+      alltrue([for id in [var.luna.tunnel_id, var.luna.service_token_id] : can(regex("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$", id))])
+    )
+    error_message = "Supply the account ID, team slug and tunnel and service token resource UUIDs, not credentials."
+  }
+}
+
 module "cloudflare" {
   source = "./cloudflare"
+  luna   = var.luna
 
   # DNS resources store the zone ID as a sensitive attribute in state.
   zone_id = sensitive(var.cloudflare_zone_id)

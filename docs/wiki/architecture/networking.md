@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `a4058652` and this revision.
+Status: current. Reviewed against: `19061c03` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -16,6 +16,20 @@ separate sources; a routed HTTPS endpoint and a direct LAN listener can coexist.
 The [Samba pod](../apps/selfhosted/samba.md) uses the node's reserved LAN
 address and TCP port 445. Kubernetes forwards that port to the pod. The service
 uses its own source restrictions, outside the HTTP Gateway and Tailscale routes.
+
+## Machine API boundary
+
+The [Luna connector](../apps/machine-api/luna-tunnel.md) is staged, not a
+route on the shared listener. Its [remote configuration](../../../terraform/cloudflare/luna.tf)
+selects one verified HTTPS origin and rejects unmatched hosts. The operator
+must verify there are no private network routes or other ingress rules on the
+dedicated tunnel. Do not aim it at the internal wildcard gateway. It needs no
+inbound port, LAN attachment or change to Talos networking.
+
+This limits what an Internet request can address, not what a compromised
+process can reach. The connector retains ordinary pod network access to the
+cluster and LAN. Container hardening does not enforce egress restrictions.
+Require authenticated origin and adapter requests even from inside the cluster.
 
 ## Media sign-in
 

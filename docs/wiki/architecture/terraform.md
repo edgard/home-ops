@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `19061c03` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -36,6 +36,24 @@ The root module pins the Cloudflare provider version. The DNS module declares
 the provider source. When reviewing a provider upgrade, check `task tf:plan`
 for unexpected writes to unchanged records, as seen in the earlier
 [DNS refresh regression](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396).
+
+## Optional Luna configuration
+
+The [machine API module resources](../../../terraform/cloudflare/luna.tf)
+are absent by default. Before enabling them, confirm free account entitlements,
+no competing Access applications or records, and an unused, dedicated remotely
+managed tunnel without private routes. The configuration replaces its ingress
+rules. Create the tunnel and a separate expiring service token outside OpenTofu;
+never pass credential values or fetch tunnel credentials through a data source.
+
+The root `luna` object takes only `account_id`, `team_name` (slug), `tunnel_id`
+and `service_token_id` (resource UUID, not client ID). Keep these identifiers
+consistent across plans and applies: omitting the object after staging requests
+destruction. Review the plan before every apply. DNS requires a second explicit
+`publish_dns` opt-in. Keep it false until the [connector prerequisites](../apps/machine-api/luna-tunnel.md)
+are satisfied. The application uses Service Auth on the entire hostname; the
+tunnel validates the application audience. The origin must independently enforce
+identity and operations. No other API inherits this grant.
 
 ## Sources
 

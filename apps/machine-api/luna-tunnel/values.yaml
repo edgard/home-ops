@@ -1,0 +1,56 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  main:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    # Activation requires a separate reviewed Git change.
+    replicas: 0
+    strategy: Recreate
+    containers:
+      cloudflared:
+        image:
+          repository: cloudflare/cloudflared
+          tag: "2026.12.2"
+        args:
+          - tunnel
+          - --no-autoupdate
+          - --metrics
+          - 127.0.0.1:2000
+          - --loglevel
+          - fatal
+          - run
+          - --token-file
+          - /etc/tunnel/token
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+
+persistence:
+  credentials:
+    # Enable with the ExternalSecret only after the dedicated tunnel exists.
+    # Without this mount --token-file fails closed even if scaled manually.
+    enabled: false
+    type: secret
+    name: luna-tunnel-credentials
+    globalMounts:
+      - path: /etc/tunnel
+        readOnly: true

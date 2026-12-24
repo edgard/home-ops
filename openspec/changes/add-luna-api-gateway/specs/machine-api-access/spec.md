@@ -7,18 +7,22 @@ Let approved machine clients perform selected operations without granting genera
 ## ADDED Requirements
 
 ### Requirement: Fail-closed publication
-Production SHALL remain disabled until isolation, safe client credential delivery, scheduled authentication, backend availability and explicit activation approval are confirmed. Publication SHALL preserve existing internal routes and require no inbound firewall opening.
+Production SHALL remain disabled until tunnel routing and hardening checks, safe client credential delivery, scheduled authentication, backend availability and explicit activation approval are confirmed. Publication SHALL preserve existing internal routes and require no inbound firewall opening.
 
 #### Scenario: Missing prerequisite
 - **WHEN** the backend is absent or a prerequisite cannot be demonstrated
 - **THEN** no production request can reach the backend, including after reconciliation or recovery
 
-### Requirement: Isolated transport
-The connector SHALL reach only necessary tunnel infrastructure, restricted name resolution and the dedicated TLS listener. Each API hop SHALL verify peer certificates and names. The origin and adapter SHALL reject direct bypass.
+### Requirement: Fixed tunnel transport
+The hardened connector SHALL forward Internet traffic only to the dedicated TLS listener, without private routing or caller-selected destinations. Each API hop SHALL verify peer certificates and names. The origin and adapter SHALL reject direct bypass.
 
-#### Scenario: Connector confinement
-- **WHEN** a process in the connector network tries the LAN, Kubernetes API, internal gateway, adapter, unrelated services or management ports
-- **THEN** enforced network controls block those connections independently of tunnel configuration
+#### Scenario: Tunnel destination confinement
+- **WHEN** an Internet client attempts to select a LAN, Kubernetes, internal gateway, adapter, management or unrelated service destination
+- **THEN** the tunnel cannot forward the request to that destination
+
+#### Scenario: Connector hardening
+- **WHEN** the connector pod is rendered
+- **THEN** it runs non-root with a read-only root, RuntimeDefault seccomp, no capabilities, privilege escalation, host networking or mounted service account token
 
 #### Scenario: Bypass or bad certificate
 - **WHEN** a request bypasses its trusted caller or a peer presents an untrusted or mismatched certificate

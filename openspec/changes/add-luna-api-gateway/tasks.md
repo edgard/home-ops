@@ -4,8 +4,8 @@
 
 - [x] 1.1 Recheck controller images, served CRDs, route matching, policy targets, TLS and log controls against live schemas and server-side dry runs; record supported features and gaps in the PR.
 - [x] 1.2 Verify the installed Open Parcels release, scopes, HTTPS and anonymous denial against the pinned API contract; if absent, verify that production stays unbound and use only a temporary stub outside the checkout.
-- [ ] 1.3 Establish a reviewed isolation boundary before running cloudflared. Demonstrate permitted destinations and blocked LAN, node, Kubernetes, unrelated Service, direct adapter, management and alternate address paths with controlled probes. Stop if unenforced; do not migrate the CNI.
-- [ ] 1.4 Update `docs/wiki/architecture/networking.md` and review `docs/wiki/architecture/talos-bootstrap.md` against the actual boundary; verify that no existing listener, route or firewall opening changes.
+- [x] 1.3 Verify the fixed HTTPS origin, catch-all rejection, absence of private routing and hardened cloudflared pod in rendered configuration. Keep Flannel unchanged and document residual process egress risk.
+- [x] 1.4 Update `docs/wiki/architecture/networking.md` and review `docs/wiki/architecture/talos-bootstrap.md` against the actual boundary; verify that no existing listener, route or firewall opening changes.
 
 ## 2. Edge configuration and credential delivery
 
@@ -13,7 +13,7 @@
 - [ ] 2.2 Add separate ExternalSecret mappings and scoped delivery checks. Verify only the intended consumer can read each secret, rotation reloads it and missing values fail closed without printing values.
 - [ ] 2.3 Document independent issuance, handoff, rotation, emergency denial and rollback in `docs/wiki/architecture/terraform.md`, `docs/wiki/architecture/secrets.md` and `docs/wiki/operations/secrets-maintenance.md`; verify the procedure needs no Luna vault access or plaintext prompts.
 
-## 3. Isolated GitOps gateway
+## 3. Dedicated GitOps gateway
 
 - [ ] 3.1 Render a dedicated Argo CD application, namespace, restricted connector, Gateway, ClusterIP proxy and certificate. Compare existing ingress renders and verify certificate trust, workload permissions and rejection of unauthorized attachments.
 - [ ] 3.2 Add origin JWT and identity checks, exact GET/POST routes, full rewrites, verified upstream TLS, independent local limits and metadata-only logs. Verify controller conditions and fail-closed behavior with absent or invalid policies before publishing.

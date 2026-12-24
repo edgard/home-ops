@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-24] revision | Stage machine API connector
+
+Documented the inactive [Luna tunnel](apps/machine-api/luna-tunnel.md),
+its fixed origin, the distinction between routing and process egress,
+and the checks required before publishing DNS.
+
 ## [2026-12-23] revision | Retry stale Renovate branches
 
 Documented how [morning Renovate runs](apps/selfhosted/renovate-operator.md#operational-note)

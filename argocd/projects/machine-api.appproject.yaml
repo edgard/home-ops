@@ -1,0 +1,21 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: machine-api
+  namespace: argocd
+spec:
+  description: Dedicated machine API data plane and connector
+  sourceRepos:
+    - https://github.com/edgard/home-ops.git
+    - oci://ghcr.io/bjw-s-labs/helm/app-template
+  destinations:
+    - namespace: machine-api
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+  orphanedResources:
+    warn: true
