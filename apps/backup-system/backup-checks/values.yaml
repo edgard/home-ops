@@ -140,7 +140,7 @@ controllers:
     type: cronjob
     cronjob:
       <<: *daily
-      suspend: false
+      suspend: true
       schedule: "15 4 * * *"
       startingDeadlineSeconds: 1800
       activeDeadlineSeconds: 3600

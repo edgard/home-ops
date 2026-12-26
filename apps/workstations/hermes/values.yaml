@@ -13,7 +13,7 @@ rawResources:
         annotations:
           argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
       spec:
-        runStrategy: Manual
+        runStrategy: Halted
         template:
           metadata:
             annotations:
@@ -49,17 +49,7 @@ rawResources:
                   - name: cloudinit
                     disk:
                       bus: virtio
-                interfaces:
-                  - name: default
-                    # Preserve the address matched by Debian's first-boot network configuration.
-                    macAddress: "7a:9b:7a:d8:37:69"
-                    masquerade: {}
-                    ports:
-                      - port: 22
-                        protocol: TCP
-            networks:
-              - name: default
-                pod: {}
+                autoattachPodInterface: false
             volumes:
               - name: root
                 persistentVolumeClaim:
