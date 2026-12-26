@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Verify the pilot SSH fingerprint
+
+Added [first-boot identity verification](apps/workstations/hermes.md#provision-the-guest)
+from the current launcher console when reconnecting after startup.
+
 ## [2026-12-26] revision | Preserve Debian boot partition IDs
 
 Documented the [guest boot check](apps/workstations/hermes.md#provision-the-guest)

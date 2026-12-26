@@ -88,6 +88,16 @@ to verify the ED25519 host fingerprint printed by cloud-init. Forward SSH
 with `kubectl -n workstations port-forward service/hermes 2222:22`.
 Use `127.0.0.1` port 2222 with the same operator key.
 
+If the console is already at the login prompt, read the fingerprint from
+the current launcher's serial log. Require an exact match before accepting
+the key. The login banner alone cannot establish trust.
+
+```sh
+kubectl -n workstations logs -l kubevirt.io=virt-launcher -c guest-console-log --tail=-1 \
+  | grep 'SHA256:.*(ED25519)'
+ssh-keyscan -p 2222 -t ed25519 127.0.0.1 2>/dev/null | ssh-keygen -lf -
+```
+
 Wait for cloud-init. Check the SSH host key against the console before trusting
 it, including after any rebuild. On the Mac, use a concrete SSH host alias
 `hermes` for the forwarded port and the key authorized by cloud-init. Use
