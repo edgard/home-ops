@@ -140,6 +140,16 @@ forgejo_drill port-forward --address 127.0.0.1 pod/forgejo-verifier 3000:3000 22
 3. For live replacement first verify a separate restore as above. Preserve the old PV, dataset and rollback snapshot. Before releasing the old claim, use a temporary Git-managed [deny sync window](https://argo-cd.readthedocs.io/en/stable/user-guide/sync_windows/) in the [selfhosted project](../../../argocd/projects/selfhosted.appproject.yaml) matching only application `forgejo`. Verify sync is blocked throughout the transfer and no sync is in progress. Otherwise Argo can recreate an empty PVC. Restore into the confirmed absent destination with the same selector and no namespace mapping. Require exactly one matching completed DataDownload and verify the actual binding and content independently. Remove the window only after verification, still under hold.
 4. For a cold restore put the held revision on remote `master` before [handoff](#rehydrate-the-primary-and-hand-off). Follow the [cold lock and writer checks](#bootstrap-a-fresh-control-plane), destination checkpoints and [remote commit check](../../../ansible/roles/platform/tasks/verify_remote_revision.yml).
 
+The [handoff](../../../ansible/roles/platform/tasks/release_root.yml)
+acquires the [storage lock](../../../ansible/roles/platform/tasks/with_storage_lock.yml).
+For first release, [start_gitops](../../../ansible/roles/platform/tasks/start_gitops.yml)
+checks writers before and after storage verification, then checks the remote
+revision before applying the root. A missing or replaced lock, an Argo owner,
+a claim consumer or a moved remote must stop first release. The runner has
+no claim, so check its hold separately in the captured revision and confirm
+no runner pod exists. Verify the commissioned ExternalSecret is still in
+the held revision. Keep both applications held if any check is inconclusive.
+
 ### Resume Forgejo
 
 On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Restore only the compatible server controller in private mode. Keep the Service, routes and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, reconcile registrations **before** reopening routes.

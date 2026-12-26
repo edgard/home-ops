@@ -11,7 +11,7 @@ defaultPodOptions:
 controllers:
   main:
     # Set false during maintenance to withdraw the poller and its mounts.
-    enabled: &running true
+    enabled: &running false
     type: deployment
     replicas: 1
     strategy: Recreate

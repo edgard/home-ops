@@ -6,7 +6,7 @@ Status: current. Reviewed against: `cabb73f0` and this revision.
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
 serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
 on the private Gateway. Use HTTPS for Git. The [owner runner](forgejo-runner.md)
-serves trusted repositories with Actions explicitly enabled.
+is held for the maintenance rehearsal.
 Keep existing remotes until a stopped backup and an
 [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
 have passed. Do not initialize a replacement volume during recovery.
@@ -94,6 +94,12 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   first. Reverse the table changes, moving the TCPRoute back and preserving
   the app descriptor, claim, key references and configuration. Verify two
   reconciliations with no writer or pod and the same UID, PV and CSI handle.
+  Keep a commissioned runner's ExternalSecret and independent registration
+  record throughout. The original installation predates that mapping, so
+  start maintenance from current master. For cold recovery, merge both
+  holds before handing storage back to Argo. Keep the runner off until
+  [the server and registration checks](../../operations/velero-recovery.md#resume-forgejo)
+  pass.
   Use the [recovery sequence](../../operations/velero-recovery.md#hold-and-replace-production-data)
   for backups and data replacement.
 
