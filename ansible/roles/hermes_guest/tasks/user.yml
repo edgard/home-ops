@@ -7,6 +7,7 @@
   loop:
     - .ssh
     - .local/bin
+    - .local/lib/node_modules
     - .codex
     - .hermes
     - .config/systemd/user/hermes-gateway.service.d
@@ -35,6 +36,7 @@
     content: |
       [Service]
       ExecCondition=/usr/local/bin/hermes-check-projects
+      Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
       Environment=DOCKER_HOST=unix://%t/docker.sock
 
 - name: Install the guest health timer and oneshot service

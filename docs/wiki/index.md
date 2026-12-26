@@ -115,4 +115,4 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Workstations
 
-- [Hermes](apps/workstations/hermes.md) · [Launcher checks](operations/hermes-launch.md)
+- [Hermes](apps/workstations/hermes.md) · [Launcher checks](operations/hermes-launch.md) · [Guest networking and sign-in](apps/workstations/hermes.md#enroll-private-access)

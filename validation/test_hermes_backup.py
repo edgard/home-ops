@@ -19,6 +19,7 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
     raw, docs = tmp_path / "private.zip", tmp_path / "Documents"
     docs.mkdir()
     (docs / "saved.txt").write_text("saved document")
+    (docs / "browser-report.odt").write_bytes(b"saved report")
     project = tmp_path / "projects.txt"
     project.write_text("private worktree")
     (docs / "linked.txt").symlink_to(project)
@@ -32,7 +33,8 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
             "config.yaml", "model: {default: gpt-test, api_key: synthetic-secret}"
         )
         archive.writestr("cron/jobs.json", '{"jobs":[{"enabled":false}]}')
-        archive.writestr("skills/example/SKILL.md", "restored skill")
+        archive.writestr("skills/browser-automation/SKILL.md", "restored skill")
+        archive.writestr("skills/browser-profile/session.json", "synthetic-secret")
         archive.writestr("memories/MEMORY.md", "remember this")
         for path in (
             ".env",
@@ -42,7 +44,7 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
             "browser-profile/Cookies",
         ):
             archive.writestr(path, "synthetic-secret")
-    publisher.publish(raw, docs, tmp_path, tmp_path)
+    publisher.publish(raw, docs, tmp_path)
     return publisher, hermes_capture, tmp_path / "current"
 
 
@@ -51,10 +53,11 @@ def test_export_excludes_logins_projects_and_partial_replacements(export, tmp_pa
     with zipfile.ZipFile(current / "export.zip") as archive:
         assert set(archive.namelist()) == {
             "Documents/saved.txt",
+            "Documents/browser-report.odt",
             "state.db",
             "config.yaml",
             "cron/jobs.json",
-            "skills/example/SKILL.md",
+            "skills/browser-automation/SKILL.md",
             "memories/MEMORY.md",
         }
         assert archive.read("Documents/saved.txt") == b"saved document"
@@ -65,12 +68,32 @@ def test_export_excludes_logins_projects_and_partial_replacements(export, tmp_pa
     before = current.resolve()
     (tmp_path / "Documents/saved.txt").write_text("access_token=synthetic-secret")
     with pytest.raises(ValueError, match="credential"):
-        publisher.publish(
-            tmp_path / "private.zip", tmp_path / "Documents", tmp_path, tmp_path
-        )
-    with pytest.raises(ValueError, match="Unpaused"):
-        publisher.sanitize("cron/jobs.json", b'{"jobs":[{"enabled":true}]}', tmp_path)
+        publisher.publish(tmp_path / "private.zip", tmp_path / "Documents", tmp_path)
     assert current.resolve() == before
+
+
+@pytest.mark.parametrize(
+    "name,body,error",
+    [
+        ("cron/jobs.json", b'{"jobs":[{"enabled":true}]}', "Unpaused"),
+        ("state.db", b"truncated", "SQLite"),
+    ],
+)
+def test_reject_invalid_state_even_with_matching_checksum(export, name, body, error):
+    _, capture, current = export
+    archive = current / "export.zip"
+    manifest = current / "manifest.json"
+    with zipfile.ZipFile(archive) as source:
+        contents = {key: source.read(key) for key in source.namelist()}
+    contents[name] = body
+    with zipfile.ZipFile(archive, "w") as target:
+        for key, value in contents.items():
+            target.writestr(key, value)
+    data = json.loads(manifest.read_bytes())
+    data.update(bytes=archive.stat().st_size, sha256=capture.digest(archive))
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=error):
+        capture.inspect_export(current)
 
 
 def test_stale_interrupted_repeated_and_older_freeze(export, tmp_path, monkeypatch):
