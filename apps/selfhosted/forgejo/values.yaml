@@ -11,10 +11,9 @@ defaultPodOptions:
     seccompProfile:
       type: RuntimeDefault
 
-# Held until enrollment. See the operator sequence in the Forgejo wiki.
 controllers:
   main:
-    enabled: false
+    enabled: true
     type: deployment
     replicas: 1
     strategy: Recreate
