@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Pause Forgejo Actions before the stopped backup
+
+Held the [runner](apps/selfhosted/forgejo-runner.md) with its registration
+intact. Keep [Git](apps/selfhosted/forgejo.md) available until the queue is
+empty and the runner is absent across two reconciliations.
+
 ## [2026-12-27] revision | Start Hermes and its desktop automatically
 
 Documented [automatic startup](apps/workstations/hermes.md#automatic-startup),
