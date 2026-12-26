@@ -15,8 +15,9 @@ for disk work. After admission, use `Manual` for the pilot.
 Start it deliberately after a stop or node restart. First confirm both
 claims are Bound and the launch checks are installed. Use
 `virtctl -n workstations start hermes` once. A stopped guest stays stopped.
-Keep capture suspended until enrollment and leave automatic startup disabled
-through the client, coding and recovery drills. For storage changes or a
+The [daily SSD capture](../backup-system/backup-checks.md#hermes-ssd-export)
+needs a fresh export after each boot. Suspend it before a planned stop.
+Leave automatic startup disabled through the client, coding and recovery drills. For storage changes or a
 cold handoff, first return the desired state to `Halted` in Git.
 
 ## Admit the disks

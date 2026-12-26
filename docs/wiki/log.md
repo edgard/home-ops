@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Enroll the daily Hermes capture
+
+Updated the [workstation procedure](apps/workstations/hermes.md),
+[capture and credential checks](apps/backup-system/backup-checks.md#hermes-ssd-export)
+and [backup architecture](architecture/backup-recovery.md#workstation-enrollment).
+The projects disk remains outside backup coverage.
+
 ## [2026-12-26] revision | Restore the scheduled mirror
 
 Added [post-run checks](apps/backup-system/backup-store.md#run-a-manual-mirror)
