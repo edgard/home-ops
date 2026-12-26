@@ -15,6 +15,11 @@ Held the [runner](apps/selfhosted/forgejo-runner.md) with its registration
 intact. Keep [Git](apps/selfhosted/forgejo.md) available until the queue is
 empty and the runner is absent across two reconciliations.
 
+## [2026-12-27] revision | Sequence the Hermes desktop after clock sync
+
+Documented the bounded [startup wait](apps/workstations/hermes.md#share-the-screen)
+and how to confirm that Hermes recognizes the display.
+
 ## [2026-12-27] revision | Start Hermes and its desktop automatically
 
 Documented [automatic startup](apps/workstations/hermes.md#automatic-startup),

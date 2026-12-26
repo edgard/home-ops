@@ -7,6 +7,8 @@ Type=oneshot
 RemainAfterExit=yes
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecCondition=/usr/local/bin/hermes-check-projects
+# A clock step changes the process start time Hermes uses to identify Xfce.
+ExecStartPre=-/usr/bin/timeout 90s /usr/lib/systemd/systemd-time-wait-sync
 ExecStart=%h/.local/bin/hermes computer-use screen start
 ExecStop=%h/.local/bin/hermes computer-use screen stop
 
