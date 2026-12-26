@@ -1,24 +1,22 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `1e93e73c` and this revision.
+Status: current. Reviewed against: `691df7b4` and this revision.
 
 The gateway, browser profile, desktop tools and documents live on the SSD.
 Keep repositories and worktrees on the separate projects disk. Push changes
 worth keeping after review. Project files have no backup. Keep Dot available
 until the private, disconnected and recovery checks pass.
 
-## Pilot operation
+## Automatic startup
 
-Keep the [VM](../../../../apps/workstations/hermes/values.yaml) at `Halted`
-for disk work. After admission, use `Manual` for the pilot.
-Start it deliberately after a stop or node restart. First confirm both
-claims are Bound and the launch checks are installed. Use
-`virtctl -n workstations start hermes` once. A stopped guest stays stopped.
+The [VM](../../../../apps/workstations/hermes/values.yaml) uses `Always`.
+KubeVirt brings it back after guest poweroff or node restart. Each new
+launcher must pass the [disk checks](../../operations/hermes-launch.md).
+For a persistent stop, disk work or cold handoff, set `Halted` in Git.
+Use `Manual` for controlled starts during first enrollment or recovery.
 The [daily SSD capture](../backup-system/backup-checks.md#hermes-ssd-export)
 needs a fresh export after each boot. Suspend it before a planned stop.
-Leave automatic startup disabled through the client, coding and recovery drills. For storage changes or a
-cold handoff, first return the desired state to `Halted` in Git.
 
 ## Admit the disks
 
@@ -235,8 +233,12 @@ Check `hermes computer-use status` and `hermes tools --summary`. Ensure
 Computer Use and the local browser are enabled for the active agent. Use
 `hermes tools` to enable either if needed. Open
 [Agent Screen](https://hermesagent.com/docs/user-guide/features/bot-screen)
-in Desktop. A headed browser or Computer Use request starts Xfce on demand.
-Check `hermes computer-use screen status` while it runs.
+in Desktop. The [screen service](../../../../ansible/roles/hermes_guest/files/hermes-screen.service)
+starts Xfce through the lingering user manager before the gateway. Both
+check the projects mount. Restarting the gateway leaves the desktop running.
+Check `hermes computer-use screen status` for the actual display. The unit
+reports whether the start command succeeded. To recreate a stopped screen,
+run `systemctl --user restart hermes-screen.service` as `hermes`.
 
 Use **Take over** to complete a disposable browser sign-in. Only browser
 and Computer Use calls pause. Stop other same-user activity before entering
@@ -296,7 +298,7 @@ requires fresh logins. Re-clone projects if their disk was lost.
 
 Drain tasks, stop scheduled activity, and capture a final verified SSD
 export and Kopia snapshot while reachable. Suspend only the Hermes job.
-Stop the gateway and rootless Docker, then reconcile `Halted`. Verify
+Stop the gateway, screen and rootless Docker, then reconcile `Halted`. Verify
 there is no VMI or running launcher and that both PVs still say `Retain`.
 If unreachable, record the last verified snapshot and mirror instead of
 claiming a final capture. Disable the guest's tailnet device and credentials

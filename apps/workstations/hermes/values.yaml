@@ -13,7 +13,7 @@ rawResources:
         annotations:
           argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
       spec:
-        runStrategy: Manual
+        runStrategy: Always
         template:
           metadata:
             annotations:
