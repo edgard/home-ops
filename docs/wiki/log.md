@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Activate the Forgejo runner
+
+Updated [private Git hosting](apps/selfhosted/forgejo.md) and
+[runner operation](apps/selfhosted/forgejo-runner.md) for a single owner
+registration with two Linux labels and one Docker daemon.
+
 ## [2026-12-26] revision | Enroll the Forgejo runner
 
 Documented [first registration](operations/secrets-maintenance.md#forgejo-runner-credentials)

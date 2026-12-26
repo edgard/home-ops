@@ -10,8 +10,8 @@ defaultPodOptions:
 
 controllers:
   main:
-    # Hold until owner enrollment and credential delivery have been verified.
-    enabled: &running false
+    # Set false during maintenance to withdraw the poller and its mounts.
+    enabled: &running true
     type: deployment
     replicas: 1
     strategy: Recreate

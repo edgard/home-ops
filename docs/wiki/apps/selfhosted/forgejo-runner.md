@@ -5,12 +5,19 @@ Status: current. Reviewed against: `9f9d77ed` and this revision.
 
 ## Commission the runner
 
-The application starts on hold. The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml)
-keep its nonsecret configuration and omit the Deployment. Only the native
-Docker sidecar is privileged. A job with [Docker access](https://forgejo.org/docs/latest/admin/actions/docker-access/)
+The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml) enable one
+owner runner with a private Docker daemon. Use `ubuntu-latest` for Ubuntu
+26.04 or `ubuntu-24.04` for Ubuntu 24.04. Both run Linux on amd64 and share
+one job slot. Push over HTTPS to a trusted private repository with Actions
+enabled. Keep workflows in `.github/workflows` for GitHub discovery as well.
+
+Only the native Docker sidecar is privileged. A job with [Docker access](https://forgejo.org/docs/latest/admin/actions/docker-access/)
 can control that daemon and potentially the Talos node. Assume it can reach
 the LAN and cluster. Trust must extend to service images, dependencies and
 third-party actions.
+
+For a new installation, start with `&running false` and the credential
+mapping outside `manifests/`. The configuration remains available on hold.
 
 1. Verify [private hosting and recovery](forgejo.md) first. Check actual node
    CPU, memory and ephemeral storage headroom against the requests and limits
@@ -25,7 +32,7 @@ third-party actions.
    enrollment follow the [operator procedure](../../operations/secrets-maintenance.md#forgejo-runner-credentials).
    Verify exactly one persistent user registration at
    `/user/settings/actions/runners` and match its UUID to the private record.
-4. Reconcile the [credential mapping](../../../../apps/selfhosted/forgejo-runner/manifests/forgejo-runner-credentials.externalsecret.yaml)
+4. Restore and reconcile the [credential mapping](../../../../apps/selfhosted/forgejo-runner/manifests/forgejo-runner-credentials.externalsecret.yaml)
    with the runner held. Require a Ready ExternalSecret. If needed, use
    [secret refresh](../../operations/secrets-maintenance.md). Privately compare
    the delivered UUID and SHA-256 of the token with the registration record.
@@ -96,7 +103,7 @@ the amd64 jobs over private HTTPS on Talos when commissioning.
 
 ## Compatibility record and acceptance checks
 
-Cluster workflow results are **unverified** until commissioning. Use a private
+Verify each workflow on the cluster before migrating it. Use a private
 disposable repository, preserving production remotes and release workflows.
 For each check record server, runner, job image and tool versions, pinned
 action URLs and commits, event SHA, run link, outcome and minimal required
