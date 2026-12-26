@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Restore Forgejo client routing and uptime checks
+
+Restored the original [routes](architecture/networking.md#private-git-access)
+and generated uptime expectation after private checks on the original claim.
+Leave the [runner](apps/selfhosted/forgejo-runner.md) stopped until Git and
+the owner registration pass verification.
+
 ## [2026-12-27] revision | Start Forgejo on loopback after the stopped backup
 
 Enabled only the [server controller](apps/selfhosted/forgejo.md#release-and-hold)

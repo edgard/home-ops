@@ -7,7 +7,7 @@ Status: current. Reviewed against: `f8f30bde` and this revision.
 
 The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml) hold
 the owner runner for maintenance. Preserve its registration and ExternalSecret.
-The server is in private checks. When polling resumes, the
+The server stays available until its own hold. When polling resumes, the
 runner starts a new private Docker daemon. Use `ubuntu-latest` for Ubuntu
 26.04 or `ubuntu-24.04` for Ubuntu 24.04. Both run Linux on amd64 and share
 one job slot. Push over HTTPS to a trusted private repository with Actions

@@ -38,8 +38,8 @@ therefore reaches the same SSH server when the route is active. Verify the
 Forgejo host key independently and keep key authentication required on the LAN.
 
 The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) selects flat
-manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/stages/forgejo.tcproute.yaml)
-is staged outside discovery during maintenance. When enabled it attaches to `forgejo-ssh` and
+manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
+attaches to `forgejo-ssh` and
 forwards to port 2222 of the Forgejo Service. The HTTPRoute supplies the
 DNS name for both protocols. For a hold, move the TCPRoute back and
 withdraw the HTTPRoute. Verify that neither route remains after Argo sync.
