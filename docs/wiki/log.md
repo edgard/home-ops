@@ -10,6 +10,12 @@ the [private screen](apps/workstations/hermes.md#share-the-screen) and
 planned stops for [upgrades](apps/kubevirt/kubevirt.md#storage-recovery-and-upgrades)
 and [cold recovery](operations/velero-recovery.md#keep-workstation-storage-separate).
 
+## [2026-12-27] revision | Verify the replacement runner and private packages
+
+Recorded the [held replacement, cache and registry checks](apps/selfhosted/forgejo-runner.md#held-replacement-and-private-registry)
+and clarified the [Gateway check](operations/velero-recovery.md#resume-forgejo)
+during staged recovery.
+
 ## [2026-12-27] revision | Check user processes during Hermes recovery
 
 Clarified the [isolated boot check](operations/velero-recovery.md#keep-workstation-storage-separate)
