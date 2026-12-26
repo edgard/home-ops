@@ -68,6 +68,7 @@ controllers:
   mirror:
     type: cronjob
     cronjob:
+      suspend: true
       schedule: "0 6 * * *"
       timeZone: Europe/Warsaw
       concurrencyPolicy: Forbid

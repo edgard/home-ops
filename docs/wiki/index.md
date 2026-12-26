@@ -47,7 +47,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Backup system
 
-- [Backup store and B2 mirror](apps/backup-system/backup-store.md)
+- [Backup store and B2 mirror](apps/backup-system/backup-store.md) · [Manual mirror](apps/backup-system/backup-store.md#run-a-manual-mirror)
 - [Velero](apps/backup-system/velero.md)
 - [Backup checks and workstation maintenance](apps/backup-system/backup-checks.md)
 

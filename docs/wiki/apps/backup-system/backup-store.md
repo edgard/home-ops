@@ -105,6 +105,8 @@ A successful retry of an old snapshot leaves the replica overdue. Verify
 the next fresh run. On rollout, let active Jobs finish first. An existing
 mirror can alert until the first verified run publishes the new metric.
 
+### Run a manual mirror
+
 Prefer the automatic retry from the retained snapshot. For an immediate
 manual retry, first suspend the CronJob through GitOps and confirm
 `.spec.suspend` is true on the live CronJob. Enumerate Jobs with the mirror
@@ -130,6 +132,12 @@ kubectl -n backup-system wait --for=condition=complete job/backup-store-mirror-r
 For [Hermes](backup-checks.md#confirm-the-offsite-generation), keep the
 successful local capture proof. Match its generation and digest against a
 receipt-pinned restore. A successful retry can still publish an older freeze.
+For a small drill, expose only the historical bucket through a read-only
+[rclone S3 server](https://rclone.org/commands/rclone_serve_s3/) bound to
+loopback in isolated scratch space. Use temporary authentication, a fresh
+Kopia cache and a read-only S3 connection to the `workstations` directory
+as its own bucket. Verify the enrollment and repository descriptor before
+connecting. This avoids staging unrelated workstation contents.
 
 An interrupted sync can expose a mixture of generations at the bucket head.
 Use the external receipt's B2 **server upload timestamp**, including

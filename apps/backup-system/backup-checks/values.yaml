@@ -155,6 +155,7 @@ controllers:
             fetch() {
               rclone copyto --config=/dev/null --retries=1 --max-transfer="$3" --cutoff-mode=cautious \
                 --sftp-host=hermes.workstations.svc.cluster.local --sftp-user=hermes-transfer \
+                --sftp-host-key-algorithms=ssh-ed25519 \
                 --sftp-key-file=/keys/id_ed25519 --sftp-known-hosts-file=/keys/known_hosts \
                 --sftp-shell-type=none --sftp-disable-hashcheck ":sftp:/data/current/$1" "/inbox/$2"
             }
