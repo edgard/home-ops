@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Hold Actions before Forgejo maintenance
+
+Withdrew the [poller](apps/selfhosted/forgejo-runner.md) while retaining
+its credential mapping. Clarified [cold handoff checks](operations/velero-recovery.md#hold-and-replace-production-data)
+and [the two holds](apps/selfhosted/forgejo.md#release-and-hold).
+
 ## [2026-12-26] revision | Enroll the daily Hermes capture
 
 Updated the [workstation procedure](apps/workstations/hermes.md),
