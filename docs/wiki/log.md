@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Verify private Forgejo access
+
+Recorded [checks for DNS and disabled signup](apps/selfhosted/forgejo.md#acceptance)
+after verifying both Gateway routes and the health probe.
+
 ## [2026-12-26] revision | Route private Forgejo traffic
 
 Updated [Forgejo](apps/selfhosted/forgejo.md) and [private Git access](architecture/networking.md#private-git-access)

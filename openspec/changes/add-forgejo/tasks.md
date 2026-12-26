@@ -13,7 +13,7 @@ These are implementation tasks. Use reviewed branches from current master. For e
 
 ## 2. SSH and durable recovery
 
-- [ ] 2.1 Check port availability and the installed TCPRoute version. Add the scoped Gateway listener and route to embedded SSH. Verify accepted routes and resolved backends, plus continued service on unrelated HTTP and HTTPS routes.
+- [x] 2.1 Check port availability and the installed TCPRoute version. Add the scoped Gateway listener and route to embedded SSH. Verify accepted routes and resolved backends, plus continued service on unrelated HTTP and HTTPS routes.
 - [ ] 2.2 Review `task tf:plan` for only the owner SSH grant to the Gateway. Apply through the existing infrastructure workflow. Verify allowed and denied tailnet access, unchanged DNS and web grants, and no public endpoint. Update `architecture/networking.md` and `architecture/terraform.md`.
 - [ ] 2.3 Verify the SSH fingerprint independently, enroll the public key and reject an unknown key. Push a commit and tag via SSH, clone and push over HTTPS, then fetch over SSH from the other network. Compare object IDs and advertised URLs. Test a representative large transfer.
 - [ ] 2.4 Create disposable issue, attachment, LFS and Actions secret samples. Record checksums and verify restart persistence. Verify a completed scheduled DataUpload, its offsite generation and missing-upload detection. Associate each tested recovery point with the source claim, snapshot ID, server version and matching key record.

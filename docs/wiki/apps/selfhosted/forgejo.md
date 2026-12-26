@@ -1,7 +1,7 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `292b4c5d` and this revision.
+Status: current. Reviewed against: `cabb73f0` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
 serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
@@ -97,6 +97,22 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   for backups and data replacement.
 
 ## Acceptance
+
+Check `https://git.edgard.org/api/healthz` with normal TLS verification
+from the LAN and a pod. If a client cached a failed DNS lookup during the
+hold, compare its resolver with [private DNS](../../architecture/networking.md#private-git-access).
+Use the current Gateway address to distinguish a DNS delay from a routing
+failure. The following check keeps the hostname and certificate validation.
+
+```sh
+gateway=$(kubectl --context admin@homelab -n platform-system get gateway gateway \
+  -o jsonpath='{.metadata.annotations.external-dns\.kubernetes\.io/target}')
+curl -fsS --resolve "git.edgard.org:443:${gateway:?}" https://git.edgard.org/api/healthz
+```
+
+Retry without `--resolve` before relying on DNS. Check the content of
+`/user/sign_up`. Forgejo can return HTTP 200 with a registration-disabled
+notice and no username or password inputs.
 
 Sign in at `https://git.edgard.org`, replace the temporary password and
 verify the owner's profile is private. Check the installer is locked,
