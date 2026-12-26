@@ -8,6 +8,12 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 Clarified the [isolated boot check](operations/velero-recovery.md#keep-workstation-storage-separate)
 for a lingering user whose runtime directory exists while services are stopped.
 
+## [2026-12-27] revision | Resume the Forgejo runner after two reconciliations
+
+Released the [original registration](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
+after [private Git](apps/selfhosted/forgejo.md) stayed available during
+the runner hold. Added checks for a replacement pod and its cache.
+
 ## [2026-12-27] revision | Verify Forgejo recovery and runner isolation
 
 Recorded [upgrade and rollback tests](apps/selfhosted/forgejo.md#upgrade-rehearsal),
