@@ -96,7 +96,13 @@ The workstation SHALL let Hermes delegate to Codex CLI from the running gateway,
 
 ### Requirement: Recoverable guest state
 
-The workstation SHALL provide a daily, monitored recovery point for selected SSD state on ZFS with verifiable offsite replication. The entire projects disk SHALL be excluded from backup.
+While commissioned and outside planned maintenance, the workstation SHALL provide a daily, monitored recovery point for selected SSD state on ZFS with verifiable offsite replication. Backups SHALL exclude reusable credentials, browser sessions and the entire projects disk.
+
+#### Scenario: Backup exclusions
+
+- **WHEN** a guest with test credentials and a signed-in browser backs up a documents directory containing a saved document and a link to a unique file on the projects disk
+- **THEN** the published export, local snapshot and matching offsite copy contain the saved document
+- **AND** none contains the test credentials, browser session data, projects file or link into the projects disk
 
 #### Scenario: Stale or incomplete capture
 
@@ -113,6 +119,7 @@ The workstation SHALL provide a daily, monitored recovery point for selected SSD
 
 - **WHEN** the operator rebuilds Debian and restores a verified backup
 - **THEN** conversations, memories, skills, saved documents, schedules and sanitized settings can be recovered without overwriting an intact projects disk
+- **AND** before re-enrollment neither Hermes nor Codex CLI can use the previous ChatGPT sessions and the browser has no restored login
 - **AND** restored routines stay paused until the operator verifies identity, signs in again and confirms a single active gateway
 
 #### Scenario: Projects disk loss
@@ -120,6 +127,12 @@ The workstation SHALL provide a daily, monitored recovery point for selected SSD
 - **WHEN** the operator replaces the projects disk
 - **THEN** the SSD state is preserved and the operator can re-clone repositories from their remotes
 - **AND** no project files are restored from backup and local-only work may be lost
+
+#### Scenario: Planned maintenance and return
+
+- **WHEN** the operator explicitly places Hermes on maintenance hold beyond the normal backup deadline
+- **THEN** only Hermes availability and capture alerts pause, while other workstation checks and offsite replication continue
+- **AND** monitoring resumes when the hold ends and reports backup health only after verifying a new export created after restart
 
 #### Scenario: Degraded operation
 

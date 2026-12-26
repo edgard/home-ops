@@ -56,9 +56,17 @@ The platform SHALL require verified physical targets, bounded space, exclusive a
 
 #### Scenario: Cold platform recovery
 
-- **WHEN** verified recovery precedes installation of the virtualization APIs or either expected workstation claim is absent or awaiting admission
+- **WHEN** cold recovery precedes installation of the virtualization APIs or finds absent or pending workstation claims
+- **AND** neither workstation volume is bound or available for automatic binding
 - **THEN** the rest of the platform can recover without creating a replacement disk or booting an unverified guest
 - **AND** discovery errors, unexpected bindings and missing required APIs still fail verification
+
+#### Scenario: Existing volumes during cold recovery
+
+- **WHEN** either workstation volume is already bound or could bind as soon as GitOps creates its claim
+- **THEN** first GitOps release requires a verified persistent stop and rejects any volume that could bind without the approved claim UID
+- **AND** the guest stays stopped until explicit admission verifies both disks and their current claim identities
+- **AND** routine reconciliation of an already commissioned workstation does not require readmission
 
 #### Scenario: Retained system disk
 
