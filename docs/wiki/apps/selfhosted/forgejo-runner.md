@@ -144,6 +144,41 @@ These results cover Forgejo 17.0.5 and Runner 13.3.0.
   curl -fsS --retry 5 --retry-all-errors --retry-delay 1 http://exporter:9579/health
   ```
 
+## Recovery and job isolation results
+
+In a disposable ARM64 setup with the shipped supervisor, a second job
+waited without an assigned task while its predecessor held a checkout,
+running container, image, named volume, network and Buildx builder. The
+first step found no residue after success, failure, cancellation or a
+runner-only crash. A deliberately inaccessible workspace kept the next
+job queued through repeated cleanup failures. Correcting file access
+allowed automatic cleanup and execution. A crashed job still appeared
+running in Forgejo after its process died. Inspect the poller, engine and
+pending tasks before retrying or replacing a runner.
+
+An unrelated owner's push stayed unclaimed while approved jobs completed.
+A non-collaborator's fork required approval and received no task. The fork
+test used a limited synthetic owner to permit the fork. Production remains
+private. Keep Actions disabled for unreviewed repositories.
+
+On a disposable K3s deployment with an External Secrets test provider,
+restoring a pre-rotation database revived a retired registration. The
+private recovery checks rejected unknown registrations and stale or mixed
+pairs, including a Ready Secret with a mismatched token. Both pre-enrollment
+and pre-rotation restores needed a fresh registration. Each passed private
+Git checks, queue review and one job. A retired installation resumed Git
+without any eligible runner. A separate isolated copy left the source
+claim, keys, runner registration and delivered credentials unchanged.
+
+## Platform differences
+
+| Workflow | Result and action |
+| --- | --- |
+| Linux containers | Buildx produced verified linux/amd64 and linux/arm64 configurations in a single OCI archive. Follow nested indexes to the image configs. The amd64 node ran native images. Loading an arm64 image worked but running it returned an executable format error. No host binary handlers were changed. |
+| Action sources | Keep the verified GitHub checkout and cache commit pins. For artifact exchange the local tests used Forgejo v3 actions. Test GitHub artifact pins independently before migrating. |
+| Release automation | Keep GitHub release-please, GitHub API calls, GitHub CLI release management and GHCR publishing on GitHub until ported and authenticated for their own providers. A Forgejo repository token does not supply GitHub permissions. |
+| Identity and platforms | Keep Routesmith's GitHub-hosted and GitHub OIDC issuer checks intact. Use a provider-specific trust policy for any new release flow. This runner supplies neither macOS nor Windows. |
+
 ## Compatibility record and acceptance checks
 
 Verify each workflow on the cluster before migrating it. Use a private

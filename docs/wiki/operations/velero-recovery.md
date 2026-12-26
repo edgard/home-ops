@@ -154,6 +154,10 @@ the held revision. Keep both applications held if any check is inconclusive.
 
 On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Restore only the compatible server controller in private mode. Keep the Service, routes and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, reconcile registrations **before** reopening routes.
 
+- The disposable K3s rehearsal restored both pre-enrollment and pre-rotation
+  databases. The latter made a revoked registration valid again. Verify on
+  loopback before opening access. The drill used an External Secrets test
+  provider and a private Service. Keep the production Gateway checks below.
 - Inventory every runner eligible for the owner's repositories against the pre-maintenance revision and independent owner and UUID history. A backup can predate enrollment or revive a revoked identity. Stop on unknown registrations or uncertain history. Remove restored managed registrations. A retired or never commissioned runner must leave no eligible registration or poller.
 - For a commissioned runner, create exactly one fresh owner registration and [replace both delivered fields](secrets-maintenance.md#forgejo-runner-credentials). Privately compare the delivered pair to the new registration. Require rejection of superseded credentials and only the new UUID eligible. Keep access closed on partial delivery or any mismatch. Rehearse both pre-enrollment and pre-revocation restores on disposable data. A routine hold with unchanged data reuses the registration.
 - Restore normal serving, Service and routes, verify Git and unrelated Gateway traffic, and review pending jobs. Resume the [commissioned runner](../apps/selfhosted/forgejo-runner.md) last. Require one disposable job to finish and both applications to reconcile. Remove test fixtures.
