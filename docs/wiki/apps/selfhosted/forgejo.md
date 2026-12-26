@@ -1,15 +1,20 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `9f9d77ed` and this revision.
+Status: current. Reviewed against: `00fabe9a` and this revision.
 
-The GitOps source stays on GitHub. Both Forgejo applications start **held**.
-Argo creates the server configuration, credential mapping and retained ZFS
-claim. No server, route or runner is active in that state. Keep existing
-remotes until a stopped backup and an [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
+The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
+runs on loopback for private checks. Client routes and the runner remain
+disabled. Keep existing remotes until a stopped backup and an
+[isolated restore](../../operations/velero-recovery.md#recover-forgejo)
 have passed. Do not initialize a replacement volume during recovery.
 
 ## First installation
+
+Start from a [held revision](#release-and-hold), such as
+[the original installation](https://github.com/edgard/home-ops/pull/669).
+Argo keeps the server configuration, credential mapping and retained ZFS
+claim in place without running either application.
 
 1. Confirm this is a new installation. [Provision the six workload items](../../operations/secrets-maintenance.md#forgejo-server-enrollment)
    before merging the held revision. Keep the owner login in the personal
@@ -26,8 +31,12 @@ have passed. Do not initialize a replacement volume during recovery.
 ```sh
 app=apps/selfhosted/forgejo
 forgejo_kubectl() { kubectl --context admin@homelab -n selfhosted "$@"; }
-.venv/bin/python "$app/operator/enroll.py" pod | jq .
-.venv/bin/python "$app/operator/enroll.py" pod | forgejo_kubectl create -f -
+# Keep the time zone webhook from adding an extra init container.
+forgejo_idle_pod() {
+  .venv/bin/python "$app/operator/enroll.py" pod | jq '.metadata.annotations["k8tz.io/inject"]="false"'
+}
+forgejo_idle_pod | forgejo_kubectl create --dry-run=server -o yaml -f -
+forgejo_idle_pod | forgejo_kubectl create -f -
 forgejo_kubectl wait --for=condition=Ready pod/forgejo-enroll --timeout=5m
 forgejo_kubectl get pvc forgejo -o wide
 forgejo_kubectl get pvc forgejo -o jsonpath='{.metadata.uid}{"\n"}'

@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Start Forgejo on loopback
+
+Updated the [enrollment and private checks](apps/selfhosted/forgejo.md)
+for the first server start, including the idle pod admission check.
+Client routes and Actions polling remain disabled.
+
 ## [2026-12-26] revision | Stage private Forgejo hosting and Actions
 
 Documented [server enrollment](apps/selfhosted/forgejo.md), [SSH routing](architecture/networking.md),
