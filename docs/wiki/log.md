@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Start Forgejo on loopback after the stopped backup
+
+Enabled only the [server controller](apps/selfhosted/forgejo.md#release-and-hold)
+on the original claim. Leave the client routes and runner off while checking
+the installation, recovery samples and registration.
+
 ## [2026-12-27] revision | Withdraw Forgejo for a stopped backup
 
 Held the [server](apps/selfhosted/forgejo.md), [client routes](architecture/networking.md#private-git-access)
