@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Enroll the Forgejo runner
+
+Documented [first registration](operations/secrets-maintenance.md#forgejo-runner-credentials)
+and [credential delivery](apps/selfhosted/forgejo-runner.md#commission-the-runner)
+with polling held. Separated [HTTPS commissioning](apps/selfhosted/forgejo.md#acceptance)
+from later SSH enrollment.
+
 ## [2026-12-26] revision | Verify private Forgejo access
 
 Recorded [checks for DNS and disabled signup](apps/selfhosted/forgejo.md#acceptance)

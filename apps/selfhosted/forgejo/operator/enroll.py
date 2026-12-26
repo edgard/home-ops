@@ -106,6 +106,23 @@ def op(*args, body=None):
     return json.loads(run("op", "--format=json", *args, data=data))
 
 
+def create_password(scope, title, value):
+    item = op("item", "template", "get", "Password")
+    item.update(title=title, tags=["workload"])
+    # The Password template requires a built-in password. ESO reads /value.
+    (password,) = [
+        f
+        for f in item["fields"]
+        if f.get("purpose") == "PASSWORD" or f.get("id") == "password"
+    ]
+    require(password["type"] == "CONCEALED", "Unexpected Password template.")
+    password["value"] = value.decode()
+    item["fields"].append(
+        {"type": "CONCEALED", "label": "value", "value": value.decode()}
+    )
+    op("item", "create", *scope, "-", body=item)
+
+
 def credentials(provision):
     (vault,) = [v["id"] for v in op("vault", "list") if v["name"] == "Homelab"]
     scope = ("--vault", vault)
@@ -149,20 +166,7 @@ def credentials(provision):
         for key, title in missing.items():
             value = generate(key)
             validate(key, value)
-            item = op("item", "template", "get", "Password")
-            item.update(title=title, tags=["workload"])
-            # The Password template requires a built-in password. ESO reads /value.
-            (password,) = [
-                f
-                for f in item["fields"]
-                if f.get("purpose") == "PASSWORD" or f.get("id") == "password"
-            ]
-            require(password["type"] == "CONCEALED", "Unexpected Password template.")
-            password["value"] = value.decode()
-            item["fields"].append(
-                {"type": "CONCEALED", "label": "value", "value": value.decode()}
-            )
-            op("item", "create", *scope, "-", body=item)
+            create_password(scope, title, value)
             created[key] = value
         # A concurrent duplicate or a transformed field must block enrollment.
         values, references = credentials(False)
