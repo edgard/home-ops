@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Verify Forgejo recovery and runner isolation
+
+Recorded [upgrade and rollback tests](apps/selfhosted/forgejo.md#upgrade-rehearsal),
+[runner isolation and compatibility](apps/selfhosted/forgejo-runner.md#recovery-and-job-isolation-results)
+and [registration recovery](operations/velero-recovery.md#resume-forgejo).
+The tests used synthetic credentials for recovery and failure injection.
+
 ## [2026-12-26] revision | Hold Actions before Forgejo maintenance
 
 Withdrew the [poller](apps/selfhosted/forgejo-runner.md) while retaining

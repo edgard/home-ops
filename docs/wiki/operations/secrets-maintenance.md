@@ -129,7 +129,10 @@ fresh owner registration. Save the UUID and token from that registration in
 separate `Homelab` Password items `forgejo_runner_uuid` and `forgejo_runner_token`
 tagged `workload` with a concealed `value` field. Follow the
 [runner procedure](../apps/selfhosted/forgejo-runner.md) to refresh delivery.
-Compare both delivered fields privately and verify revoked identities fail
+Verify the delivered UUID and token together against the independent record.
+A Ready ExternalSecret alone can still deliver a mixed pair during rotation.
+Use a non-polling registration check over loopback and require the current
+pair to succeed. Confirm revoked identities fail
 before reopening routes. Inspect queued jobs before resuming polling last.
 For a retired or never commissioned runner, verify no eligible registration
 remains and keep it held.

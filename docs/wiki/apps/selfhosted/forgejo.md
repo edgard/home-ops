@@ -167,6 +167,21 @@ Check data and health before reopening access. An automated rollback may
 fail if the database is newer. Never override the schema check. Restore a
 compatible release or [the matching data and keys](../../operations/velero-recovery.md#resume-forgejo).
 
+## Upgrade rehearsal
+
+A disposable rootless installation upgraded from 16.0.7 to 17.0.4 and
+then to 17.0.5. The patch rollout required no separate hold. After
+migration, 16.0.7 refused to start. SQLite integrity, the 45 migration
+records and the installation identity survived rejection. Returning to
+17.0.5 on the migrated database and using 16.0.7 on the original stopped
+copy both passed private clone, tag and Git integrity checks.
+
+Backup rejection cases used synthetic archive records. The alert test
+replayed the observed failed probes through the uptime rule. Five failed
+samples fired it and two successes cleared it. Keep the [live stopped
+backup check](../../operations/velero-recovery.md#hold-and-replace-production-data)
+as a separate step for each major release.
+
 ## Sources
 
 - [Chart](../../../../apps/selfhosted/forgejo/app.yaml), [server values](../../../../apps/selfhosted/forgejo/values.yaml) and [bootstrap files](../../../../apps/selfhosted/forgejo/manifests/forgejo-bootstrap.configmap.jsonnet)
