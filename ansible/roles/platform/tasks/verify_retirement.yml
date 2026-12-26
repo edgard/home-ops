@@ -1,0 +1,13 @@
+---
+- name: Verify the selected Kubernetes context before teardown
+  ansible.builtin.import_tasks: target.yml
+
+- name: Check for retained workstation disks even if their Kubernetes objects are gone
+  ansible.builtin.import_tasks: storage_mounts.yml
+  vars:
+    platform_storage_mode: retire
+
+- name: Reject active guests, retained bindings or concurrent storage operations
+  ansible.builtin.import_tasks: workstation_idle.yml
+  vars:
+    platform_retirement: true

@@ -40,6 +40,26 @@ spec:
               if ($4=="/") for(i=7;i<NF;i++) if($i=="-" && $(i+1)=="zfs" && $(i+2)==src) ok=1
             } END {exit !(n==1 && ok)}' /proc/self/mountinfo || fail "Wrong mount for $1"
           }
+{% if platform_storage_mode | default('') == 'retire' %}
+          # A deleted PV does not retire the underlying directory or an unmounted dataset.
+          mountcheck dpool
+          datasets=$(zfs list -H -r -t filesystem,volume -o name dpool)
+          printf '%s\n' "$datasets" | awk '$1=="dpool" {pool=1} $1=="dpool/hermes-projects" {used=1}
+            END {exit !(pool && !used)}' || fail "Cannot confirm retirement of dpool/hermes-projects"
+          awk '$5=="/host/var" {n++
+              if ($4=="/") for(i=7;i<NF;i++) if($i=="-" && $(i+1)=="xfs") ok=1
+            }
+            $5=="/host/var/mnt" || $5 ~ "^/host/var/mnt/(hermes|dpool/hermes-projects)(/|$)" {hidden=1}
+            END {exit !(n==1 && ok && !hidden)}' /proc/self/mountinfo || fail "Cannot verify workstation mounts"
+          [ -d /host/var/mnt ] && [ ! -L /host/var/mnt ] || fail "Unexpected user volume root"
+          for dir in /host/var/mnt/hermes /host/var/mnt/dpool/hermes-projects; do
+            [ ! -L "$dir" ] || fail "Unexpected link at $dir"
+            [ -e "$dir" ] || continue
+            retained=$(find "$dir" ! -type d -print -quit)
+            [ -z "$retained" ] || fail "Retained workstation data at $dir"
+          done
+          exit 0
+{% endif %}
           mountcheck dpool/media
           mountcheck dpool/backups
 {% if platform_storage_mode | default('') in ['prepare', 'empty'] %}

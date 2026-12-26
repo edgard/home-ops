@@ -19,10 +19,15 @@
   register: platform_binding_inventory
 
 - name: Match the chart claims to current retained PVs, CSI records and on-disk datasets
+  vars:
+    workstation_values: apps/workstations/hermes/values.yaml
+    workstation_halted: >-
+      {{ workstation_values in platform_source.paths and
+         (lookup('file', platform_source_dir ~ '/' ~ workstation_values) | from_yaml).rawResources.hermes.manifest.spec.runStrategy == 'Halted' }}
   ansible.builtin.set_fact:
     platform_storage: >-
       {{ platform_claims | platform_storage_bindings(platform_binding_inventory.results, platform_mount_log.log,
-         platform_recovery_claims, platform_storage_mode) }}
+         platform_recovery_claims, platform_storage_mode, workstation_halted) }}
 
 - name: Inspect the mounted contents of every existing empty-site binding
   when: platform_storage_mode in ['prepare', 'empty']

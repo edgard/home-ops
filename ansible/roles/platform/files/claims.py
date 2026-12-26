@@ -8,7 +8,23 @@ from pathlib import Path
 
 import yaml
 
-STATIC = {("media", "media"), ("backup-system", "backup-store")}
+WORKSTATION = {
+    "hermes-root": ("128Gi", "/var/mnt/hermes/root"),
+    "hermes-projects": ("512Gi", "/var/mnt/dpool/hermes-projects/volume"),
+}
+STATIC = {("media", "media"), ("backup-system", "backup-store")} | {
+    ("workstations", name) for name in WORKSTATION
+}
+
+
+def workstation_claim(name):
+    return {
+        "storageClassName": "",
+        "volumeName": name,
+        "accessModes": ["ReadWriteOnce"],
+        "volumeMode": "Filesystem",
+        "resources": {"requests": {"storage": WORKSTATION[name][0]}},
+    }
 
 
 def managed_claims(documents, namespace=None):
@@ -24,6 +40,10 @@ def managed_claims(documents, namespace=None):
         key = ns, meta["name"]
         if not ns or (namespace and ns != namespace):
             raise ValueError(f"unexpected claim namespace: {key}")
+        if ns == "workstations" and key in STATIC:
+            if namespace is not None or spec != workstation_claim(key[1]):
+                raise ValueError(f"unexpected workstation binding: {key}")
+            continue
         if (
             namespace is None
             and key in STATIC

@@ -131,6 +131,13 @@ def check_velero_coverage(rendered_apps, raw):
         key = ns, doc["metadata"]["name"]
         require(key not in seen, f"duplicate PVC {key}")
         seen.add(key)
+        if ns == "workstations":
+            require(
+                doc in raw
+                and key in recovery["STATIC"]
+                and doc["spec"] == recovery["workstation_claim"](key[1]),
+                f"unexpected workstation PVC {key}",
+            )
         if key not in recovery["STATIC"]:
             expected[key] = {"storageClassName": "zfs-appdata"} | doc["spec"]
     for key in actual.keys() | expected.keys():
@@ -160,6 +167,10 @@ def check_velero_coverage(rendered_apps, raw):
     required_resources = {"persistentvolumeclaims", "datauploads.velero.io"}
     for name in ("velero-daily", "velero-monthly"):
         backup = schedules[name]
+        require(
+            "workstations" not in backup["includedNamespaces"],
+            f"{name}: workstation disks have separate recovery",
+        )
         require(
             backup["snapshotMoveData"] and backup["snapshotVolumes"] is False,
             f"{name}: expected policy-driven data movement",
