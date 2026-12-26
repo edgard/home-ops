@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `706fd3b9` and this revision.
+Status: current. Reviewed against: `ab95bc37` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -61,6 +61,14 @@ and Ansible collections. Tests performs locked Python synchronization without
 collections or native/operator CLIs. Format still needs OpenTofu for formatting.
 CI uploads available JUnit results after the Tests job, including on failure.
 Quality Gate requires Format, Lint and Tests to succeed.
+
+If Ansible Galaxy returns HTTP 5xx, the [CI toolchain](../../../.github/actions/setup-toolchain/action.yml)
+installs `kubernetes.core` from the commit behind its signed upstream tag.
+Ansible then checks the [original requirements](../../../ansible/requirements.yml)
+offline. Missing collections, mismatched versions and other installation
+errors fail Lint. When updating the collection, verify the upstream tag and
+compare its packaged files with the Galaxy release before updating the
+fallback commit. Local `task deps` continues to use Galaxy.
 
 Extensive implementation verification is allowed, but temporary tests/fixtures
 are removed before merge and evidence is summarized in the PR. Retain only small
