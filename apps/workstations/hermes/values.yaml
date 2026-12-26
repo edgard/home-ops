@@ -51,6 +51,8 @@ rawResources:
                       bus: virtio
                 interfaces:
                   - name: default
+                    # Preserve the address matched by Debian's first-boot network configuration.
+                    macAddress: "7a:9b:7a:d8:37:69"
                     masquerade: {}
                     ports:
                       - port: 22

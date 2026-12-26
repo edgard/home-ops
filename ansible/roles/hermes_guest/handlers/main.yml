@@ -1,4 +1,8 @@
 ---
+- name: Reload guest network
+  ansible.builtin.command: networkctl reload
+  changed_when: true
+
 - name: Reload ssh
   ansible.builtin.systemd_service:
     name: ssh

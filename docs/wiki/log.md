@@ -11,6 +11,13 @@ Documented [server enrollment](apps/selfhosted/forgejo.md), [SSH routing](archit
 and [trusted Docker jobs](apps/selfhosted/forgejo-runner.md). Both controllers
 start on hold pending operator verification.
 
+## [2026-12-26] revision | Verify guest networking and exports
+
+Documented the [guest network profile](architecture/networking.md),
+[private DNS checks](apps/workstations/hermes.md#enroll-private-access)
+and [archive checks](apps/backup-system/backup-checks.md#hermes-ssd-export)
+at each recovery step.
+
 ## [2026-12-26] revision | Verify the pilot SSH fingerprint
 
 Added [first-boot identity verification](apps/workstations/hermes.md#provision-the-guest)
