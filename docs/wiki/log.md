@@ -11,6 +11,11 @@ Documented [server enrollment](apps/selfhosted/forgejo.md), [SSH routing](archit
 and [trusted Docker jobs](apps/selfhosted/forgejo-runner.md). Both controllers
 start on hold pending operator verification.
 
+## [2026-12-26] revision | Keep Ansible lint running during Galaxy outages
+
+Documented the [CI fallback](architecture/validation.md) and its offline
+check against the requested Ansible collections.
+
 ## [2026-12-26] revision | Verify guest networking and exports
 
 Documented the [guest network profile](architecture/networking.md),
