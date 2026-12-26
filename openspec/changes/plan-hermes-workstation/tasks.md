@@ -39,7 +39,7 @@ These are future implementation tasks. Use reviewed PRs. In each PR update affec
 - [x] 4.5 Update `architecture/backup-recovery.md`, `architecture/uptime.md`, `apps/backup-system/backup-checks.md`, `apps/backup-system/backup-store.md`, `apps/backup-system/velero.md`, `apps/platform-system/grafana.md`, `operations/velero-recovery.md` and `operations/secrets-maintenance.md` where affected. Run backup, credential and wiki checks.
 - [x] 4.6 Rehearse cold sync in either app order and recovery with a retained OS. Verify disabled services before isolated boot, no duplicate work, restored SSH trust and a fresh capture. Test each disk loss independently using disposable media. Verify the replacement mount UUID and re-clone a sample repository after projects loss.
 - [x] 4.7 Rehearse rollback. Drain work, stop guest automation while reachable, verify a final SSD snapshot, reconcile Halted and confirm zero launchers, two retained disks and unaffected coverage. Check the unreachable-guest procedure.
-- [ ] 4.8 Only after pilot acceptance switch to Always in Git. Verify one returning gateway, projects, browser profile and schedules after restart. Keep Dot available.
+- [x] 4.8 Only after pilot acceptance switch to Always in Git. Verify one returning gateway, projects, browser profile and schedules after restart. Keep Dot available.
 
 ## Workflow follow-up
 
