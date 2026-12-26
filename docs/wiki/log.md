@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Check user processes during Hermes recovery
+
+Clarified the [isolated boot check](operations/velero-recovery.md#keep-workstation-storage-separate)
+for a lingering user whose runtime directory exists while services are stopped.
+
 ## [2026-12-27] revision | Verify Forgejo recovery and runner isolation
 
 Recorded [upgrade and rollback tests](apps/selfhosted/forgejo.md#upgrade-rehearsal),

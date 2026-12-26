@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `9f9d77ed` and this revision.
+Status: current. Reviewed against: `7a393bd1` and this revision.
 
 ## Keep workstation storage separate
 
@@ -19,8 +19,11 @@ timers, Docker service and socket, Tailscale, cron and export timer on the
 retained system. Inspect enabled user services and schedules. Disconnect
 the VM interface in Git and set `autoattachPodInterface: false` for the
 first isolated boot. Require a working rescue console before proceeding.
-Confirm the lack of connectivity and running jobs there. Restore the
-network and SSH access first, verify the host key and projects UUID, then
+Confirm only loopback is present and no jobs are running. With lingering
+enabled, systemd can create `/run/user/<uid>` even when the user manager
+is masked. Check `systemctl show "user@$(id -u hermes).service" -p LoadState -p ActiveState`
+and `ps -u hermes` to verify the manager is inactive and no user processes
+are running. Restore the network and SSH access first, verify the host key and projects UUID, then
 enable one gateway. Resume schedules only after checking for duplicate
 work. Verify a new [capture and mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export).
 
