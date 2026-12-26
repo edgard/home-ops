@@ -1,10 +1,12 @@
 # Envoy Gateway
 
-Purpose: serve the cluster's HTTPRoutes through the shared LAN gateway.
-Status: current. Reviewed against: `074926b6` and this revision.
+Purpose: route web traffic and Forgejo SSH through the shared LAN gateway.
+Status: current. Reviewed against: `9f9d77ed` and this revision.
 
 The controller watches the Envoy GatewayClass and creates the proxy Deployment
-and Service. Each [Gateway listener](../../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.gateway.yaml) allows HTTPRoutes to attach from application namespaces. Its HTTPS
+and Service. The [Gateway](../../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.gateway.yaml) accepts HTTPRoutes on its web listeners from all namespaces.
+Its [Forgejo SSH listener](../../architecture/networking.md#private-git-access)
+accepts only TCPRoutes from `selfhosted`. The HTTPS
 listeners use the Secret maintained by cert-manager. The chart's certgen hook
 creates separate credentials for controller-to-proxy communication.
 
@@ -16,7 +18,8 @@ together, compare the pinned proxy version with the controller's default.
 The proxy uses a Multus interface with a fixed IP and MAC. A single replica and
 the Recreate strategy release that interface before a replacement acquires it.
 Clients reach the pod's listener ports directly on the LAN, so the proxy binds
-the same low ports as the Service. Tailscale permits the web ports. The two
+the same low ports as the Service. Tailscale permits the web ports and
+[limits SSH to the tailnet owner](../../architecture/terraform.md#forgejo-ssh). The two
 read-only health endpoints are reachable on the trusted LAN. Proxy Prometheus
 metrics are disabled. The gateway timeout policy permits long-running requests.
 

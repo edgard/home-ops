@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `1e93e73c` and this revision.
+Status: current. Reviewed against: `9f9d77ed` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -44,6 +44,21 @@ The root module pins the Cloudflare provider version. The DNS module declares
 the provider source. When reviewing a provider upgrade, check `task tf:plan`
 for unexpected writes to unchanged records, as seen in the earlier
 [DNS refresh regression](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7396).
+
+## Forgejo SSH
+
+The [tailnet ACL](../../../terraform/tailscale.tf) allows only
+[`autogroup:owner`](https://tailscale.com/docs/reference/syntax/policy-file)
+to reach the Gateway's SSH port over TCP. This selector follows the
+tailnet Owner role. Test from an owner device off the LAN and confirm a
+different tailnet user's device cannot connect. LAN traffic bypasses this
+ACL. Forgejo still checks SSH keys on both paths.
+
+For rollout, review `task tf:plan` for a single policy update with the
+existing DNS, web and subnet routing rules intact. Apply through the
+normal OpenTofu workflow. The [Git route](networking.md#private-git-access)
+controls forwarding during maintenance. Retire the SSH rule if the port
+is released or reassigned.
 
 ## Sources
 

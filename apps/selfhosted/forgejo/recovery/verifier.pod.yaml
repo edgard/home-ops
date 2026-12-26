@@ -1,0 +1,138 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: forgejo-verifier
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: isolate
+      image: docker.io/nicolaka/netshoot:v0.17
+      command:
+        - "python3"
+        - "/recovery/isolate.py"
+      env:
+        - name: DRILL_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          add:
+            - "NET_ADMIN"
+          drop:
+            - "ALL"
+      volumeMounts:
+        - name: recovery
+          mountPath: /recovery
+          readOnly: true
+    - name: identity
+      image: &server codeberg.org/forgejo/forgejo:17.0.5-rootless
+      command:
+        - /bin/sh
+        - -ec
+        - |
+          actual=$(sha256sum /var/lib/gitea/.forgejo-identity)
+          test "${actual%% *}" = "${IDENTITY_SHA256:?}"
+          exec /bin/sh /bootstrap/start.sh verify
+      env:
+        - name: FORGEJO_DRILL
+          value: "true"
+        - name: IDENTITY_SHA256
+          valueFrom:
+            configMapKeyRef:
+              name: forgejo-evidence
+              key: IDENTITY_SHA256
+      securityContext: &unprivileged
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - "ALL"
+      volumeMounts:
+        - &snapshot
+          name: data
+          mountPath: /var/lib/gitea
+          readOnly: true
+        - &bootstrap
+          name: bootstrap
+          mountPath: /bootstrap
+          readOnly: true
+        - &keys
+          name: keys
+          mountPath: /keys
+          readOnly: true
+        - &runtime
+          name: runtime
+          mountPath: /run/forgejo
+    - name: database
+      image: docker.io/library/php:8.5.14-cli-alpine3.24
+      command:
+        - "php"
+        - "/recovery/check.php"
+      securityContext: *unprivileged
+      envFrom:
+        - configMapRef:
+            name: forgejo-evidence
+      volumeMounts:
+        - *snapshot
+        - name: keys
+          mountPath: /keys/SECRET_KEY
+          subPath: SECRET_KEY
+          readOnly: true
+        - name: recovery
+          mountPath: /recovery
+          readOnly: true
+  containers:
+    - name: forgejo
+      image: *server
+      command:
+        - "/usr/bin/dumb-init"
+        - "--"
+        - "/bin/sh"
+        - "/bootstrap/start.sh"
+        - "private"
+      env:
+        - name: FORGEJO_DRILL
+          value: "true"
+      securityContext: *unprivileged
+      readinessProbe:
+        exec:
+          command:
+            - "wget"
+            - "-q"
+            - "-O"
+            - "/dev/null"
+            - "http://127.0.0.1:3000/api/healthz"
+        timeoutSeconds: 4
+        periodSeconds: 5
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/gitea
+        - *bootstrap
+        - *keys
+        - *runtime
+  volumes:
+    - name: recovery
+      configMap:
+        name: forgejo-recovery
+    - name: bootstrap
+      configMap:
+        name: forgejo-bootstrap
+    - name: keys
+      secret:
+        secretName: forgejo-credentials
+    - name: runtime
+      emptyDir:
+        medium: Memory
+        sizeLimit: 4Mi
+    - name: data
+      persistentVolumeClaim:
+        claimName: forgejo
