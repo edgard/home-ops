@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Keep Ansible lint running during Galaxy outages
+
+Documented the [CI fallback](architecture/validation.md) and its offline
+check against the requested Ansible collections.
+
 ## [2026-12-26] revision | Verify guest networking and exports
 
 Documented the [guest network profile](architecture/networking.md),

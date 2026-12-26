@@ -61,7 +61,17 @@ runs:
       run: |
         uv sync --locked --python python
         if [ "${{ inputs.profile }}" = lint ]; then
-          .venv/bin/ansible-galaxy collection install -r ansible/requirements.yml -p .ansible/collections
+          galaxy=(.venv/bin/ansible-galaxy collection install -p .ansible/collections)
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          if ! "${galaxy[@]}" -r ansible/requirements.yml 2>&1 | tee "$log"; then
+            grep -Eq 'https://galaxy\.ansible\.com[ /)].*HTTP Code: 5[0-9]{2}' "$log" || exit 1
+            echo "::warning::Ansible Galaxy unavailable. Installing kubernetes.core from its pinned upstream commit."
+            # Signed kubernetes.core 7.0.0 tag. Recheck the requested versions before lint.
+            commit=a58580960110c95154d925dda47f7bfa1ac4aea5
+            "${galaxy[@]}" --offline "git+https://github.com/ansible-collections/kubernetes.core.git,$commit"
+            "${galaxy[@]}" --offline -r ansible/requirements.yml
+          fi
         fi
 
     - name: Install release-matched MetricsQL test runner
