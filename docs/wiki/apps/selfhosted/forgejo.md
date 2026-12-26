@@ -117,7 +117,12 @@ notice and no username or password inputs.
 Sign in at `https://git.edgard.org`, replace the temporary password and
 verify the owner's profile is private. Check the installer is locked,
 registration disabled and anonymous access to private content denied.
-Add the owner's public SSH key and verify the host fingerprint independently.
+Use HTTPS for initial Git and Actions checks. Verify a private push, tag,
+fresh clone, matching refs and an LFS download by checksum. Confirm those
+refs and bytes on an isolated restore before commissioning the runner.
+
+For later SSH acceptance, add the owner's public key and verify the host
+fingerprint independently.
 Push commits and a tag over SSH from the LAN, clone and push over HTTPS on
 the tailnet, then fetch over SSH and compare IDs. Check a large transfer,
 LFS checksums and rejection of an unknown key. Verify an unauthorized
@@ -129,7 +134,7 @@ units. Enable it per repository after reviewing workflows. Package visibility
 follows the [owner profile](https://forgejo.org/docs/latest/user/packages/#access-restrictions).
 Confirm it before any push. Test clean owner, anonymous and authenticated
 non-owner pulls as described in the [runner checks](forgejo-runner.md).
-Keep the runner held until recovery and server checks pass.
+Keep the runner held until the private HTTPS and isolated restore checks pass.
 
 ## Storage, updates and failure handling
 

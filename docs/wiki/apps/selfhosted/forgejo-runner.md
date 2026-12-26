@@ -21,18 +21,15 @@ third-party actions.
    Require [approval of external contributions](https://forgejo.org/docs/latest/user/actions/security-pull-request/).
    Prove an unrelated owner and an unapproved fork cannot run a job or obtain
    secrets before enabling normal workflows.
-3. At `/user/settings/actions/runners` create one [persistent user registration](https://forgejo.org/docs/latest/admin/actions/registration/).
-   Check each repository's eligible runners, including instance registrations.
-   Record the intended enrollment, owner, UUID history and revocations separately
-   from the database in a private operator record. Keep tokens out of that record.
-4. Save the UUID and token from this registration in separate Homelab Password
-   items tagged `workload` using the concealed `value` fields from the
-   [credential mapping](../../../../apps/selfhosted/forgejo-runner/stages/forgejo-runner-credentials.externalsecret.yaml).
-   Move that file from `stages/` to `manifests/` and update its link here in
-   the same PR. Leave the runner held. After merge and reconciliation, use
-   [secret refresh](../../operations/secrets-maintenance.md). Compare both
-   delivered fields with this pair privately, printing only pass or fail.
-   Verify the Secret mounts solely in the runner container.
+3. Check the owner, repository and instance runner inventories. For first
+   enrollment follow the [operator procedure](../../operations/secrets-maintenance.md#forgejo-runner-credentials).
+   Verify exactly one persistent user registration at
+   `/user/settings/actions/runners` and match its UUID to the private record.
+4. Reconcile the [credential mapping](../../../../apps/selfhosted/forgejo-runner/manifests/forgejo-runner-credentials.externalsecret.yaml)
+   with the runner held. Require a Ready ExternalSecret. If needed, use
+   [secret refresh](../../operations/secrets-maintenance.md). Privately compare
+   the delivered UUID and SHA-256 of the token with the registration record.
+   Report only pass or fail. Verify only the runner container mounts the Secret.
 5. Review the queue. Change `enabled: &running false` to `enabled: &running true`
    in a second PR. This includes all mounts. Confirm exactly one Ready pod,
    one online owner runner and one completed disposable job. Check Git and the

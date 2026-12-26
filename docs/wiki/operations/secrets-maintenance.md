@@ -102,6 +102,26 @@ mismatches against independent evidence before proceeding.
 
 Keep the intended owner scope, commissioning status and managed registration
 UUID history outside the server database. Keep tokens out of that record.
+
+For first enrollment only, verify the intended account owns the approved
+repositories and no eligible registration exists. Keep the runner held
+without its ExternalSecret. From the worktree root with 1Password unlocked
+run the [registration helper](../../../apps/selfhosted/forgejo/operator/enroll_runner.py)
+once, with the original server `identity` beside the new record.
+
+```sh
+.venv/bin/python -B apps/selfhosted/forgejo/operator/enroll_runner.py \
+  --owner edgard --evidence "$HOME/.local/share/home-ops/forgejo/runner.json"
+```
+
+The helper checks the server identity, creates one persistent owner runner
+via [offline registration](https://forgejo.org/docs/latest/admin/actions/registration/#offline-registration)
+with the token on stdin and verifies both concealed vault fields. The private
+record contains the UUID and a token digest. Preserve it even on failure.
+If interrupted, keep polling held, reconcile the record, registration and
+items privately and revoke incomplete registrations before trying again.
+Record commissioning only after the first successful job.
+
 For replacement or recovery hold polling and client routes. Review every
 eligible registration over the loopback connection, stop on unknown entries
 and revoke superseded registrations. For a commissioned runner create one
