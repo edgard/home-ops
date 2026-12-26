@@ -4,9 +4,9 @@ Purpose: host private repositories, issues, LFS, packages and Actions on the hom
 Status: current. Reviewed against: `cabb73f0` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
-runs on loopback with the original volume after a stopped backup. Keep
-the Service, [client routes](../../../../apps/selfhosted/forgejo/stages/forgejo.tcproute.yaml)
-and [owner runner](forgejo-runner.md) withdrawn until private checks pass.
+serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
+on the private Gateway. Use HTTPS for Git. The [owner runner](forgejo-runner.md)
+is held for the maintenance rehearsal.
 Keep existing remotes until a stopped backup and an
 [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
 have passed. Do not initialize a replacement volume during recovery.
