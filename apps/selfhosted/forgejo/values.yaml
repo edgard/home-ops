@@ -13,7 +13,7 @@ defaultPodOptions:
 
 controllers:
   main:
-    enabled: true
+    enabled: false
     type: deployment
     replicas: 1
     strategy: Recreate
@@ -99,7 +99,7 @@ controllers:
 
 service:
   main:
-    enabled: true
+    enabled: false
     controller: main
     forceRename: forgejo
     labels:
@@ -114,7 +114,7 @@ service:
 
 route:
   main:
-    enabled: true
+    enabled: false
     parentRefs:
       - name: gateway
         namespace: platform-system
@@ -159,4 +159,4 @@ configMaps:
   mode:
     forceRename: forgejo-mode
     data:
-      mode: serve
+      mode: private

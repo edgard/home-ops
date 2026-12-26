@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Withdraw Forgejo for a stopped backup
+
+Held the [server](apps/selfhosted/forgejo.md), [client routes](architecture/networking.md#private-git-access)
+and [poller](apps/selfhosted/forgejo-runner.md). Preserve this revision for
+the stopped backup and return through the private stage.
+
 ## [2026-12-27] revision | Pause Forgejo Actions before the stopped backup
 
 Held the [runner](apps/selfhosted/forgejo-runner.md) with its registration
