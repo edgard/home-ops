@@ -5,10 +5,8 @@ Status: current. Reviewed against: `f8f30bde` and this revision.
 
 ## Commission the runner
 
-The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml) hold
-the owner runner for maintenance. Preserve its registration and ExternalSecret.
-The server stays available until its own hold. When polling resumes, the
-runner starts a new private Docker daemon. Use `ubuntu-latest` for Ubuntu
+The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml) enable one
+owner runner with a private Docker daemon. Use `ubuntu-latest` for Ubuntu
 26.04 or `ubuntu-24.04` for Ubuntu 24.04. Both run Linux on amd64 and share
 one job slot. Push over HTTPS to a trusted private repository with Actions
 enabled. Keep workflows in `.github/workflows` for GitHub discovery as well.
@@ -68,7 +66,10 @@ a cold cache. There is no runner PVC to restore.
   Merge `&running false` while keeping the descriptor, config and commissioned
   ExternalSecret. Verify two reconciliations with no pod or poller and working
   Git. Use this hold for planned replacements, including script changes. With
-  an unchanged database, resume using the existing registration.
+  an unchanged database, resume using the existing registration. Compare
+  the new pod UID with the one recorded before the hold. Expect a cold
+  cache even for previously saved keys. Require a disposable job and a
+  second job that restores the new cache entry.
 - **Rotation and recovery.** Hold before rotation or server maintenance.
   Revoke compromised or retired registrations. After production database
   replacement, keep the server on loopback with routes and Service withdrawn.
