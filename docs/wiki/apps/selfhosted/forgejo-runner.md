@@ -171,6 +171,26 @@ Git checks, queue review and one job. A retired installation resumed Git
 without any eligible runner. A separate isolated copy left the source
 claim, keys, runner registration and delivered credentials unchanged.
 
+## Held replacement and private registry
+
+During the [runner hold](https://github.com/edgard/home-ops/pull/681),
+two reconciliations left the runner absent and private Git available.
+[Resumption](https://github.com/edgard/home-ops/pull/686) used the same
+verified registration and a different pod UID. Both cache ports accepted
+local connections. An unrelated pod with a positive control could reach
+neither cache port nor either Docker TCP port. The first job after
+replacement missed the old key and saved a new marker. A second job on
+the other Ubuntu label restored the exact marker with
+[cache v4.3.0](https://github.com/actions/cache/commit/0057852bfaa89a56745cba8c7296529d2fc39830).
+
+Buildx pushed an amd64 image to a private owner profile before the hold.
+After replacement an empty engine and fresh client configuration pulled
+the image by digest and ran it with the expected output. Owner requests
+for the tag, digest and layer returned 200. Anonymous requests and an
+authenticated non-admin account received 401 for all three. Deleting the
+test version made both manifest lookups return 404. The temporary account
+was deleted and its credential stopped working.
+
 ## Platform differences
 
 | Workflow | Result and action |

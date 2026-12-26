@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Verify the replacement runner and private packages
+
+Recorded the [held replacement, cache and registry checks](apps/selfhosted/forgejo-runner.md#held-replacement-and-private-registry)
+and clarified the [Gateway check](operations/velero-recovery.md#resume-forgejo)
+during staged recovery.
+
 ## [2026-12-27] revision | Check user processes during Hermes recovery
 
 Clarified the [isolated boot check](operations/velero-recovery.md#keep-workstation-storage-separate)

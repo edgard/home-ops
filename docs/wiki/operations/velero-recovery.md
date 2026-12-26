@@ -160,7 +160,10 @@ On **both** live and cold replacements, recheck the destination binding and comp
 - The disposable K3s rehearsal restored both pre-enrollment and pre-rotation
   databases. The latter made a revoked registration valid again. Verify on
   loopback before opening access. The drill used an External Secrets test
-  provider and a private Service. Keep the production Gateway checks below.
+  provider and a private Service. For a live hold, also verify an unrelated
+  [Gateway route](../architecture/networking.md#private-git-access) before
+  and after each transition. A working health URL alone does not establish
+  correct runner registration or queue state.
 - Inventory every runner eligible for the owner's repositories against the pre-maintenance revision and independent owner and UUID history. A backup can predate enrollment or revive a revoked identity. Stop on unknown registrations or uncertain history. Remove restored managed registrations. A retired or never commissioned runner must leave no eligible registration or poller.
 - For a commissioned runner, create exactly one fresh owner registration and [replace both delivered fields](secrets-maintenance.md#forgejo-runner-credentials). Privately compare the delivered pair to the new registration. Require rejection of superseded credentials and only the new UUID eligible. Keep access closed on partial delivery or any mismatch. Rehearse both pre-enrollment and pre-revocation restores on disposable data. A routine hold with unchanged data reuses the registration.
 - Restore normal serving, Service and routes, verify Git and unrelated Gateway traffic, and review pending jobs. Resume the [commissioned runner](../apps/selfhosted/forgejo-runner.md) last. Require one disposable job to finish and both applications to reconcile. Remove test fixtures.
