@@ -40,7 +40,10 @@ disk() {
       echo "$digest  /tmp/debian.qcow2" | sha512sum -c -
       qemu-img convert -f qcow2 -O raw /tmp/debian.qcow2 "$tmp"
       truncate -s 128G "$tmp"
-      sgdisk -e -G "$tmp"
+      # Debian boots by PARTUUID. Change only the GPT disk GUID.
+      original_partuuid=$(sfdisk --part-uuid "$tmp" 1)
+      sgdisk -e -U R "$tmp"
+      test "$(sfdisk --part-uuid "$tmp" 1)" = "$original_partuuid"
     else
       truncate -s 512G "$tmp"
       mkfs.ext4 -q -L projects "$tmp"

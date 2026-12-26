@@ -10,7 +10,8 @@ until the private, disconnected and recovery checks pass.
 
 ## Pilot operation
 
-The [VM](../../../../apps/workstations/hermes/values.yaml) uses `Manual`.
+Keep the [VM](../../../../apps/workstations/hermes/values.yaml) at `Halted`
+for disk work. After admission, use `Manual` for the pilot.
 Start it deliberately after a stop or node restart. First confirm both
 claims are Bound and the launch checks are installed. Use
 `virtctl -n workstations start hermes` once. A stopped guest stays stopped.
@@ -93,6 +94,11 @@ it, including after any rebuild. On the Mac, use a concrete SSH host alias
 `debian` for provisioning only. Keep the projects filesystem UUID from disk
 admission and set `PUBLIC_KEY_FILE` to an absolute path to the operator's
 OpenSSH `.pub` file. Run from the repository root after `task deps`.
+
+KubeVirt can report Running while the guest is stuck in initramfs.
+Check the console for a missing `PARTUUID` if SSH never comes up. Debian
+uses the partition GUID to find root. Preserve it when resizing the image
+and randomize only the [disk GUID](https://manpages.debian.org/trixie/gdisk/sgdisk.8.en.html).
 
 ```sh
 ssh debian@hermes 'cloud-init status --wait && lsblk -o NAME,SERIAL,FSTYPE,UUID,SIZE,MOUNTPOINTS'
