@@ -179,3 +179,17 @@
     dest: /home/hermes/.hermes/.provisioned-commit
     content: "{{ hermes_guest_commit }}\n"
     mode: "0600"
+
+- name: Install the private Hermes screen service
+  ansible.builtin.copy:
+    src: hermes-screen.service
+    dest: /home/hermes/.config/systemd/user/hermes-screen.service
+    mode: "0644"
+
+- name: Start the desktop at boot without graphical login
+  ansible.builtin.systemd_service:
+    name: hermes-screen.service
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: started

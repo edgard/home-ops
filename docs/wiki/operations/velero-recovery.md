@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `7a393bd1` and this revision.
+Status: current. Reviewed against: `691df7b4` and this revision.
 
 ## Keep workstation storage separate
 
@@ -14,8 +14,9 @@ state is `Halted`. Check the physical disks and claim UIDs independently
 before a deliberate start. Do not use Velero to create replacement images.
 
 For a retained OS, first rule out any previous instance. While stopped,
-use an offline rescue environment to mask the Hermes gateway and user
-timers, Docker service and socket, Tailscale, cron and export timer on the
+use an offline rescue environment to block the Hermes user manager,
+including the gateway, `hermes-screen.service`, user timers and rootless
+Docker. Mask Tailscale, cron and the export timer on the
 retained system. Inspect enabled user services and schedules. Disconnect
 the VM interface in Git and set `autoattachPodInterface: false` for the
 first isolated boot. Require a working rescue console before proceeding.
