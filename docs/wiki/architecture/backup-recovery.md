@@ -12,7 +12,7 @@ The [backup checks](../apps/backup-system/backup-checks.md) compare completed up
 ## Workstation enrollment
 
 [Hermes](../apps/backup-system/backup-checks.md#hermes-ssd-export) has
-a separate suspended capture job. It uses the same workstation repository
+a separate daily capture job. It uses the same workstation repository
 and mirror but has no entry in the shared Documents roster. Only selected
 guest state and documents are eligible. Neither virtual disk nor the
 projects tree has an image backup.

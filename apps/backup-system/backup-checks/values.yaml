@@ -140,7 +140,7 @@ controllers:
     type: cronjob
     cronjob:
       <<: *daily
-      suspend: true
+      suspend: false
       schedule: "15 4 * * *"
       startingDeadlineSeconds: 1800
       activeDeadlineSeconds: 3600
@@ -257,8 +257,7 @@ persistence:
         archives: *work
         app: *work
   transfer-key:
-    # Enable together with the enrolled hermes-transfer ExternalSecret.
-    enabled: false
+    enabled: true
     type: secret
     name: hermes-transfer
     defaultMode: 288

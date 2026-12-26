@@ -117,4 +117,4 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Workstations
 
-- [Hermes](apps/workstations/hermes.md) · [Launcher checks](operations/hermes-launch.md) · [Guest networking and sign-in](apps/workstations/hermes.md#enroll-private-access)
+- [Hermes](apps/workstations/hermes.md) · [Launcher checks](operations/hermes-launch.md) · [Guest networking and sign-in](apps/workstations/hermes.md#enroll-private-access) · [SSD backups](apps/backup-system/backup-checks.md#hermes-ssd-export)
