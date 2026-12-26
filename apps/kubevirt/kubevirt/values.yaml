@@ -1,0 +1,21 @@
+---
+global:
+  createDefaultServiceAccount: false
+controllers: {}
+rawResources:
+  kubevirt:
+    forceRename: kubevirt
+    manifest:
+      apiVersion: kubevirt.io/v1
+      kind: KubeVirt
+      metadata:
+        namespace: kubevirt
+        annotations:
+          argocd.argoproj.io/sync-wave: "1"
+      spec:
+        imageTag: v1.10.0
+        infra:
+          replicas: 1
+        configuration:
+          developerConfiguration:
+            useEmulation: false

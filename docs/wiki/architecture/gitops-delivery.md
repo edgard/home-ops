@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `706fd3b9` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -35,6 +35,13 @@ uses this to let External Secrets manage fields on `argocd-secret`.
 Validation checks that the template forwards the whole list exactly once
 and omits the field for apps without rules. It checks both cases with and
 without a separate CRD source.
+
+The [KubeVirt child](../apps/kubevirt/kubevirt.md) uses server-side apply
+for the large operator CRD. The operator manifests precede the
+[KubeVirt resource](../../../apps/kubevirt/kubevirt/values.yaml) within
+that child. Sync waves do not order other children. On a fresh cluster,
+wait for the operator to install the VM APIs and webhooks before admitting
+guests. Check for failed syncs after the ApplicationSet's bounded retries.
 
 ## First installation and recovery
 

@@ -67,6 +67,10 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [OpenEBS ZFS LocalPV](apps/kube-system/zfs-localpv.md)
 - [Storage maintenance](apps/kube-system/storage-maintenance.md)
 
+### KubeVirt
+
+- [KubeVirt](apps/kubevirt/kubevirt.md)
+
 ### Media
 
 - [Bazarr](apps/media/bazarr.md)

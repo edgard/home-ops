@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `706fd3b9` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -34,6 +34,14 @@ kubeconform `-strict` flag is implied. Raw and rendered validation skip only
 CRD definitions.
 Tool failures and unknown schemas fail the gate.
 Download failures still block PRs. Diagnostics omit configuration payloads.
+
+The [KubeVirt release check](../../../validation/kubevirt.py) matches the
+parsed operator manifests, rendered image tag and Tuppr Kubernetes target.
+The operator generates the VM CRD at runtime. To validate a guest before
+installation, the same schema exporter reads a digest-checked
+[release schema](../apps/kubevirt/kubevirt.md#refresh-the-release) from
+`validation/`. Only the exporter sees that input. A missing or mismatched
+schema fails validation before kubeconform can fall back to a public catalog.
 
 [Workload validation](../../../validation/inputs.py) resolves required Secret
 and ConfigMap inputs across rendered apps. It checks all six independent media

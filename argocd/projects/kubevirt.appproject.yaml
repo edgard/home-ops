@@ -1,0 +1,25 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kubevirt
+  namespace: argocd
+spec:
+  description: KubeVirt operator and control plane
+  sourceRepos:
+    - https://github.com/edgard/home-ops.git
+    - oci://ghcr.io/bjw-s-labs/helm/app-template
+  destinations:
+    - namespace: kubevirt
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: scheduling.k8s.io
+      kind: PriorityClass
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+  orphanedResources:
+    warn: true
