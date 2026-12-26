@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Begin the manual Hermes pilot
+
+Recorded the [explicit start procedure](apps/workstations/hermes.md#pilot-operation)
+and the required return to Halted for cold recovery.
+
 ## [2026-12-26] revision | Stage the Hermes workstation
 
 Documented the [manual pilot](apps/workstations/hermes.md), [launch
