@@ -1,53 +1,46 @@
 # Tasks
 
-These are future implementation tasks. Each rollout phase goes through a branch and reviewed PR. For each PR record the affected wiki review, run `task fmt`, `task check` and strict OpenSpec validation, inspect tracked and ignored files and keep temporary drills outside the checkout. Paths to wiki pages below are relative to `docs/wiki/`.
+These are future implementation tasks. Use reviewed PRs. In each PR update affected wiki pages, index, sources and log, run `task fmt`, `task check` and strict OpenSpec validation and inspect the diff and ignored files. Keep scratch work outside the checkout. Wiki paths below are relative to `docs/wiki/`.
 
-## 1. Platform prerequisites and GitOps
+## 1. Storage and recovery safeguards
 
-- [ ] 1.1 Refresh the Talos and Kubernetes targets, KVM, TUN, vhost-net, CPU, RAM and SSD inventory. Match the physical target against the enrolled identity and document a go/no-go result with launcher overhead, simultaneous scratch use and the 30% host reserve.
-- [ ] 1.2 Add the isolated Talos directory document and targeted Ansible operation. Review the no-reboot dry run, apply only the intended change during rollout and verify the same boot ID, disk layout, pool policy and correct mount source.
-- [ ] 1.3 Add the KubeVirt project, namespace, pinned upstream operator resources and CR. Check release provenance and version support, a single namespace owner, effective Helm and flat manifest renders and absence of duplicate controller-owned CRDs.
-- [ ] 1.4 Validate release-matched guest schemas through the existing Kubernetes gate. Exercise a valid VM, an incompatible field and a missing schema without a second chart render. Record the platform risk and validation cost in the PR.
-- [ ] 1.5 Update `architecture/gitops-delivery.md`, `architecture/talos-bootstrap.md`, `architecture/validation.md`, `apps/platform-system/tuppr.md` and new `apps/kubevirt/kubevirt.md`. Refresh the index, sources, log and alert inventory. Verify wiki tests, generation drift and all pre-existing children.
-- [ ] 1.6 After the operator PR lands, confirm established APIs and webhooks, an available KubeVirt installation, allocatable devices, server-side admission and a disposable hardware-accelerated guest that can stop without migration. Remove pilot resources by identity.
+- [ ] 1.1 Refresh physical identities, SSD and ZFS capacity, Tuppr targets, KVM, TUN, vhost-net and scheduling headroom. Record a go/no-go budget including outstanding allocations, peak scratch, launcher overhead and 30% SSD reserve.
+- [ ] 1.2 Recognize only the two approved static claims. Test absent, pending, retained and wrong namespace, class, capacity, path or UID cases. Verify existing static bindings, managed claims and both Velero selections stay intact.
+- [ ] 1.3 Separate cold recovery from workstation admission. Test successful discovery before KubeVirt installation, API failure, active writers, overlapping mounts and lock loss. Verify teardown and reset refuse retained or unknown storage using offline cases.
+- [ ] 1.4 Update `architecture/storage.md`, `architecture/talos-bootstrap.md` and `operations/velero-recovery.md`. Run platform recovery and wiki checks.
 
-## 2. SSD admission and recovery
+## 2. KubeVirt and storage preparation
 
-- [ ] 2.1 Update claim discovery, storage binding checks and Velero validation for only `workstations/hermes-root`. Exercise absent, approved pending, retained and wrong-class/path/UID cases while preserving existing static and managed coverage.
-- [ ] 2.2 Extend the storage lock and writer inventory to VM, launcher, helper and overlapping mount cases. Exercise a lock change, competing consumer and unavailable API. Verify trusted system mounts by exact identity and preserve cold ZFS checks.
-- [ ] 2.3 Implement explicit Ansible creation and reattachment operations. Verify the signed Debian 13 generic amd64 build, bounded raw conversion, installation identity, ownership, no-replace publication and final claim UID before creating the retained local PV.
-- [ ] 2.4 Rehearse interrupted import, low space, unrecognized files, stale claim and a safe retry on disposable storage. Confirm every refusal preserves existing bytes and no helper or replacement PV remains.
-- [ ] 2.5 Protect platform teardown and Talos reset independently of CSI inventory. Verify active, retained and unknown SSD state block destruction using offline cases only. Document recovery and retirement in `architecture/storage.md`, `architecture/talos-bootstrap.md` and `operations/velero-recovery.md`. Run the platform recovery and wiki tests.
+- [ ] 2.1 Add the KubeVirt namespace, project, pinned operator and CR. Check provenance, namespace and CRD ownership, Helm and flat manifest renders and application discovery.
+- [ ] 2.2 Verify the release, VM schemas and Kubernetes targets together in the existing validation gate. Exercise a partial upgrade, unsupported target, missing schema and invalid VM. Keep controller-owned schemas out of deployment.
+- [ ] 2.3 Update `architecture/gitops-delivery.md`, `architecture/validation.md`, `apps/platform-system/tuppr.md` and `apps/kubevirt/kubevirt.md`. Check alert inventory and wiki coverage. After sync verify APIs, webhooks, allocatable devices and a hardware-accelerated disposable boot.
+- [ ] 2.4 Add targeted Ansible steps for the Talos directory and dedicated ZFS dataset. Check the no-reboot dry run, unchanged boot ID, disk layout, pool identity, dataset GUID and exact mounts. Verify projects stay outside appdata snapshots, shares and the backup store.
+- [ ] 2.5 Prepare or reattach each disk independently under the storage lock. Test the signed Debian image, one-time ext4 setup, size, UID 107, identity, atomic publication and claim binding. Rehearse low space, interruption after rename and ambiguous PV creation without replacing data.
+- [ ] 2.6 On disposable bound claims test manual and automatic starts with a missing, truncated, swapped or incorrectly mounted image. Prove refusal before any write, then verify both valid disks start and stop. Remove only the test resources. Do not admit real disks until this passes.
 
-## 3. Guest and private access
+## 3. Manual pilot
 
-- [ ] 3.1 Add the workstations namespace and project, halted Hermes VM, static PVC and internal SSH Service. Render 8 vCPU, 16 GiB guest RAM, 128 GiB disk, explicit forwarding and shutdown settings. Verify the claim waits without a PV and no guest or disk appears on sync.
-- [ ] 3.2 Extend `terraform/tailscale.tf` only for operator access to the guest. Check the plan preserves all router, DNS and other access rules. Verify authorized and denied paths after enrollment.
-- [ ] 3.3 Admit and bind the pilot disk, reconcile Manual in Git and start the VM. Verify physical backing, measured virtual size, SSH host identity from console, successful cloud-init and one running launcher. Confirm no secrets in user-data or logs.
-- [ ] 3.4 Provision guest accounts, patching, guest agent, SSH and Tailscale with Ansible. Rerun to prove convergence and persistence of a user-installed tool and local marker. Test SSH from the Mac and private reconnect after reboot.
-- [ ] 3.5 Add `apps/workstations/hermes.md` and update `architecture/networking.md`, `architecture/terraform.md`, index, sources, log and alert inventory. Verify both new children exactly once, wiki links, Terraform validation and no new public route.
+- [ ] 3.1 Add the workstations project, namespace, Halted VM, two claims and internal SSH Service. Verify 8 shared vCPUs, 16 GiB guest RAM, distinct disk serials, SSD boot order and shutdown grace. Check both claims wait without PVs and no image appears on sync.
+- [ ] 3.2 Extend `terraform/tailscale.tf` for the operator's clients on TCP 22 and 443. Review the plan for unchanged router and DNS access. Update `apps/workstations/hermes.md`, `architecture/networking.md` and `architecture/terraform.md`. Verify application, alert and wiki coverage.
+- [ ] 3.3 Admit both disks with the VM Halted, then reconcile Manual and start once. Verify cloud-init, console SSH identity, grown root filesystem, 128 GiB SSD backing and 512 GiB ZFS backing. Test missing and wrong `/srv/projects` mounts without writes to the SSD.
+- [ ] 3.4 Provision accounts, patches, guest agent, SSH and Tailscale. Verify Ansible convergence, private reconnect, denied unauthorized clients and actual guest network reach. Confirm no public route or cluster credentials.
+- [ ] 3.5 Install pinned native Hermes, Agent Screen, local Chromium, LibreOffice, Codex CLI, development tools and rootless Docker with Compose. Check service and SSH environments, daemon startup without a desktop login and no administrator access for daily work.
+- [ ] 3.6 Disable login borrowing and paid fallbacks before setup. Complete separate interactive ChatGPT sign-ins and configure the private Webapp. Verify independent status after restart, unauthorized Webapp denial and failure handling without charges or token disclosure.
+- [ ] 3.7 Test one Mac and phone conversation, client disconnect during a job, browser takeover and handback, persistent test cookie after restart and a saved graphical document edit. Confirm the operator can reconnect and see the result.
+- [ ] 3.8 Delegate from the gateway with workspace-write. Check two HDD worktrees, sandbox failure handling, a local Compose test in Chromium and the same diff over Mac SSH. Measure clone, status and build latency on a representative repository. Remove the pilot stack.
+- [ ] 3.9 Document setup, sign-in recovery, checkout sharing and upgrade procedures in `apps/workstations/hermes.md` and `architecture/secrets.md`. Verify the instructions under the service account.
 
-## 4. Assistant and development workflows
+## 4. SSD backup and commissioning
 
-- [ ] 4.1 Install pinned native Hermes and the user service, Agent Screen, Chromium, Computer Use and LibreOffice. Check driver diagnostics, gateway start without desktop login, visible browser, persistent cookie and a saved graphical document edit.
-- [ ] 4.2 Serve the loopback Webapp over tailnet HTTPS with operator authentication. Verify desktop and phone conversation continuity, takeover, refusal of agent input during takeover, handback and job completion after client disconnect. Confirm unauthorized access fails.
-- [ ] 4.3 Install Codex CLI, Git, GitHub CLI, OpenSpec, Task, mise, language toolchains and guest Docker with Compose. Record version and build smoke checks and prove Docker runs entirely inside the guest.
-- [ ] 4.4 Disable login borrowing and paid fallbacks before enrollment. Complete separate interactive ChatGPT flows for Hermes and Codex CLI. Verify independent status after restart and exercise missing-login and exhausted-plan handling without sharing credentials or incurring API charges.
-- [ ] 4.5 From the real gateway delegate a disposable coding task to Codex with workspace-write. Verify two worktrees, an unchanged unrelated edit, build and test output, browser inspection of a Compose app and Mac SSH review of the same diff. Remove the pilot stack and scratch data.
-- [ ] 4.6 Document enrollments, maintenance, login recovery and the difference between session and checkout sharing in `apps/workstations/hermes.md` and `architecture/secrets.md`. Verify instructions under the service account and run wiki checks.
+- [ ] 4.1 Create the bounded daily SSD export. Verify consistent Hermes data and a saved document. Test credential and partial archive rejection. Check that project files and links into `/srv/projects` never enter the export.
+- [ ] 4.2 Configure restricted read-only SFTP and a non-overlapping backup-checks job. Test host key pinning, denied writes and shell access, bounded staging and credential separation. Verify the exact Kopia source and digest from a fresh snapshot. Reject stale, duplicate and interrupted transfers.
+- [ ] 4.3 Enroll the source in the private roster. Test an older pending mirror freeze and restore the exact generation from B2 to a small isolated fixture. Verify conversation, memory, skill, settings, document and paused schedule. Confirm projects are absent and other backup sources remain covered.
+- [ ] 4.4 Monitor both filesystems, SSD reserve, pool health, gateway and backup freshness. Exercise missing metrics and planned stops with matching-version MetricsQL tests and live observations. Verify `task generate:check`.
+- [ ] 4.5 Update `architecture/backup-recovery.md`, `architecture/uptime.md`, `apps/backup-system/backup-checks.md`, `apps/backup-system/backup-store.md`, `apps/backup-system/velero.md`, `apps/platform-system/grafana.md`, `operations/velero-recovery.md` and `operations/secrets-maintenance.md` where affected. Run backup, credential and wiki checks.
+- [ ] 4.6 Rehearse cold sync in either app order and recovery with a retained OS. Verify disabled services before isolated boot, no duplicate work, restored SSH trust and a fresh capture. Test each disk loss independently using disposable media. Verify the replacement mount UUID and re-clone a sample repository after projects loss.
+- [ ] 4.7 Rehearse rollback. Drain work, stop guest automation while reachable, verify a final SSD snapshot, reconcile Halted and confirm zero launchers, two retained disks and unaffected coverage. Check the unreachable-guest procedure.
+- [ ] 4.8 Only after pilot acceptance switch to Always in Git. Verify one returning gateway, projects, browser profile and schedules after restart. Keep Dot available.
 
-## 5. Backup and operations
+## Workflow follow-up
 
-- [ ] 5.1 Implement the bounded guest timer, consistent Hermes export, workspace capture, secret exclusions, manifest and atomic publication. Show a complete export with an uncommitted file. Prove a partial archive, changing tree or credential fixture cannot publish.
-- [ ] 5.2 Provision a dedicated read-only transfer identity, pinned guest host key and scoped workload secret. Verify read access to completed exports only, denied writes and shell access, private-key rotation and no repository credentials on the guest.
-- [ ] 5.3 Add a non-overlapping backup-checks job with distinct bounded payload, cache and configuration volumes. Verify pull freshness, checksums, read-only capture and the exact Kopia source before the nightly mirror. Exercise replay and transfer failure without replacing a valid snapshot.
-- [ ] 5.4 Enroll the successful snapshot in the private roster. Check freshness failure for the missing identity, unchanged repository ownership, unaffected existing sources, an independently verified B2 receipt and a restored offsite sample.
-- [ ] 5.5 Monitor host reserve, guest space, service health, coverage and capture job freshness. Verify missing metrics, planned maintenance and recovery with matching-version MetricsQL tests and live observations. Check `task generate:check`.
-- [ ] 5.6 Update `architecture/backup-recovery.md`, `apps/backup-system/backup-checks.md`, `apps/backup-system/backup-store.md`, `apps/backup-system/velero.md`, `operations/velero-recovery.md`, `operations/secrets-maintenance.md`, `architecture/uptime.md` and `apps/platform-system/grafana.md` where affected. Run backup, credential and wiki checks and follow the restore instructions against scratch data.
-
-## 6. Commissioning and rollback rehearsal
-
-- [ ] 6.1 Rebuild a disposable guest with routines and external actions disabled. Restore verified data and check a conversation, memory, document, branch, worktree links and dirty file. Confirm credentials require new enrollment and no duplicate job runs.
-- [ ] 6.2 Rehearse recovery with an unbound claim and independent app ordering. Verify the rest of the platform can recover, a reviewed Halted state clears pending instances, and only explicit admission permits a start.
-- [ ] 6.3 Rehearse rollback by draining work, verifying the final backup, reconciling Halted and checking for zero launchers, a retained disk and unchanged unrelated apps. Exercise reattachment without overwriting the guest.
-- [ ] 6.4 After pilot acceptance, move to Always through Git. Check one returning gateway, projects, browser state and scheduled work after a guest restart and the next planned node maintenance event. Record any pending node-level evidence separately. Keep the existing assistant available pending a separate cutover decision.
+- At the next planned node maintenance event verify unattended recovery. On the next KubeVirt upgrade confirm the running launcher uses the new release.

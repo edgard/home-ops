@@ -8,7 +8,7 @@ Provide one persistent, remotely accessible Linux workstation where Hermes and t
 
 ### Requirement: Persistent workstation
 
-The homelab SHALL host one hardware-accelerated Debian 13 amd64 workstation on the existing Talos SSD and preserve it across routine reconciliation, client disconnects and restarts.
+The homelab SHALL host one hardware-accelerated Debian 13 amd64 workstation with a 128 GiB system disk on the Talos SSD and a 512 GiB projects disk on the ZFS HDD pool. Both disks SHALL persist across routine reconciliation, client disconnects and restarts.
 
 #### Scenario: Operator goes offline
 
@@ -23,7 +23,12 @@ The homelab SHALL host one hardware-accelerated Debian 13 amd64 workstation on t
 #### Scenario: Maintenance hold
 
 - **WHEN** the operator requests a persistent maintenance stop through desired state
-- **THEN** reconciliation leaves the guest stopped and retains its disk until explicitly released
+- **THEN** reconciliation leaves the guest stopped and retains both disks until explicitly released
+
+#### Scenario: Missing projects mount
+
+- **WHEN** the expected projects filesystem is missing or incorrect inside the guest
+- **THEN** project work stops without formatting a disk or writing checkouts to the SSD and the operator can still diagnose the issue
 
 ### Requirement: Private interactive access
 
@@ -38,6 +43,7 @@ The workstation SHALL support authenticated desktop, mobile and shell access fro
 
 - **WHEN** a public client or an unauthorized identity attempts to connect
 - **THEN** it cannot operate the gateway, SSH session, browser or display
+- **AND** an unauthenticated caller inside the cluster cannot use the SSH Service to bypass login
 
 ### Requirement: Separate ChatGPT sessions
 
@@ -60,7 +66,7 @@ Hermes SHALL operate a visible Linux desktop with a persistent browser profile a
 #### Scenario: Interactive sign-in
 
 - **WHEN** the operator takes over a browser task to complete a test login
-- **THEN** Hermes browser and computer-use actions pause until handback and resume in the same authenticated profile
+- **THEN** Hermes browser and computer-use tools yield control and the operator can hand back the same authenticated profile and ask Hermes to continue
 - **AND** a valid persistent test cookie remains available after browser and guest restart
 
 #### Scenario: Cross-application workflow
@@ -75,29 +81,45 @@ The workstation SHALL let Hermes delegate to Codex CLI from the running gateway,
 #### Scenario: Parallel work
 
 - **WHEN** two independent tasks use the same test repository
-- **THEN** they receive distinct branches and worktrees and neither overwrites the other's uncommitted changes
+- **THEN** they receive distinct branches and worktrees on the projects disk and neither overwrites the other's uncommitted changes
 - **AND** the operator can inspect the resulting diff over SSH before publication
+
+#### Scenario: Sandbox unavailable
+
+- **WHEN** the coding sandbox cannot start
+- **THEN** the task stops with a clear error without retrying with unrestricted access
 
 #### Scenario: Test a running application
 
-- **WHEN** a delegated change starts a local containerized test application
-- **THEN** the agent can verify it in the guest browser, report test results and stop its test resources without requiring the laptop or cluster administration
+- **WHEN** Hermes tests a delegated change using a local containerized application
+- **THEN** it can run the test without administrator access, inspect it in the guest browser, report results and stop its resources without the laptop
 
 ### Requirement: Recoverable guest state
 
-The workstation SHALL provide a daily, independently monitored recovery point on ZFS with verifiable offsite replication and a documented restore path to a fresh guest.
+The workstation SHALL provide a daily, monitored recovery point for selected SSD state on ZFS with verifiable offsite replication. The entire projects disk SHALL be excluded from backup.
 
 #### Scenario: Stale or incomplete capture
 
 - **WHEN** the export is stale, partial, corrupt, missing or changes during transfer
 - **THEN** the capture fails without claiming new coverage and existing valid recovery points remain available
-- **AND** a different workstation's snapshot cannot satisfy the freshness requirement
+- **AND** a duplicate generation or another workstation's snapshot cannot satisfy the freshness requirement
+
+#### Scenario: Offsite mirror retry
+
+- **WHEN** a successful mirror retry publishes an older recovery point
+- **THEN** the newer export remains unconfirmed offsite until its exact generation and content can be verified there
 
 #### Scenario: Boot SSD loss
 
 - **WHEN** the operator rebuilds Debian and restores a verified backup
-- **THEN** conversations, memories, skills, saved documents, schedules, branches and uncommitted project files can be recovered
+- **THEN** conversations, memories, skills, saved documents, schedules and sanitized settings can be recovered without overwriting an intact projects disk
 - **AND** restored routines stay paused until the operator verifies identity, signs in again and confirms a single active gateway
+
+#### Scenario: Projects disk loss
+
+- **WHEN** the operator replaces the projects disk
+- **THEN** the SSD state is preserved and the operator can re-clone repositories from their remotes
+- **AND** no project files are restored from backup and local-only work may be lost
 
 #### Scenario: Degraded operation
 

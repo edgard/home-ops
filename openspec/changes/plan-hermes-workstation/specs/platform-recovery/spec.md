@@ -21,53 +21,59 @@ Every managed PVC SHALL have an unambiguous recovery path and coverage by both V
 - **WHEN** media/media and backup-system/backup-store match approved static bindings
 - **THEN** their separate ownership is preserved without provisioning appdata replacements
 
-#### Scenario: Workstation system disk
+#### Scenario: Workstation disks
 
-- **WHEN** the declared workstations/hermes-root claim requests its exact approved static binding
-- **THEN** the platform keeps it out of managed ZFS claim provisioning and CSI backup selection and requires a separate guest recovery path
-- **AND** a different namespace, name, class or binding cannot use that exception
+- **WHEN** workstations/hermes-root and workstations/hermes-projects request their respective approved static bindings
+- **THEN** the platform excludes both from managed ZFS claim provisioning and CSI backup selection, with separate guest recovery for selected SSD state only
+- **AND** a different namespace, name, class or binding cannot use either exception
 
 ## ADDED Requirements
 
 ### Requirement: Workstation disk admission
 
-The platform SHALL release the workstation disk only for a verified physical target, bounded allocation and exclusive storage operation with an explicit creation or recovery intent. Automatic reconciliation SHALL never seed or overwrite a system disk.
+The platform SHALL require verified physical targets, bounded space, exclusive access and explicit creation or recovery intent for workstation disk admission. Automatic reconciliation SHALL never seed or overwrite either disk.
 
 #### Scenario: First installation
 
-- **WHEN** admission proves an empty dedicated directory, a verified Debian image, sufficient space, an exclusive lock and no competing writers
-- **THEN** a single complete disk is published on the SSD before its retained volume is made available to the exact claim UID
+- **WHEN** admission proves empty dedicated locations, a verified Debian image, sufficient space, an exclusive lock and no competing writers
+- **THEN** each complete disk is published on its approved storage before releasing its retained volume to the exact claim UID
 - **AND** system partitions, pool discovery and unrelated volumes are unchanged
 
 #### Scenario: Unavailable reserve
 
-- **WHEN** the full disk commitment and maximum concurrent temporary storage would leave less than 30% of the host filesystem free
-- **THEN** allocation or expansion is refused before writing and the operator can identify the capacity shortfall
+- **WHEN** outstanding disk commitments and peak temporary storage would leave less than 30% of the SSD filesystem free or exceed available pool space
+- **THEN** the unsafe operation is refused before writing and the operator can identify the shortfall
 
 #### Scenario: Interrupted or conflicting preparation
 
-- **WHEN** a partial disk, unknown prior installation, conflicting writer, unexpected mount, stale claim identity, lock loss or failed verification is detected
-- **THEN** the operation stops without publishing or replacing storage and preserves existing evidence for inspection
+- **WHEN** preparation loses its lock, encounters a competing writer, detects an unexpected binding or cannot confirm the outcome of an operation
+- **THEN** the VM remains stopped and existing files and bindings are preserved for inspection before retry
+
+#### Scenario: Restart with a bound claim
+
+- **WHEN** either previously bound disk is missing, on the wrong mount, truncated or has an unexpected identity
+- **THEN** manual and automatic launches stop before creating, replacing or using an unverified image
 
 #### Scenario: Cold platform recovery
 
-- **WHEN** platform recovery encounters an absent workstation disk or the approved unbound claim awaiting separate admission
-- **THEN** the rest of the verified platform can recover without creating a replacement disk or booting an unverified guest
-- **AND** an unexpected binding fails verification and all existing mandatory storage checks remain in force
+- **WHEN** verified recovery precedes installation of the virtualization APIs or either expected workstation claim is absent or awaiting admission
+- **THEN** the rest of the platform can recover without creating a replacement disk or booting an unverified guest
+- **AND** discovery errors, unexpected bindings and missing required APIs still fail verification
 
-#### Scenario: Retained disk
+#### Scenario: Retained system disk
 
-- **WHEN** an operator requests reattachment after a rebuild
-- **THEN** the physical source, path, installation identity, current claim ownership and offline disk checks must pass before use and a stale binding is never silently adopted
+- **WHEN** the operator reattaches a retained system disk after a rebuild
+- **THEN** the physical sources, paths, disk identities, claim ownership and offline checks must pass before use
+- **AND** previously enabled services cannot contact external systems or execute scheduled work before deliberate release
 
 ### Requirement: Workstation retirement
 
-Teardown SHALL protect retained workstation data independently of OpenEBS resources and preserve existing target and confirmation checks.
+Teardown SHALL protect both retained workstation disks independently of OpenEBS resources and preserve existing target and confirmation checks.
 
 #### Scenario: Routine rollback
 
 - **WHEN** a functioning workstation is retired from service
-- **THEN** the final export is captured and verified while the guest is reachable, the guest is stopped and subsequent reconciliation preserves the retained disk and backups
+- **THEN** the final SSD export is verified while the guest is reachable, the guest is stopped and subsequent reconciliation preserves both disks and existing backups without affecting unrelated coverage
 
 #### Scenario: Destructive teardown
 

@@ -38,3 +38,9 @@ Deployment validation SHALL check the guest definition against the selected virt
 
 - **WHEN** validation uses a release schema for a controller-installed resource
 - **THEN** that input is excluded from deployed sources and validation checks the same guest definition that GitOps delivers
+
+#### Scenario: Incomplete virtualization update
+
+- **WHEN** an operator image, release manifest, operator version setting or guest schema drifts from its pinned release or the proposed Kubernetes target exceeds declared compatibility
+- **THEN** validation rejects the combination before deployment and identifies the incompatible inputs
+- **AND** a complete supported release passes with the existing application inventory and review policy intact
