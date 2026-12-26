@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Restore the scheduled mirror
+
+Added [post-run checks](apps/backup-system/backup-store.md#run-a-manual-mirror)
+and [offline recovery checks](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+for the selected workstation export.
+
 ## [2026-12-26] revision | Verify the Hermes transfer and recovery path
 
 Documented the [SFTP host key selection](apps/backup-system/backup-checks.md#hermes-ssd-export)

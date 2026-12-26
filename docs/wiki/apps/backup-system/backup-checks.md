@@ -32,6 +32,13 @@ The capture container receives the verified input mount read-only, writes `docum
 
 Inspect the recovered ZIP on an isolated fresh guest with the gateway stopped. Confirm the test document, conversation, memory, custom skill, model settings and disabled schedule. Check for absence of test credentials, browser state and linked project content. Restore Documents to the daily user's Documents directory and the other selected files to a fresh private Hermes home, preserving ownership. Leave projects untouched. Verify fresh sign-ins are required for Hermes, Codex and Chromium before resuming the single gateway and reviewing schedules.
 
+For an offline check, hide the active home directory and projects mount.
+Use a private network namespace, an empty Codex home and a fresh browser
+profile. Compare the restored document digest and open it in LibreOffice.
+Check the restored database with SQLite `integrity_check`. A new Hermes
+home may try to install dependencies, so provision the pinned runtime
+before disconnecting the recovery environment.
+
 ## Kubernetes coverage and alerts
 
 `velero-coverage` checks every retained backup from the two appdata schedules, including manually named runs created from either template. It reads each schedule's configured time zone, eligible days and TTL, starting at its actual enrollment. Each due slot needs a controller-named backup. A later success or manually named backup leaves an earlier missed slot visible. A new schedule has no obligation before its first due slot. A scheduled run has six hours from its due slot to complete, including any delay before it starts. Manually named runs have six hours from creation. The archived completion timestamp must meet that deadline. A gap stays visible for the affected retention window.
