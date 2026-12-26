@@ -13,7 +13,7 @@ defaultPodOptions:
 
 controllers:
   main:
-    enabled: false
+    enabled: true
     type: deployment
     replicas: 1
     strategy: Recreate

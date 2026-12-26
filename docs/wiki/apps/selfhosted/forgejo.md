@@ -3,11 +3,10 @@
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
 Status: current. Reviewed against: `cabb73f0` and this revision.
 
-The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml),
-[client routes](../../../../apps/selfhosted/forgejo/stages/forgejo.tcproute.yaml)
-and [owner runner](forgejo-runner.md) are withdrawn for a stopped backup.
-Keep the claim, configuration and both credential mappings. Resume with
-private checks before restoring the routes, then resume the runner last.
+The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
+runs on loopback with the original volume after a stopped backup. Keep
+the Service, [client routes](../../../../apps/selfhosted/forgejo/stages/forgejo.tcproute.yaml)
+and [owner runner](forgejo-runner.md) withdrawn until private checks pass.
 Keep existing remotes until a stopped backup and an
 [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
 have passed. Do not initialize a replacement volume during recovery.
