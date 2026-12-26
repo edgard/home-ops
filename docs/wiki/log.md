@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Resume Forgejo Actions after the staged return
+
+Restored the original [runner registration](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
+after [private checks and route verification](apps/selfhosted/forgejo.md#release-and-hold).
+The database and keys were retained. No replacement registration was needed.
+
 ## [2026-12-27] revision | Restore Forgejo client routing and uptime checks
 
 Restored the original [routes](architecture/networking.md#private-git-access)
