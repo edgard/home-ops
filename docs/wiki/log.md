@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Verify the Hermes transfer and recovery path
+
+Documented the [SFTP host key selection](apps/backup-system/backup-checks.md#hermes-ssd-export)
+and [manual B2 mirror](apps/backup-system/backup-store.md#run-a-manual-mirror)
+with a bounded read-only recovery option.
+
 ## [2026-12-26] revision | Activate the Forgejo runner
 
 Updated [private Git hosting](apps/selfhosted/forgejo.md) and
