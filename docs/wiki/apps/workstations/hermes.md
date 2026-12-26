@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `691df7b4` and this revision.
+Status: current. Reviewed against: `c9ca20eb` and this revision.
 
 The gateway, browser profile, desktop tools and documents live on the SSD.
 Keep repositories and worktrees on the separate projects disk. Push changes
@@ -236,6 +236,9 @@ Computer Use and the local browser are enabled for the active agent. Use
 in Desktop. The [screen service](../../../../ansible/roles/hermes_guest/files/hermes-screen.service)
 starts Xfce through the lingering user manager before the gateway. Both
 check the projects mount. Restarting the gateway leaves the desktop running.
+Allow up to 90 seconds for initial clock synchronization. A clock step can
+change the [launcher start time Hermes checks](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/bots/desktop/runtime.py#L173-L195)
+and make a running screen appear stopped. Startup proceeds if the wait expires.
 Check `hermes computer-use screen status` for the actual display. The unit
 reports whether the start command succeeded. To recreate a stopped screen,
 run `systemctl --user restart hermes-screen.service` as `hermes`.
