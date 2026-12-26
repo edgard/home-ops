@@ -155,6 +155,11 @@ sudo tailscale serve status
 ```
 
 Keep the guest's cluster DNS resolver for the private metrics Service.
+Debian's generated network profile matches the first-boot MAC. Keep that
+address fixed in the VM. The guest role sets `Domains=~cluster.local` and
+`DNSDefaultRoute=yes` on that link. Verify both
+`getent hosts victoria-metrics.platform-system.svc.cluster.local` and
+`getent hosts deb.debian.org` after a restart.
 Use the exact HTTPS origin printed by Serve, without a port or trailing
 slash. Enable tailnet HTTPS when prompted. Keep Funnel and Tailscale SSH
 off. Update the Mac alias to the guest's MagicDNS name, port 22, user

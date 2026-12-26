@@ -3,10 +3,13 @@
 import hashlib
 import json
 import re
+import sqlite3
 import stat
 import subprocess
 import sys
+import tempfile
 import zipfile
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -39,7 +42,12 @@ def selected(path):
     if any(
         p.startswith(".")
         or re.search(
-            r"auth[.]json|password|credential|cookie|vault|browser|chromium|cache|private[._-]?key",
+            r"auth[.]json|password|credential|cookie|vault|cache|private[._-]?key",
+            p,
+            re.I,
+        )
+        or re.search(
+            r"(?:browser|chromium)(?:$|[.]|[-_ ]?(?:profile|data|state|session))",
             p,
             re.I,
         )
@@ -74,6 +82,27 @@ def require(ok, message):
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_contents(name, data):
+    require(not SENSITIVE.search(data), "Possible credential in export")
+    if name == "cron/jobs.json":
+        jobs = json.loads(data)["jobs"]
+        require(
+            isinstance(jobs, list) and all(job["enabled"] is False for job in jobs),
+            "Unpaused schedule",
+        )
+    if name in DATABASES:
+        require(data.startswith(b"SQLite format 3\0"), "Missing SQLite contents")
+        with tempfile.TemporaryDirectory() as scratch:
+            database = Path(scratch) / name
+            database.write_bytes(data)
+            uri = database.as_uri() + "?mode=ro&immutable=1"
+            with closing(sqlite3.connect(uri, uri=True)) as connection:
+                require(
+                    connection.execute("PRAGMA quick_check").fetchall() == [("ok",)],
+                    "Broken SQLite snapshot",
+                )
 
 
 def inspect_export(directory, now=None):
@@ -118,9 +147,7 @@ def inspect_export(directory, now=None):
                 "Unexpected file in export",
             )
             # Reading through EOF also checks the ZIP member's CRC.
-            require(
-                not SENSITIVE.search(z.read(entry)), "Possible credential in export"
-            )
+            check_contents(entry.filename, z.read(entry))
     return {
         "generation": data["generation"],
         "utc": data["utc"],

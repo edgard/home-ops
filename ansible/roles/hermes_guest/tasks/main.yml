@@ -17,6 +17,33 @@
 - name: Verify the two disks before provisioning
   ansible.builtin.import_tasks: projects.yml
 
+- name: Keep the DHCP resolver for internet and cluster DNS
+  vars:
+    hermes_guest_link: "10-netplan-{{ ansible_facts.default_ipv4.interface }}.network"
+  block:
+    - name: Check the Debian cloud network profile
+      ansible.builtin.command: "test -f /run/systemd/network/{{ hermes_guest_link }}"
+      changed_when: false
+
+    - name: Create the link override directory
+      ansible.builtin.file:
+        path: "/etc/systemd/network/{{ hermes_guest_link }}.d"
+        state: directory
+        mode: "0755"
+
+    - name: Route the cluster suffix to unicast DNS and retain the default route
+      ansible.builtin.copy:
+        dest: "/etc/systemd/network/{{ hermes_guest_link }}.d/cluster.conf"
+        mode: "0644"
+        content: |
+          [Network]
+          Domains=~cluster.local
+          DNSDefaultRoute=yes
+      notify: Reload guest network
+
+    - name: Apply DNS before installing software
+      ansible.builtin.meta: flush_handlers
+
 - name: Install system software
   ansible.builtin.import_tasks: packages.yml
 

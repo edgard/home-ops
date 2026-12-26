@@ -17,7 +17,10 @@ The [Samba pod](../apps/selfhosted/samba.md) uses the node's reserved LAN
 address and TCP port 445. Kubernetes forwards that port to the pod. The service
 uses its own source restrictions, outside the HTTP Gateway and Tailscale routes.
 
-The [Hermes guest](../apps/workstations/hermes.md) joins Tailscale directly.
+The [Hermes guest](../apps/workstations/hermes.md) uses a fixed virtual MAC
+to match Debian's generated network profile. Route `cluster.local` and
+ordinary DNS through the DHCP resolver. Leave Tailscale DNS acceptance
+disabled on the guest. The workstation joins Tailscale directly after enrollment.
 Only the verified owner's clients receive tailnet access to SSH and HTTPS.
 Tailscale Serve forwards the private origin to the loopback Webapp. The
 in-cluster SSH Service still requires a public key. The guest uses KubeVirt

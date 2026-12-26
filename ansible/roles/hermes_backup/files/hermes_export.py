@@ -4,7 +4,6 @@ import json
 import os
 import re
 import shutil
-import sqlite3
 import stat
 import subprocess
 import tempfile
@@ -15,7 +14,6 @@ from pathlib import Path
 
 import yaml
 from hermes_capture import (
-    DATABASES,
     MAX_BYTES,
     digest,
     inspect_export,
@@ -24,7 +22,7 @@ from hermes_capture import (
 )
 
 
-def sanitize(name, data, scratch):
+def sanitize(name, data):
     if name == "config.yaml":
         settings = yaml.safe_load(data) or {}
         model = settings.get("model", {})
@@ -35,26 +33,6 @@ def sanitize(name, data, scratch):
         return yaml.safe_dump(
             {"model": config, "auth": {"adopt_external_logins": False}}
         ).encode()
-    if name == "cron/jobs.json":
-        jobs = json.loads(data)["jobs"]
-        require(
-            isinstance(jobs, list) and all(job["enabled"] is False for job in jobs),
-            "Unpaused schedule",
-        )
-    if name in DATABASES:
-        require(data.startswith(b"SQLite format 3\0"), "Missing SQLite contents")
-        database = scratch / name
-        database.write_bytes(data)
-        connection = sqlite3.connect(
-            database.as_uri() + "?mode=ro&immutable=1", uri=True
-        )
-        try:
-            require(
-                connection.execute("PRAGMA quick_check").fetchall() == [("ok",)],
-                "Broken SQLite snapshot",
-            )
-        finally:
-            connection.close()
     return data
 
 
@@ -91,7 +69,7 @@ def raise_error(error):
     raise error
 
 
-def publish(raw, docs, destination, scratch):
+def publish(raw, docs, destination):
     generation = uuid.uuid4().hex
     directory = destination / ("generation-" + generation)
     directory.mkdir(mode=0o700)
@@ -126,7 +104,7 @@ def publish(raw, docs, destination, scratch):
                     bundled = Path("/home/hermes/.hermes/hermes-agent") / path
                     if bundled.is_file() and bundled.read_bytes() == data:
                         continue
-                add(name, sanitize(name, data, scratch))
+                add(name, sanitize(name, data))
         for name, data in documents(docs):
             add(name, data)
 
@@ -175,7 +153,7 @@ if __name__ == "__main__":
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-            publish(raw, Path("/home/hermes/Documents"), destination, Path(tmp))
+            publish(raw, Path("/home/hermes/Documents"), destination)
     except Exception:
         raise SystemExit(
             "Failed to verify the private export. Check the source and capacity."

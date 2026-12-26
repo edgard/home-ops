@@ -22,7 +22,7 @@ The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) star
 
 The [publisher](../../../../ansible/roles/hermes_backup/files/hermes_export.py) filters a private [SQLite-aware backup](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup.py) with [paused routines](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup_keep_host/policy.py). It saves conversation and memory databases, selected memory and skill files, paused schedules, model settings and supported documents. Reinstall bundled skills with the pinned guest release. Project storage, links, browser profiles, login stores and the raw ZIP stay out. Credential detection cannot recognize arbitrary sensitive text or secrets embedded in documents. Keep recovery data private. Oversized, stale or incomplete exports fail. Check the [validator](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py) for the accepted file types and limits.
 
-Only the SFTP init container receives the transfer key. The capture container receives the verified input mount read-only, writes `documents@hermes:/work/export` under the existing workstation policy, and restores the exact Kopia root to check its manifest and archive before reporting success.
+Only the SFTP init container receives the transfer key. The capture container receives the verified input mount read-only, writes `documents@hermes:/work/export` under the existing workstation policy, and restores the exact Kopia root to check its manifest and archive before reporting success. Publication, capture and restore each check SQLite integrity and reject enabled routines even when the archive checksum matches.
 
 ### Confirm the offsite generation
 
