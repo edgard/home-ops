@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `9f9d77ed` and this revision.
+Status: current. Reviewed against: `292b4c5d` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -38,10 +38,8 @@ therefore reaches the same SSH server when the route is active. Verify the
 Forgejo host key independently and keep key authentication required on the LAN.
 
 The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) selects flat
-manifests. In the [Forgejo directory](../../../apps/selfhosted/forgejo),
-`stages/forgejo.tcproute.yaml` stays outside that selection during a hold.
-After private server checks, move the file into `manifests/` in
-the Forgejo route activation PR. The route attaches to `forgejo-ssh` and
+manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
+attaches to `forgejo-ssh` and
 forwards to port 2222 of the Forgejo Service. The HTTPRoute supplies the
 DNS name for both protocols. For a hold, move the TCPRoute back and
 withdraw the HTTPRoute. Verify that neither route remains after Argo sync.

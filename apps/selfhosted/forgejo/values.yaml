@@ -99,7 +99,7 @@ controllers:
 
 service:
   main:
-    enabled: false
+    enabled: true
     controller: main
     forceRename: forgejo
     labels:
@@ -114,7 +114,7 @@ service:
 
 route:
   main:
-    enabled: false
+    enabled: true
     parentRefs:
       - name: gateway
         namespace: platform-system
@@ -159,4 +159,4 @@ configMaps:
   mode:
     forceRename: forgejo-mode
     data:
-      mode: private
+      mode: serve
