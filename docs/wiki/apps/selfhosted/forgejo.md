@@ -5,7 +5,8 @@ Status: current. Reviewed against: `cabb73f0` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
 serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
-on the private Gateway. The Actions runner remains held.
+on the private Gateway. Use HTTPS for Git. The [owner runner](forgejo-runner.md)
+serves trusted repositories with Actions explicitly enabled.
 Keep existing remotes until a stopped backup and an
 [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
 have passed. Do not initialize a replacement volume during recovery.
