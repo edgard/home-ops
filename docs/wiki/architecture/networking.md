@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `1e93e73c` and this revision.
+Status: current. Reviewed against: `9f9d77ed` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -24,6 +24,29 @@ in-cluster SSH Service still requires a public key. The guest uses KubeVirt
 masquerade, so outbound traffic can reach destinations available to the
 launcher Pod, including LAN and cluster services. Verify actual reach from
 the guest before enrolling accounts. Tailnet rules do not isolate this egress.
+
+## Private Git access
+
+Forgejo uses the shared HTTPS listener for its web UI and Git over HTTPS.
+The [Gateway](../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.gateway.yaml)
+reserves TCP port 22 for a TCPRoute in `selfhosted`. Envoy routes raw TCP
+by port. Every name pointing to the Gateway address
+therefore reaches the same SSH server when the route is active. Verify the
+Forgejo host key independently and keep key authentication required on the LAN.
+
+The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) selects flat
+manifests. In the [Forgejo directory](../../../apps/selfhosted/forgejo),
+`stages/forgejo.tcproute.yaml` stays outside that selection during a hold.
+After private server checks, move the file into `manifests/` in
+the Forgejo route activation PR. The route attaches to `forgejo-ssh` and
+forwards to port 2222 of the Forgejo Service. The HTTPRoute supplies the
+DNS name for both protocols. For a hold, move the TCPRoute back and
+withdraw the HTTPRoute. Verify that neither route remains after Argo sync.
+
+Check the listener is programmed and the route reports `Accepted` and
+`ResolvedRefs` for the intended parent. Test the advertised clone URLs
+from the LAN and the [owner's tailnet device](terraform.md#forgejo-ssh).
+Reject unknown keys and check other HTTPS routes after a Gateway change.
 
 ## Media sign-in
 

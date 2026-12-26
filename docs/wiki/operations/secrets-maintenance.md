@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `9f9d77ed` and this revision.
 
 ## Setup without cluster access
 
@@ -50,6 +50,69 @@ backup operation. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
 For OpenTofu credentials, run `task tf:plan` to verify backend and provider access.
+
+## Forgejo server enrollment
+
+Only provision a confirmed new installation. For existing data or a missing
+key, keep the server and runner held and recover the original item versions.
+Keep the owner's login in the personal vault. Sign in as above, check the
+account and run the [helper](../../../apps/selfhosted/forgejo/operator/enroll.py)
+from one operator terminal with OpenSSL available.
+
+```sh
+.venv/bin/python apps/selfhosted/forgejo/operator/enroll.py provision
+```
+
+This creates only missing [server items](../../../apps/selfhosted/forgejo/manifests/forgejo-credentials.externalsecret.yaml)
+in `Homelab`. Each is a Password tagged `workload`. Its required password
+and concealed `value` field receive the same generated value through
+[1Password CLI stdin](https://developer.1password.com/docs/cli/item-create/).
+ESO reads `value`. The helper checks the resulting values without printing
+them and refuses ambiguous, archived or malformed items. Resolve conflicts
+privately. Never regenerate keys to repair a failed start.
+
+Follow the [Forgejo procedure](../apps/selfhosted/forgejo.md) to verify the
+held revision, no writers, fresh claim binding and delivered credentials.
+Create only the idle enrollment pod. Set `CLAIM_UID` to that independently
+checked PVC UID and `EVIDENCE` to an absolute, unused file path in a private,
+backed-up directory outside Git and the cluster. Suspend credential edits
+until enrollment finishes.
+
+```sh
+.venv/bin/python apps/selfhosted/forgejo/operator/enroll.py enroll \
+  --claim-uid "$CLAIM_UID" --evidence "$EVIDENCE"
+```
+
+The helper compares all six mounted inputs and the Kubernetes Secret with
+1Password before initializing the empty claim. It independently checks the
+installation and key digests, SSH public fingerprint, server version and
+item IDs and versions before saving the private identity record with mode
+`0600`. Preserve it and the matching 1Password versions for every retained
+backup, including offsite copies. Before retiring a key, preserve its
+recoverable version independently of 1Password history expiration. Plan any
+rotation with the corresponding data migration and verify decryption on a
+disposable restore. A secret refresh alone cannot rotate these keys.
+
+On any failure keep access and polling withdrawn. An interrupted enrollment
+can leave partial data and an empty evidence file. Inspect privately and
+preserve both. Never re-enroll or adopt an existing claim. Resolve identity
+mismatches against independent evidence before proceeding.
+
+## Forgejo runner credentials
+
+Keep the intended owner scope, commissioning status and managed registration
+UUID history outside the server database. Keep tokens out of that record.
+For replacement or recovery hold polling and client routes. Review every
+eligible registration over the loopback connection, stop on unknown entries
+and revoke superseded registrations. For a commissioned runner create one
+fresh owner registration. Save the UUID and token from that registration in
+separate `Homelab` Password items `forgejo_runner_uuid` and `forgejo_runner_token`
+tagged `workload` with a concealed `value` field. Follow the
+[runner procedure](../apps/selfhosted/forgejo-runner.md) to refresh delivery.
+Compare both delivered fields privately and verify revoked identities fail
+before reopening routes. Inspect queued jobs before resuming polling last.
+For a retired or never commissioned runner, verify no eligible registration
+remains and keep it held.
 
 ## Backup credentials
 
