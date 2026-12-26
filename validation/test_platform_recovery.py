@@ -236,6 +236,68 @@ def test_recovery_includes_raw_claims_and_rejects_ambiguous_sources(
             list(claims.managed_claims([invalid]))
 
 
+@pytest.mark.parametrize("name", ["hermes-root", "hermes-projects"])
+def test_workstation_storage_cannot_self_admit(module_loader, name):
+    claims = module_loader("platform/files/claims.py")
+    storage = module_loader("platform/filter_plugins/storage.py")
+    size, path = claims.WORKSTATION[name]
+    key = f"workstations/{name}"
+    meta = {
+        "name": name,
+        "namespace": "workstations",
+        "uid": "fa0a4a8d-4c98-4a58-a1ba-a6267789c834",
+    }
+    spec = claims.workstation_claim(name)
+    pvc = {"kind": "PersistentVolumeClaim", "metadata": meta, "spec": spec}
+    assert not list(claims.managed_claims([pvc]))
+    with pytest.raises(ValueError):
+        list(claims.managed_claims([pvc | {"metadata": meta | {"namespace": "media"}}]))
+    for wrong in (
+        {"storageClassName": "zfs-appdata"},
+        {"resources": {}},
+        {"dataSource": {"name": "old"}},
+    ):
+        with pytest.raises(ValueError):
+            list(claims.managed_claims([pvc | {"spec": spec | wrong}]))
+
+    def check(claims, volumes, *, cold=True, halted=False):
+        storage.workstation_bindings(claims, volumes, cold=cold, halted=halted)
+
+    check({}, {})
+    check({key: pvc | {"status": {"phase": "Pending"}}}, {})
+    affinity = {
+        "key": "kubernetes.io/hostname",
+        "operator": "In",
+        "values": ["homelab"],
+    }
+    pv_spec = {
+        "claimRef": meta,
+        "capacity": {"storage": size},
+        "local": {"path": path},
+        "nodeAffinity": {
+            "required": {"nodeSelectorTerms": [{"matchExpressions": [affinity]}]}
+        },
+        "persistentVolumeReclaimPolicy": "Retain",
+        "accessModes": ["ReadWriteOnce"],
+    }
+    bound = {"status": {"phase": "Bound"}}
+    pv = bound | {"metadata": {"name": name}, "spec": pv_spec}
+    current = {key: pvc | bound}
+    check(current, {name: pv}, cold=False)
+    check(current, {name: pv}, halted=True)
+    with pytest.raises(AnsibleFilterError, match="Halted"):
+        check(current, {name: pv})
+    with pytest.raises(AnsibleFilterError, match="Orphan"):
+        check({}, {name: {"spec": {}}}, halted=True)
+    for wrong in (
+        {"local": {"path": "/var"}},
+        {"capacity": {"storage": "1Gi"}},
+        {"claimRef": meta | {"uid": "old"}},
+    ):
+        with pytest.raises(AnsibleFilterError):
+            check(current, {name: pv | {"spec": pv_spec | wrong}}, halted=True)
+
+
 def test_missing_claims_block_handoff_before_binding_lookup(module_loader, repo_root):
     import yaml
 

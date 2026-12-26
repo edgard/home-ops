@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Protect workstation storage
+
+Documented [separate disk ownership](architecture/storage.md#workstation-disks),
+[cold recovery](operations/velero-recovery.md#keep-workstation-storage-separate)
+and [teardown checks](architecture/talos-bootstrap.md#intentional-teardown).
+
 ## [2026-12-23] revision | Retry stale Renovate branches
 
 Documented how [morning Renovate runs](apps/selfhosted/renovate-operator.md#operational-note)

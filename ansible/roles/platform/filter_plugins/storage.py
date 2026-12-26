@@ -2,10 +2,15 @@
 
 import posixpath
 import re
+import runpy
+from pathlib import Path
 from uuid import UUID
 
 from ansible.errors import AnsibleFilterError
 from kubernetes.utils.quantity import parse_quantity
+
+claims = runpy.run_path(str(Path(__file__).resolve().parents[1] / "files/claims.py"))
+WORKSTATION = claims["WORKSTATION"]
 
 
 def require(condition, message):
@@ -226,7 +231,38 @@ def verified_csi(claim, pv, zvols, datasets, handles):
     return handle, ds[1]
 
 
-def storage_bindings(desired, inventory, dataset_log, recovery, mode):
+def workstation_bindings(pvcs, pvs, *, cold, halted):
+    """Keep these claims out of CSI recovery even when only one disk survives."""
+    for key, claim in pvcs.items():
+        name = claim["spec"].get("volumeName")
+        if name in WORKSTATION:
+            require(key == f"workstations/{name}", f"Foreign claim for {name}")
+    for name, (size, path) in WORKSTATION.items():
+        key = f"workstations/{name}"
+        claim, pv = pvcs.get(key), pvs.get(name)
+        if not claim:
+            require(not pv, f"Orphan workstation PV {name}")
+            continue
+        require(
+            not claim["metadata"].get("deletionTimestamp")
+            and claim["spec"] == claims["workstation_claim"](name),
+            f"Wrong workstation claim {key}",
+        )
+        if not pv:
+            require(claim["status"]["phase"] == "Pending", f"Missing PV for {key}")
+            continue
+        verified = require_retained_binding(claim, pvs, "kubernetes.io/hostname")
+        spec = verified["spec"]
+        require(
+            spec.get("storageClassName", "") == ""
+            and spec.get("local") == {"path": path}
+            and parse_quantity(spec["capacity"]["storage"]) == parse_quantity(size),
+            f"Wrong workstation PV for {key}",
+        )
+        require(not cold or halted, f"Cold release requires Halted for {key}")
+
+
+def storage_bindings(desired, inventory, dataset_log, recovery, mode, halted=False):
     preparing = mode == "prepare"
     fresh = preparing or mode == "empty"
     require(all(r["api_found"] for r in inventory), "Missing Kubernetes or CSI API")
@@ -244,6 +280,7 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode):
     if "backup-system/backup-store" in pvcs:
         static["backup-system/backup-store"] = "/var/mnt/dpool/backups"
     pvs = {r["metadata"]["name"]: r for r in resources["PersistentVolume"]}
+    workstation_bindings(pvcs, pvs, cold=fresh or bool(recovery), halted=halted)
     zvols = {r["metadata"]["name"]: r for r in resources["ZFSVolume"]}
     require_storage_class(resources)
     required = set(static) if preparing else expected | set(static)
@@ -327,8 +364,10 @@ def overlaps_pool(path, mount):
     # Dynamic subpaths cannot narrow the possible host paths at inspection time.
     subpath = "" if mount.get("subPathExpr") else mount.get("subPath", "")
     target = posixpath.normpath("/" + (path + "/" + subpath).lstrip("/"))
-    pool = "/var/mnt/dpool"
-    return posixpath.commonpath([target, pool]) in (target, pool)
+    return any(
+        posixpath.commonpath([target, root]) in (target, root)
+        for root in ("/var/mnt/dpool", "/var/mnt/hermes")
+    )
 
 
 def recovery_consumers(results, namespaces):

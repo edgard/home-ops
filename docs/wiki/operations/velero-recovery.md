@@ -1,7 +1,17 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
+
+## Keep workstation storage separate
+
+During cold recovery, leave the [workstation disks](../architecture/storage.md#workstation-disks)
+unpublished. The [handoff](../../../ansible/roles/platform/tasks/inspect_bindings.yml)
+checks both PV names even if claims are absent. An orphan PV can bind when
+Argo creates its claim. Stop and investigate it before releasing GitOps.
+For existing bindings, verify the VM is stopped and the committed desired
+state is `Halted`. Check the physical disks and claim UIDs independently
+before a deliberate start. Do not use Velero to create replacement images.
 
 ## Select a recovery point
 

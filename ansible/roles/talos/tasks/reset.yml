@@ -2,6 +2,11 @@
 - name: Verify the selected SSD and explicit teardown confirmation
   ansible.builtin.import_tasks: destroy_target.yml
 
+- name: Independently recheck storage retirement before wiping the system disk
+  ansible.builtin.include_role:
+    name: platform
+    tasks_from: verify_retirement
+
 - name: Reset Talos node
   when: not ansible_check_mode
   ansible.builtin.command:

@@ -1,7 +1,7 @@
 # Talos and platform bootstrap
 
 Purpose: identify the physical node, rebuild its control plane and admit the correct storage before starting workloads.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 ## Identify the node
 
@@ -185,7 +185,10 @@ for its external credentials.
 Both teardown commands require `TALOS_DESTROY_CONFIRM` to equal the recorded
 boot SSD serial in `TALOS_INSTALL_SERIAL`. They verify the physical node and
 Kubernetes context, then stop if any OpenEBS ZFS CSI PersistentVolume or
-`ZFSVolume` record remains.
+`ZFSVolume` record remains. The [retirement checks](../../../ansible/roles/platform/tasks/verify_retirement.yml)
+also run immediately before a Talos reset. Resolve any active guest, storage
+operation, retained workstation volume, on-disk evidence or unverifiable
+inventory before retrying. Stopping a VM alone does not retire its data.
 
 `task platform:destroy` deletes the GitOps root Application and uninstalls the
 bootstrap Helm releases in reverse order. `task cluster:destroy` performs that

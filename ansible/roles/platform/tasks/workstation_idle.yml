@@ -1,0 +1,45 @@
+---
+- name: Discover installed custom resource definitions before checking workstation writers
+  vars:
+    platform_kubectl: &platform_kubectl
+      - kubectl
+      - --kubeconfig
+      - "{{ kubeconfig_path }}"
+      - --context
+      - "{{ kube_context }}"
+      - get
+  ansible.builtin.command:
+    argv: "{{ platform_kubectl + ['customresourcedefinitions.apiextensions.k8s.io', '--no-headers', '-o', 'custom-columns=NAME:.metadata.name'] }}"
+  register: platform_registered_crds
+  changed_when: false
+  check_mode: false
+  timeout: 30
+
+# An installed but unserved API must fail, even if a discovery client would report an empty list.
+- name: Read current workstation consumers, retained storage and operation lock
+  vars:
+    platform_kubectl: *platform_kubectl
+  ansible.builtin.command:
+    argv: "{{ platform_kubectl + ['--raw', item.path] }}"
+  loop:
+    - {path: /apis/kubevirt.io/v1/virtualmachines, crd: virtualmachines.kubevirt.io}
+    - {path: /apis/kubevirt.io/v1/virtualmachineinstances, crd: virtualmachineinstances.kubevirt.io}
+    - {path: "/api/v1/pods?labelSelector=kubevirt.io%3Dvirt-launcher"}
+    - {path: /api/v1/persistentvolumes, retirement: true}
+    - {path: /api/v1/persistentvolumeclaims, retirement: true}
+    - {path: /apis/zfs.openebs.io/v1/zfsvolumes, crd: zfsvolumes.zfs.openebs.io, retirement: true}
+    - {path: "/api/v1/namespaces/kube-system/configmaps?fieldSelector=metadata.name%3Dplatform-storage-lock"}
+  when:
+    - item.crd is undefined or item.crd in platform_registered_crds.stdout_lines
+    - item.retirement is undefined or platform_retirement | default(false)
+  register: platform_workstation_inventory
+  changed_when: false
+  check_mode: false
+  no_log: true
+  timeout: 30
+
+- name: Require stopped guests and exclusive storage access
+  vars:
+    platform_expected_lock: "{{ none if platform_retirement | default(false) else (platform_recovery_lock.stdout | from_json).metadata.uid }}"
+  ansible.builtin.assert:
+    that: platform_workstation_inventory.results | platform_workstation_idle(platform_registered_crds.stdout_lines, platform_expected_lock)

@@ -4,10 +4,10 @@ These are future implementation tasks. Use reviewed PRs. In each PR update affec
 
 ## 1. Storage and recovery safeguards
 
-- [ ] 1.1 Refresh physical identities, SSD and ZFS capacity, Tuppr targets, KVM, TUN, vhost-net and scheduling headroom. Record a go/no-go budget including outstanding allocations, peak scratch, launcher overhead and 30% SSD reserve.
-- [ ] 1.2 Recognize only the two approved static claims. Test absent, pending, retained and wrong namespace, class, capacity, path or UID cases. Verify existing static bindings, managed claims and both Velero selections stay intact.
-- [ ] 1.3 Separate cold recovery from workstation admission. Test discovery before KubeVirt installation, API failure, active writers, overlapping mounts and lock loss. Reject an unreserved PV even with no claim. For existing bindings require a verified Halted state and explicit admission before guest startup during cold recovery. Confirm ordinary reconciliation is unchanged. Verify teardown and reset refuse retained or unknown storage using offline cases.
-- [ ] 1.4 Update `architecture/storage.md`, `architecture/talos-bootstrap.md` and `operations/velero-recovery.md`. Run platform recovery and wiki checks.
+- [x] 1.1 Refresh physical identities, SSD and ZFS capacity, Tuppr targets, KVM, TUN, vhost-net and scheduling headroom. Record a go/no-go budget including outstanding allocations, peak scratch, launcher overhead and 30% SSD reserve.
+- [x] 1.2 Recognize only the two approved static claims. Test absent, pending, retained and wrong namespace, class, capacity, path or UID cases. Verify existing static bindings, managed claims and both Velero selections stay intact.
+- [x] 1.3 Separate cold recovery from workstation admission. Test discovery before KubeVirt installation, API failure, active writers, overlapping mounts and lock loss. Reject an unreserved PV even with no claim. For existing bindings require a verified Halted state and explicit admission before guest startup during cold recovery. Confirm ordinary reconciliation is unchanged. Verify teardown and reset refuse retained or unknown storage using offline cases.
+- [x] 1.4 Update `architecture/storage.md`, `architecture/talos-bootstrap.md` and `operations/velero-recovery.md`. Run platform recovery and wiki checks.
 
 ## 2. KubeVirt and storage preparation
 

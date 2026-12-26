@@ -1,7 +1,7 @@
 # Storage and shared media
 
 Purpose: explain appdata provisioning and the two shared filesystem mounts.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
@@ -24,6 +24,21 @@ restore evidence before creating anything or retrying. Never switch to an
 empty site to bypass a missing claim. Only explicitly authorized empty-site
 preparation may return absent appdata claims for creation. The media claim
 is mandatory. Check the backup store binding whenever its claim exists.
+
+## Workstation disks
+
+The [claim inventory](../../../ansible/roles/platform/files/claims.py) reserves
+two static claims in `workstations`. The system image lives on the Talos
+SSD under `/var/mnt/hermes/root`. The projects image lives in a separate
+ZFS filesystem under `/var/mnt/dpool/hermes-projects/volume`. Each has a
+same-named retained local volume pinned to the current claim UID and node.
+The [binding checks](../../../ansible/roles/platform/filter_plugins/storage.py)
+allow absent or waiting claims and reject unexpected bindings.
+
+Neither disk participates in OpenEBS appdata creation or Velero schedules.
+Keep recoverable documents on the system disk and verify a guest export
+before relying on recovery. Re-clone projects after loss. Any local-only
+changes on the projects disk can be lost.
 
 ## Local telemetry
 
