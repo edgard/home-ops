@@ -1,0 +1,117 @@
+---
+- name: Require the expected guest and explicit storage and access inputs
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == "Debian"
+      - ansible_facts.distribution_release == "trixie"
+      - ansible_facts.architecture == "x86_64"
+      - hermes_guest_projects_uuid | default("") is match("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+      - hermes_guest_public_key_file | default("") is match("^/.+[.]pub$")
+
+- name: Read only an OpenSSH public key from the controller
+  ansible.builtin.assert:
+    that:
+      - lookup("ansible.builtin.file", hermes_guest_public_key_file) is match("^(ssh-|sk-|ecdsa-)[^ ]+ [A-Za-z0-9+/=]+( [^\n]*)?$")
+  no_log: true
+
+- name: Verify the two disks before provisioning
+  ansible.builtin.import_tasks: projects.yml
+
+- name: Install system software
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Create system policy directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/hermes
+    - /etc/codex
+
+- name: Enforce guest Hermes settings independently of user customizations
+  ansible.builtin.copy:
+    src: hermes.yml
+    dest: /etc/hermes/config.yaml
+    mode: "0644"
+
+- name: Restrict Codex to read-only and workspace sandboxes
+  ansible.builtin.copy:
+    dest: /etc/codex/requirements.toml
+    mode: "0644"
+    content: |
+      allowed_sandbox_modes = ["read-only", "workspace-write"]
+
+- name: Create the unprivileged workstation account
+  ansible.builtin.user:
+    name: hermes
+    shell: /bin/bash
+    create_home: true
+    password_lock: true
+  register: hermes_guest_account
+
+- name: Require an ordinary account with subordinate IDs for rootless Docker
+  ansible.builtin.shell: |
+    set -euo pipefail
+    test "$(id -u hermes)" -ge 1000
+    test "$(id -gn hermes)" = hermes
+    if id -Gn hermes | grep -Eq '(^| )(root|sudo|docker|disk|adm|shadow|systemd-journal)( |$)'; then exit 1; fi
+    for file in /etc/subuid /etc/subgid; do
+      awk -F: '$1 == "hermes" && $3 >= 65536 { found=1 } END { exit !found }' "$file"
+    done
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Grant access to the verified projects filesystem
+  ansible.builtin.file:
+    path: /srv/projects
+    state: directory
+    owner: hermes
+    group: hermes
+    mode: "0750"
+
+- name: Require keys for guest SSH and deny root logins
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-hermes.conf
+    mode: "0644"
+    content: |
+      PermitRootLogin no
+      AuthenticationMethods publickey
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AllowAgentForwarding no
+      X11Forwarding no
+  notify: Reload ssh
+
+- name: Install the bounded guest health reporter
+  ansible.builtin.copy:
+    src: hermes-health.sh
+    dest: /usr/local/bin/hermes-health
+    mode: "0755"
+
+- name: Check combined SSH configuration before reload
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Enable the user manager at boot without graphical login
+  ansible.builtin.command:
+    cmd: loginctl enable-linger hermes
+    creates: /var/lib/systemd/linger/hermes
+
+- name: Start the workstation user's service manager
+  ansible.builtin.systemd_service:
+    name: "user@{{ hermes_guest_account.uid }}.service"
+    state: started
+    daemon_reload: true
+
+- name: Set up daily tools without root privileges
+  ansible.builtin.import_tasks: user.yml
+  become: true
+  become_user: hermes
+  environment:
+    HOME: /home/hermes
+    PATH: /home/hermes/.local/bin:/usr/local/bin:/usr/bin:/bin
+    XDG_RUNTIME_DIR: "/run/user/{{ hermes_guest_account.uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ hermes_guest_account.uid }}/bus"
+    DOCKER_HOST: "unix:///run/user/{{ hermes_guest_account.uid }}/docker.sock"

@@ -112,3 +112,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Renovate](apps/selfhosted/renovate-operator.md)
 - [Samba](apps/selfhosted/samba.md) — guest access to shared NAS datasets on the LAN.
 - [Twitch Drops Miner](apps/selfhosted/twitch-drops-miner.md)
+
+### Workstations
+
+- [Hermes](apps/workstations/hermes.md) · [Launcher checks](operations/hermes-launch.md)

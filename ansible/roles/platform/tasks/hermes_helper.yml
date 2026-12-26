@@ -1,0 +1,48 @@
+---
+- name: Run a single temporary storage helper
+  vars:
+    platform_client:
+      - kubectl
+      - --kubeconfig
+      - "{{ kubeconfig_path }}"
+      - --context
+      - "{{ kube_context }}"
+      - -n
+      - kube-system
+  block:
+    - name: Create the operation pod without updating a previous attempt
+      ansible.builtin.command:
+        argv: "{{ platform_client + ['create', '-f', '-', '-o', 'name'] }}"
+        stdin: "{{ lookup('template', platform_helper) }}"
+      register: platform_helper_pod
+      changed_when: true
+
+    - name: Wait for the operation to finish
+      ansible.builtin.command:
+        argv: "{{ platform_client + ['get', platform_helper_pod.stdout, '-o', 'jsonpath={.status.phase}'] }}"
+      register: platform_helper_result
+      until: platform_helper_result.stdout in ['Succeeded', 'Failed']
+      retries: 150
+      delay: 4
+      changed_when: false
+
+    - name: Read the operation result
+      ansible.builtin.command:
+        argv: "{{ platform_client + ['logs', platform_helper_pod.stdout] }}"
+      register: platform_helper_log
+      changed_when: false
+
+    - name: Show the storage receipt for offline retention
+      ansible.builtin.debug:
+        var: platform_helper_log.stdout_lines
+
+    - name: Require successful verification
+      ansible.builtin.assert:
+        that: platform_helper_result.stdout == 'Succeeded'
+
+  always:
+    - name: Remove only this operation's helper
+      when: platform_helper_pod is succeeded and platform_helper_pod.stdout | default('') is match('^pod/hermes-')
+      ansible.builtin.command:
+        argv: "{{ platform_client + ['delete', platform_helper_pod.stdout, '--wait=true'] }}"
+      changed_when: true

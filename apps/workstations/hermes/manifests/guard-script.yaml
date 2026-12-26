@@ -1,0 +1,54 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-launch-check-v1
+  namespace: workstations
+immutable: true
+data:
+  check.py: |-
+    import os
+    import stat
+    import uuid
+    from pathlib import Path
+
+    def require(ok, message):
+        if not ok:
+            raise SystemExit(message)
+
+    def verify(name, gib, filesystem):
+        def expected(key):
+            return Path("/identity", name + key).read_text().strip()
+
+        mount = "/disks/" + name
+        entries = [line.split() for line in Path("/proc/self/mountinfo").read_text().splitlines()]
+        matches = [row for row in entries if row[4] == mount or row[4].startswith(mount + "/")]
+        require(len(matches) == 1, name + ": missing or nested mount")
+        row = matches[0]
+        sep = row.index("-")
+        require(row[4] == mount and "ro" in row[5].split(",") and row[3] == expected("Path")
+                and row[sep + 1:sep + 3] == [filesystem, expected("Source")], name + ": wrong mount")
+
+        fd = os.open(mount + "/disk.img", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == 107,
+                name + ": unexpected file type, links or owner")
+        require(info.st_size == gib << 30 and str(info.st_size) == expected("Bytes"),
+                name + ": wrong disk size")
+        head = os.pread(fd, 2048, 0)
+        require(not head.startswith(b"QFI\xfb"), name + ": expected raw image")
+        if name == "root":
+            tail = os.pread(fd, 512, info.st_size - 512)
+            require(head[510:512] == b"\x55\xaa" and head[512:520] == tail[:8] == b"EFI PART"
+                    and head[568:584] == tail[56:72], "root: invalid GPT")
+            identity = uuid.UUID(bytes_le=head[568:584])
+        else:
+            sb = head[1024:]
+            require(sb[56:58] == b"\x53\xef" and sb[96] & 0x40, "projects: invalid ext4")
+            identity = uuid.UUID(bytes=sb[104:120])
+        require(identity.int and str(identity) == expected("UUID"), name + ": wrong UUID")
+        os.close(fd)
+
+    verify("root", 128, "xfs")
+    verify("projects", 512, "zfs")
+    print("Both Hermes disks verified")

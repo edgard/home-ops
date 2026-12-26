@@ -148,23 +148,63 @@ groups:
                 WITH (
                   backup(ns, cj, max_age) = label_set(vector(max_age), "namespace", ns, "cronjob", cj),
                   mirror = backup("backup-system", "backup-store-mirror", 30h),
-                  expected = mirror
+                  capture = backup("backup-system", "hermes-capture", 30h),
+                  expected = mirror or capture
                     or backup("backup-system", "kopia-maintenance", 30h) or backup("backup-system", "workstation-coverage", 30h)
                     or backup("backup-system", "velero-coverage", 30h),
                   by_job(q) = max by(namespace, cronjob) (q),
                   success = by_job(default_rollup(kube_cronjob_status_last_successful_time{job="kube-state-metrics"}[90s])),
+                  boot = max(last_over_time(home_ops_hermes_boot_time_seconds{instance="hermes"}[150s])),
+                  after_boot = (success > on() group_left boot) and (success <= time()),
                   snapshot = max(default_rollup(home_ops_b2_snapshot_timestamp_seconds{job="node-exporter",instance="homelab"}[90s])),
                   fresh = (snapshot >= time() - 30h) and (snapshot <= time()),
                   exporter = last_over_time(up{job="node-exporter",instance="homelab"}[90s]) == 1,
                   last_ok = success or by_job(default_rollup(kube_cronjob_created{job="kube-state-metrics"}[90s])),
                   suspend = by_job(default_rollup(kube_cronjob_spec_suspend{job="kube-state-metrics"}[90s])),
                   overdue = ((suspend == 1) * 0)
+                    or ((capture unless after_boot) * 0 + 1)
                     or (((mirror and success) and on() exporter unless on() fresh) * 0 + 1)
                     or ((time() - last_ok > bool expected) and (suspend == 0))
                     or (expected * 0 + 1)
                 )
                 label_move(overdue and expected, "cronjob", "instance")
                   and on() (last_over_time(up{job="kube-state-metrics"}[90s]) == 1)
+          - *positive
+      - uid: hermes-health
+        title: Hermes workstation needs attention
+        condition: B
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "Check {{ $labels.instance }} and recent samples in VictoriaMetrics."
+        data:
+          - refId: A
+            datasourceUid: metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: |
+                WITH (
+                  target(i) = label_set(vector(1), "instance", i),
+                  guest = target("hermes-gateway") or target("hermes-root") or target("hermes-projects"),
+                  host = target("homelab-ssd") or target("dpool"),
+                  suspended = default_rollup(kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="backup-system",cronjob="hermes-capture"}[90s]) == 1,
+                  ksm = last_over_time(up{job="kube-state-metrics"}[90s]) == 1,
+                  exporter = last_over_time(up{job="node-exporter",instance="homelab"}[90s]) == 1,
+                  expected = (guest unless on() (suspended and on() ksm)) or (host and on() exporter),
+                  free(path) = last_over_time(home_ops_hermes_filesystem_avail_ratio{instance="hermes",mountpoint=path}[150s]) >= 0.10,
+                  ssd = {job="node-exporter",instance="homelab",mountpoint="/var",fstype="xfs"},
+                  reserve = default_rollup(node_filesystem_avail_bytes{ssd}[90s]) / default_rollup(node_filesystem_size_bytes{ssd}[90s]),
+                  healthy = (target("hermes-gateway") and on() (last_over_time(home_ops_hermes_gateway_up{instance="hermes"}[150s]) == 1))
+                    or (target("hermes-root") and on() free("/"))
+                    or (target("hermes-projects") and on() free("/srv/projects"))
+                    or (target("homelab-ssd") and on() (reserve >= 0.30))
+                    or (target("dpool") and on() (default_rollup(node_zfs_zpool_state{job="node-exporter",instance="homelab",zpool="dpool",state="online"}[90s]) == 1))
+                )
+                (expected unless healthy) or ((guest or host) * 0)
           - *positive
       - uid: argocd-application-state
         title: Argo CD application needs attention
@@ -205,6 +245,7 @@ groups:
                     or app_expected("external-secrets")
                     or app_expected("flaresolverr")
                     or app_expected("grafana")
+                    or app_expected("hermes")
                     or app_expected("homeassistant")
                     or app_expected("jellyfin")
                     or app_expected("k8s-gateway")

@@ -1,0 +1,142 @@
+---
+- name: Apply available Debian updates
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    upgrade: safe
+    force_apt_get: true
+
+- name: Install guest services, development tools and the headless Xfce components
+  ansible.builtin.apt:
+    install_recommends: false
+    name:
+      - acl
+      - bubblewrap
+      - build-essential
+      - ca-certificates
+      - cargo
+      - chromium
+      - chromium-sandbox
+      - curl
+      - dbus-user-session
+      - dbus-x11
+      - fonts-dejavu-core
+      - fuse-overlayfs
+      - gh
+      - git
+      - golang-go
+      - iptables
+      - libatomic1
+      - libreoffice
+      - libreoffice-gtk3
+      - python3-pip
+      - python3-venv
+      - qemu-guest-agent
+      - ripgrep
+      - rustc
+      - slirp4netns
+      - tigervnc-standalone-server
+      - uidmap
+      - unzip
+      - x11-utils
+      - x11-xkb-utils
+      - x11-xserver-utils
+      - xauth
+      - xfce4-panel
+      - xfce4-settings
+      - xfce4-terminal
+      - xfdesktop4
+      - xfwm4
+      - xz-utils
+
+- name: Fetch repository signing keys for Debian
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "/usr/share/keyrings/{{ item.filename }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    mode: "0644"
+  loop:
+    - url: https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg
+      filename: tailscale.gpg
+      sha256: "3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39"
+    - url: https://download.docker.com/linux/debian/gpg
+      filename: docker.asc
+      sha256: "1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570"
+
+- name: Scope each key to its Debian package source
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/hermes.list
+    mode: "0644"
+    content: |
+      deb [signed-by=/usr/share/keyrings/tailscale.gpg] https://pkgs.tailscale.com/stable/debian trixie main
+      deb [signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable
+  register: hermes_guest_apt_sources
+
+- name: Mask root Docker units before package installation
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    src: /dev/null
+    state: link
+  loop:
+    - docker.service
+    - docker.socket
+    - containerd.service
+
+- name: Install Tailscale and Docker without starting a root daemon
+  ansible.builtin.apt:
+    update_cache: "{{ hermes_guest_apt_sources.changed }}"
+    install_recommends: false
+    policy_rc_d: 101
+    name:
+      - tailscale
+      - docker-ce
+      - docker-ce-cli
+      - docker-ce-rootless-extras
+      - docker-buildx-plugin
+      - docker-compose-plugin
+
+- name: Verify that no system Docker socket is present
+  ansible.builtin.command: test ! -S /run/docker.sock
+  changed_when: false
+
+- name: Start guest management services without enrolling an identity
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: "{{ true if item == 'tailscaled' else omit }}"
+  loop:
+    - qemu-guest-agent
+    - tailscaled
+
+- name: Install mise and fetch the Node.js LTS archive
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ item.dest }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - url: "https://github.com/jdx/mise/releases/download/v{{ hermes_guest_mise_version }}/mise-v{{ hermes_guest_mise_version }}-linux-x64"
+      dest: /usr/local/bin/mise
+      mode: "0755"
+      sha256: "{{ hermes_guest_mise_sha256 }}"
+    - url: "https://nodejs.org/dist/v{{ hermes_guest_node_version }}/node-v{{ hermes_guest_node_version }}-linux-x64.tar.xz"
+      dest: /var/cache/hermes-node.tar.xz
+      mode: "0644"
+      sha256: "{{ hermes_guest_node_sha256 }}"
+
+- name: Unpack verified Node.js
+  ansible.builtin.unarchive:
+    src: /var/cache/hermes-node.tar.xz
+    remote_src: true
+    dest: /opt
+    creates: "/opt/node-v{{ hermes_guest_node_version }}-linux-x64/bin/npm"
+
+- name: Expose Node.js to service and non-interactive SSH sessions
+  ansible.builtin.file:
+    path: "/usr/local/bin/{{ item }}"
+    src: "/opt/node-v{{ hermes_guest_node_version }}-linux-x64/bin/{{ item }}"
+    state: link
+  loop:
+    - node
+    - npm
+    - npx

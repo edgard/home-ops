@@ -12,7 +12,7 @@ Keep Hermes, a visible browser and a shared development environment available wh
 
 ### One Debian 13 VM
 
-Start with 8 shared vCPUs and 16 GiB guest RAM. Request the guest memory and account for launcher overhead. Use a pinned [Debian 13 generic amd64 cloud image](https://wiki.debian.org/Cloud#FAQ) verified against Debian's signed checksums. Bootstrap a public SSH key with cloud-init. Configure the guest agent, accounts, packages and services with idempotent Ansible. Patch in place and preserve user additions.
+Start with 8 shared vCPUs and 16 GiB guest RAM. Request the guest memory and account for launcher overhead. Use a pinned [Debian 13 generic amd64 cloud image](https://wiki.debian.org/Cloud#FAQ) verified over HTTPS against the official SHA-512 pinned in Git for that dated image. Debian publishes the cloud checksum list without a signature. Bootstrap a public SSH key with cloud-init. Configure the guest agent, accounts, packages and services with idempotent Ansible. Patch in place and preserve user additions.
 
 | Disk | Backing | Contents | Recovery |
 | --- | --- | --- | --- |

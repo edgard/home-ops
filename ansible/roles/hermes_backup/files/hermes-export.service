@@ -1,0 +1,17 @@
+[Unit]
+Description=Publish a checked Hermes export for the backup service
+
+[Service]
+Type=oneshot
+User=hermes
+SupplementaryGroups=hermes-transfer
+Environment=HOME=/home/hermes
+UMask=0077
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+InaccessiblePaths=/srv/projects
+MemoryMax=2G
+LimitFSIZE=1G
+TimeoutStartSec=20min
+ExecStart=/usr/bin/python3 -Es /usr/local/lib/hermes-backup/hermes_export.py

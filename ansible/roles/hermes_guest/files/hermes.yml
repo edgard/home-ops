@@ -1,0 +1,29 @@
+---
+auth:
+  adopt_external_logins: false
+model:
+  provider: openai-codex
+fallback_providers: []
+fallback_model: []
+delegation:
+  fallback_providers: []
+auxiliary:
+  free_only: true
+approvals:
+  mode: manual
+  cron_mode: deny
+  single_query_mode: deny
+  unattended_mode: deny
+terminal:
+  backend: local
+  cwd: /srv/projects
+browser:
+  cloud_provider: local
+  executable_path: /usr/bin/chromium
+  headed: true
+bot_desktop:
+  auto_start: true
+  idle_stop_minutes: 0
+webapp:
+  host: "127.0.0.1"
+  port: 9120

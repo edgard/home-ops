@@ -127,6 +127,10 @@ kubectl -n backup-system wait --for=condition=complete job/backup-store-mirror-r
 
 ## Recover a checked B2 view
 
+For [Hermes](backup-checks.md#confirm-the-offsite-generation), keep the
+successful local capture proof. Match its generation and digest against a
+receipt-pinned restore. A successful retry can still publish an older freeze.
+
 An interrupted sync can expose a mixture of generations at the bucket head.
 Use the external receipt's B2 **server upload timestamp**, including
 milliseconds, to reconstruct a completed point. Inspect the uploaded

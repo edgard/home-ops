@@ -1,0 +1,81 @@
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: hermes-launch-check
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - workstations
+            - hermes-smoke
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - "v1"
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  matchConditions:
+    - name: launcher-or-disk-consumer
+      expression: |
+        (has(object.metadata.labels) && "kubevirt.io" in object.metadata.labels &&
+         object.metadata.labels["kubevirt.io"] == "virt-launcher") ||
+        (has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName in ["hermes-root", "hermes-projects"]))
+  variables:
+    - name: guard
+      expression: object.spec.initContainers[0]
+    - name: paths
+      expression: |
+        {"hermes-check": "/check", "hermes-identity": "/identity", "root": "/disks/root", "projects": "/disks/projects"}
+  validations:
+    - expression: |
+        !has(object.spec.securityContext.fsGroup) &&
+        object.metadata.ownerReferences.exists(o, o.kind == "VirtualMachineInstance" && o.name == "hermes" && o.controller) &&
+        object.spec.restartPolicy == "Never"
+      message: Only the Hermes VMI may consume these disks, without fsGroup or container restarts.
+    - expression: |
+        variables.guard.name == "check-hermes-disks" && !has(variables.guard.restartPolicy) &&
+        variables.guard.image == "python:3.14.11-alpine" &&
+        variables.guard.command == ["python3", "-I", "-B", "/check/check.py"] &&
+        !has(variables.guard.args) && !has(variables.guard.env) && !has(variables.guard.envFrom) &&
+        variables.guard.securityContext.runAsUser == 107 && variables.guard.securityContext.readOnlyRootFilesystem
+      message: The first init container must run the approved Hermes disk check.
+    - expression: |
+        size(variables.guard.volumeMounts) == 4 &&
+        variables.guard.volumeMounts.all(m, m.readOnly && !has(m.subPath) && !has(m.subPathExpr) &&
+          variables.paths[m.name] == m.mountPath) &&
+        object.spec.volumes.exists(v, v.name == "hermes-check" && v.configMap.name == "hermes-launch-check-v1" &&
+          !has(v.configMap.items)) &&
+        object.spec.volumes.exists(v, v.name == "hermes-identity" && v.configMap.name == "hermes-disk-identity" &&
+          !has(v.configMap.items))
+      message: The check requires two read-only disk mounts and the trusted script and identity maps.
+    - expression: |
+        size(object.spec.volumes.filter(v, has(v.persistentVolumeClaim))) == 2 &&
+        ["root", "projects"].all(disk,
+          object.spec.volumes.exists(v, v.name == disk && v.persistentVolumeClaim.claimName == "hermes-" + disk) &&
+          object.spec.containers.exists(c, c.name == "compute" && c.volumeMounts.exists(m,
+            m.name == disk && m.mountPath == "/var/run/kubevirt-private/vmi-disks/" + disk &&
+            !has(m.subPath) && !has(m.subPathExpr))))
+      message: KubeVirt must use both verified filesystem claims directly. Hotplug and alternate paths are forbidden.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: hermes-launch-check
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  policyName: hermes-launch-check
+  validationActions:
+    - Deny

@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: hermes-layout-
+  namespace: kube-system
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 100
+  nodeName: homelab
+  hostPID: true
+  containers:
+    - name: layout
+      image: "{{ platform_check_image }}"
+      securityContext:
+        privileged: true
+      command:
+        - sh
+        - -ec
+        - |
+          set -u
+          host() { nsenter -t 1 -m -r -- "$@"; }
+          zfs() { host /usr/local/sbin/zfs "$@"; }
+          test "$(cat /proc/sys/kernel/random/boot_id)" = '{{ platform_target_nodes.resources[0].status.nodeInfo.bootID }}'
+          test "$(host /usr/local/sbin/zpool get -Hp -o value guid dpool)" = '{{ platform_verified_pool_guid }}'
+          ds=dpool/hermes-projects
+          path=/var/mnt/$ds
+          check_mounts() {
+            # Talos exposes /var/mnt to kubelet, rather than all of /var.
+            awk -v path="$path" -v base="$3" '$5==base && $(NF-2)=="xfs" {dev=$(NF-1)}
+              $5=="/var/mnt/hermes" && $4=="/mnt/hermes" && $(NF-2)=="xfs" {ssd++; disk=$(NF-1)}
+              $5=="/var/mnt/dpool" && $(NF-2)=="zfs" && $(NF-1)=="dpool" {pool++}
+              $5==path && $4=="/" && $(NF-2)=="zfs" && $(NF-1)=="dpool/hermes-projects" {child++}
+              index($5,path"/")==1 || index($5,"/var/mnt/hermes/")==1 {nested=1}
+              END {exit !(ssd==1 && dev==disk && pool==1 && !nested && child+0==expected)}' expected="$1" "$2"
+          }
+{% if hermes_dataset == 'new' %}
+          check_mounts 0 /proc/1/mountinfo /var
+          test ! -e "/proc/1/root$path" && test ! -L "/proc/1/root$path"
+          zfs create -o mountpoint="$path" -o compression=lz4 -o atime=off "$ds"
+{% endif %}
+          guid=$(zfs get -Hp -o value guid "$ds")
+          echo "hermes_dataset=$guid"
+{% if hermes_dataset != 'new' %}
+          test "$guid" = '{{ hermes_dataset }}'
+{% endif %}
+          test "$(zfs get -H -o value mountpoint "$ds")" = "$path"
+          test "$(zfs get -H -o value readonly "$ds")" = off
+          check_mounts 1 /proc/1/mountinfo /var
+          kubelet=$(pidof kubelet)
+          check_mounts 1 "/proc/$kubelet/mountinfo" /var/mnt
+          echo "Host and kubelet mounts verified on the original boot"

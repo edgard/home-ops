@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `a4058652` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -16,6 +16,14 @@ separate sources; a routed HTTPS endpoint and a direct LAN listener can coexist.
 The [Samba pod](../apps/selfhosted/samba.md) uses the node's reserved LAN
 address and TCP port 445. Kubernetes forwards that port to the pod. The service
 uses its own source restrictions, outside the HTTP Gateway and Tailscale routes.
+
+The [Hermes guest](../apps/workstations/hermes.md) joins Tailscale directly.
+Only the verified owner's clients receive tailnet access to SSH and HTTPS.
+Tailscale Serve forwards the private origin to the loopback Webapp. The
+in-cluster SSH Service still requires a public key. The guest uses KubeVirt
+masquerade, so outbound traffic can reach destinations available to the
+launcher Pod, including LAN and cluster services. Verify actual reach from
+the guest before enrolling accounts. Tailnet rules do not isolate this egress.
 
 ## Media sign-in
 
@@ -74,6 +82,7 @@ publishes the Multus address to UniFi and Tailscale advertises a route to it.
 - [Multus network attachment](../../../apps/kube-system/multus/manifests/multus-lan-bridge.networkattachmentdefinition.yaml)
 - [Cloudflare DNS module](../../../terraform/cloudflare/dns.tf)
 - [Tailscale router values](../../../apps/platform-system/tailscale-router/values.yaml)
+- [Tailnet policy](../../../terraform/tailscale.tf)
 - [Jellyfin values](../../../apps/media/jellyfin/values.yaml)
 
 ## Related pages

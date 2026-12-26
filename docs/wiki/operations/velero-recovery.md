@@ -13,6 +13,17 @@ For existing bindings, verify the VM is stopped and the committed desired
 state is `Halted`. Check the physical disks and claim UIDs independently
 before a deliberate start. Do not use Velero to create replacement images.
 
+For a retained OS, first rule out any previous instance. While stopped,
+use an offline rescue environment to mask the Hermes gateway and user
+timers, Docker service and socket, Tailscale, cron and export timer on the
+retained system. Inspect enabled user services and schedules. Disconnect
+the VM interface in Git and set `autoattachPodInterface: false` for the
+first isolated boot. Require a working rescue console before proceeding.
+Confirm the lack of connectivity and running jobs there. Restore the
+network and SSH access first, verify the host key and projects UUID, then
+enable one gateway. Resume schedules only after checking for duplicate
+work. Verify a new [capture and mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export).
+
 ## Select a recovery point
 
 Start a dedicated recovery shell in the repository root. Create a private directory on the first run. On an interrupted recovery, set `PRIVATE` to the existing directory with its receipt, target record and lock UID.

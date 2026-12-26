@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Stage the Hermes workstation
+
+Documented the [manual pilot](apps/workstations/hermes.md), [launch
+checks](operations/hermes-launch.md), private access, and [separate SSD
+export](apps/backup-system/backup-checks.md#hermes-ssd-export).
+
 ## [2026-12-26] revision | Install KubeVirt
 
 Documented [operator ownership and upgrades](apps/kubevirt/kubevirt.md)

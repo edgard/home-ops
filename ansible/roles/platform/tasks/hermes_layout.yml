@@ -1,0 +1,52 @@
+---
+- name: Record the current partition layout
+  ansible.builtin.command:
+    argv: "{{ talos_target_client + ['get', 'discoveredvolumes', '-o', 'json'] }}"
+  register: platform_before_layout
+  changed_when: false
+
+- name: Preview the isolated directory change
+  when: hermes_operation == 'layout'
+  vars:
+    platform_directory_patch: >-
+      {{ lookup('file', repo_root + '/ansible/roles/talos/files/controlplane-patch.yaml')
+         | from_yaml_all | selectattr('kind', 'defined') | selectattr('kind', 'equalto', 'UserVolumeConfig')
+         | selectattr('name', 'equalto', 'hermes') | first }}
+    platform_patch_args: "{{ talos_target_client + ['patch', 'mc', '--mode=no-reboot', '--patch', platform_directory_patch | to_nice_yaml] }}"
+  block:
+    - name: Require a no-reboot Talos preview
+      ansible.builtin.command:
+        argv: "{{ platform_patch_args + ['--dry-run'] }}"
+      changed_when: false
+      register: platform_directory_preview
+      no_log: true
+
+    - name: Allow only the new SSD directory
+      vars:
+        platform_diff: "{{ (platform_directory_preview.stdout_lines + platform_directory_preview.stderr_lines) | select('match', '^[+-]') | reject('in', ['--- a', '+++ b']) }}"
+      ansible.builtin.assert:
+        that:
+          - platform_directory_patch == {'apiVersion':'v1alpha1', 'kind':'UserVolumeConfig', 'name':'hermes', 'volumeType':'directory'}
+          - "platform_diff == [] or platform_diff == ['+---', '+apiVersion: v1alpha1', '+kind: UserVolumeConfig', '+name: hermes', '+volumeType: directory']"
+
+    - name: Apply only the reviewed directory document
+      when: "'+name: hermes' in platform_directory_preview.stdout_lines + platform_directory_preview.stderr_lines"
+      ansible.builtin.command:
+        argv: "{{ platform_patch_args }}"
+      changed_when: true
+      no_log: true
+
+- name: Verify directory and dataset sources with the active pool
+  ansible.builtin.include_tasks: hermes_helper.yml
+  vars:
+    platform_helper: hermes-layout.yml.j2
+
+- name: Read the partition layout again
+  ansible.builtin.command:
+    argv: "{{ talos_target_client + ['get', 'discoveredvolumes', '-o', 'json'] }}"
+  register: platform_after_layout
+  changed_when: false
+
+- name: Require the same partition layout
+  ansible.builtin.assert:
+    that: platform_before_layout.stdout == platform_after_layout.stdout

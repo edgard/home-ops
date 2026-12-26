@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the Hermes export after boot and before the daily transfer
+
+[Timer]
+OnBootSec=10min
+OnCalendar=*-*-* 03:15:00 Europe/Warsaw
+
+[Install]
+WantedBy=timers.target

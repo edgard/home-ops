@@ -1,0 +1,16 @@
+---
+- name: Admit local workstation disks independently of application recovery
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Verify the enrolled physical target
+      ansible.builtin.include_role:
+        name: platform
+        tasks_from: target
+
+    - name: Serialize workstation storage changes with recovery
+      ansible.builtin.include_role:
+        name: platform
+        tasks_from: with_storage_lock
+      vars:
+        platform_locked_task: hermes.yml

@@ -1,0 +1,8 @@
+[Unit]
+Description=Report Hermes workstation health to VictoriaMetrics
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hermes-health
+NoNewPrivileges=yes
+TimeoutStartSec=25

@@ -1,0 +1,10 @@
+[Unit]
+Description=Sample Hermes workstation health
+
+[Timer]
+OnStartupSec=30s
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

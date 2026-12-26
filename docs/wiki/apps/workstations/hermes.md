@@ -1,0 +1,290 @@
+# Hermes workstation
+
+Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
+Status: current. Reviewed against: `1e93e73c` and this revision.
+
+The gateway, browser profile, desktop tools and documents live on the SSD.
+Keep repositories and worktrees on the separate projects disk. Push changes
+worth keeping after review. Project files have no backup. Keep Dot available
+until the private, disconnected and recovery checks pass.
+
+## Admit the disks
+
+Start with the [VM](../../../../apps/workstations/hermes/values.yaml) at
+`Halted` on the merged revision. Check the [operator](../kubevirt/kubevirt.md)
+and [launcher gate](../../operations/hermes-launch.md) first. Both claims
+wait for explicit local volumes. Argo reconciliation cannot seed them.
+Check the node's free CPU, memory, pod slots and both Tuppr targets.
+Allow 16 GiB guest RAM plus actual launcher overhead and eight shared vCPUs.
+
+Use the [enrolled Talos inputs](../../architecture/talos-bootstrap.md#identify-the-node).
+The [storage playbook](../../../../ansible/playbooks/hermes-storage.yml)
+holds the platform lock and checks for stopped guests. On first installation
+run the following command once. It previews and applies only the new Talos
+directory, then creates the separate ZFS dataset. Keep its GUID off the node.
+
+```sh
+.venv/bin/ansible-playbook ansible/playbooks/hermes-storage.yml \
+  -e hermes_operation=layout -e hermes_dataset=new
+```
+
+Verify the host and kubelet mounts. For an existing dataset set
+`DATASET` to its recorded GUID and use that value in place of `new`.
+Use an empty location for a new disk. For retained media substitute the
+original GPT disk UUID or projects ext4 UUID independently. For a rehearsal
+use the separate `hermes-smoke` namespace, smoke PV names and smoke directories
+as described in the launch checks. Remove those fixtures before production.
+
+```sh
+.venv/bin/ansible-playbook ansible/playbooks/hermes-storage.yml \
+  -e hermes_operation=prepare -e "hermes_dataset=$DATASET" \
+  -e hermes_namespace=workstations -e hermes_root=new -e hermes_projects=new
+```
+
+The [disk helper](../../../../ansible/roles/platform/files/hermes-disk.sh)
+verifies a dated [Debian cloud image](https://cloud.debian.org/images/cloud/trixie/20261217-2695/)
+against the pinned SHA-512 before converting it. Debian publishes the checksum
+over HTTPS without a detached signature. Preserve the SSD's 30% reserve,
+including unallocated image space, active ephemeral requests and 8 GiB
+scratch. The projects budget includes thin appdata claims and 8 GiB spare.
+Record both resulting identifiers privately off the node. Set `ROOT_UUID`,
+`PROJECTS_UUID` and the absolute path `PUBLIC_KEY_FILE` for the operator's
+SSH public key. Binding verifies the images again read-only.
+
+```sh
+.venv/bin/ansible-playbook ansible/playbooks/hermes-storage.yml \
+  -e hermes_operation=bind -e "hermes_dataset=$DATASET" \
+  -e hermes_namespace=workstations -e "hermes_root=$ROOT_UUID" \
+  -e "hermes_projects=$PROJECTS_UUID" -e "hermes_guest_public_key_file=$PUBLIC_KEY_FILE"
+kubectl -n workstations get vm,pvc
+```
+
+If interrupted, keep the VM stopped. Inspect both paths, the helper, lock,
+GUIDs, PV claim references and actual claim UIDs. A published disk or a
+successful PV request may already exist. Resume with the verified UUIDs,
+never by replaying fresh setup. Resolve partial files or conflicting
+identities offline. The [binding command](../../../../ansible/roles/platform/files/hermes.py)
+only creates missing objects. A replacement needs the new verified identity
+map while Halted. For a retained OS follow the isolation steps in
+[cold recovery](../../operations/velero-recovery.md#keep-workstation-storage-separate).
+
+## Provision the guest
+
+Only after both bindings and the disposable failure cases pass, change
+`runStrategy` to `Manual` through a PR. Wait for sync. Start once with
+`virtctl -n workstations start hermes`. Attach `virtctl -n workstations console hermes`
+to verify the ED25519 host fingerprint printed by cloud-init. Forward SSH
+with `kubectl -n workstations port-forward service/hermes 2222:22`.
+Use `127.0.0.1` port 2222 with the same operator key.
+
+Wait for cloud-init. Check the SSH host key against the console before trusting
+it, including after any rebuild. On the Mac, use a concrete SSH host alias
+`hermes` for the forwarded port and the key authorized by cloud-init. Use
+`debian` for provisioning only. Keep the projects filesystem UUID from disk
+admission and set `PUBLIC_KEY_FILE` to an absolute path to the operator's
+OpenSSH `.pub` file. Run from the repository root after `task deps`.
+
+```sh
+ssh debian@hermes 'cloud-init status --wait && lsblk -o NAME,SERIAL,FSTYPE,UUID,SIZE,MOUNTPOINTS'
+ANSIBLE_INVENTORY_ENABLED=host_list .venv/bin/ansible-playbook \
+  -i hermes, -u debian ansible/playbooks/hermes-guest.yml \
+  -e "hermes_guest_projects_uuid=$PROJECTS_UUID" \
+  -e "hermes_guest_public_key_file=$PUBLIC_KEY_FILE"
+```
+
+The [role](../../../../ansible/roles/hermes_guest/tasks/main.yml) checks the disk
+serials, ext4 identity and any current mount before installing packages. It
+never formats a disk. An unmounted `/srv/projects` must stay root-owned and
+unwritable to `hermes`. Check `hermes-check-projects` before work. If it fails,
+stop project activity and inspect `findmnt -M /srv/projects`, `lsblk -f` and
+`systemctl status srv-projects.mount` as the administrator. Resolve the disk
+identity before rerunning provisioning. During the disposable pilot test an
+absent and a wrong UUID. Verify SSH still works, the user gateway skips
+startup, and no checkout appears on the SSD. Restore the admitted UUID.
+
+Rerun the playbook to check convergence. Verify `systemctl is-active
+qemu-guest-agent tailscaled` as the administrator. Use `hermes` for all
+ordinary work. Check `id`, denied `sudo -n true`, absent `/run/docker.sock`,
+`docker info` reporting rootless and `docker compose version` from a new SSH
+session and from the gateway terminal. The [rootless Docker user service](https://docs.docker.com/engine/security/rootless/)
+uses the lingering user manager. Verify it returns after reboot before
+any interactive guest login. Do not copy a kubeconfig or authorize a cluster
+service account in the guest.
+
+## Enroll private access
+
+Before applying the [tailnet policy](../../../../terraform/tailscale.tf),
+verify in the Tailscale admin console that the operator is the tailnet
+owner and that both clients belong to that account and are untagged.
+If the owner differs, stop and narrow the policy to the verified operator
+identity before rollout. After applying, enroll interactively as `debian`.
+Confirm the correct machine and
+tag in Tailscale. Check existing Serve routes before allocating HTTPS.
+
+```sh
+sudo tailscale up --hostname=hermes --advertise-tags=tag:hermes --accept-dns=false
+sudo tailscale serve status
+sudo tailscale serve --bg http://127.0.0.1:9120
+sudo tailscale serve status
+```
+
+Keep the guest's cluster DNS resolver for the private metrics Service.
+Use the exact HTTPS origin printed by Serve, without a port or trailing
+slash. Enable tailnet HTTPS when prompted. Keep Funnel and Tailscale SSH
+off. Update the Mac alias to the guest's MagicDNS name, port 22, user
+`hermes`. Check the host key again. Confirm the operator can reconnect before
+closing the forwarded connection. Test denial from another tailnet identity.
+Check that a client inside the cluster without an authorized SSH key cannot
+log in. Test LAN and cluster reachability from the guest with an approved,
+non-sensitive endpoint on each network. Treat reachable services as exposed
+to the agent.
+
+### Independent model sessions
+
+Use a private, interactive SSH session as `hermes`. Confirm the
+[managed settings](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+are in `/etc/hermes/config.yaml` before either sign-in. They fix the provider,
+[disable borrowing](https://hermesagent.com/docs/user-guide/security#borrowed-cli-logins-codex-cli-claude-code)
+and clear fallback chains without replacing per-user settings. Keep API keys
+and paid tools out of the guest. The two ChatGPT logins can share plan limits.
+
+1. Run `hermes model`, choose [ChatGPT or Codex Subscription](https://hermesagent.com/docs/integrations/providers)
+   and select an available model. Decline all credential imports. Authorize a
+   fresh session in your own browser.
+2. Run `codex login --device-auth` separately. Use the
+   [device login](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
+   only when enabled by the account or organization. For browser login,
+   reconnect with `ssh -L 1455:localhost:1455 hermes` and run
+   `hermes auth add openai-codex --browser` or `codex login` one at a time.
+3. Check `hermes auth list openai-codex` and `codex login status` privately.
+   Verify each with a small request. Never paste device codes into chat,
+   print credential files, transfer tokens or record sign-in transcripts.
+   For an expired grant, repeat only that tool's login. Use
+   `hermes auth add openai-codex` for Hermes. On quota exhaustion stop and
+   wait for the reset. During the pilot test a missing session for one tool
+   at a time and verify it requests reauthorization while the other works.
+
+### One gateway for Mac and phone
+
+Follow the [private Webapp setup](https://hermesagent.com/docs/user-guide/mobile)
+as `hermes`. Use the operator's Nous Portal account for Webapp OAuth. Keep
+the model on `openai-codex`. Set `ORIGIN` to the Serve HTTPS origin above.
+Install the default user service once. On recovery check for an existing
+service before starting it.
+
+```sh
+hermes gateway install
+hermes gateway start
+hermes auth add nous
+hermes webapp register --public-url "$ORIGIN"
+hermes webapp --host 127.0.0.1 --port 9120 --no-open
+hermes gateway restart --detach
+hermes gateway status
+hermes webapp --status
+```
+
+Require a single active `hermes-gateway.service` in `systemctl --user`.
+Verify the Webapp listens only on loopback. Check `ss -lnt` for any exposed
+VNC, browser debugging or application ports. Confirm anonymous clients and
+a different Nous account cannot operate the gateway. Repeat the two model
+status checks after restart. If the origin changes, re-register it and
+restart. Use SSH for repair.
+
+On both devices connect Tailscale and sign in to the same origin. On
+[Hermes Desktop](https://hermesagent.com/docs/user-guide/desktop), choose
+Settings → Machines → Saved connections → Add connection → Remote machine.
+In Hermes Mobile choose Connect to a Self-Hosted Server → Direct. Start a
+conversation on the Mac, continue on the phone and disconnect both during a
+harmless job. Verify the result in that conversation after reconnecting.
+
+## Share the screen
+
+Check `hermes computer-use status` and `hermes tools --summary`. Ensure
+Computer Use and the local browser are enabled for the active agent. Use
+`hermes tools` to enable either if needed. Open
+[Agent Screen](https://hermesagent.com/docs/user-guide/features/bot-screen)
+in Desktop. A headed browser or Computer Use request starts Xfce on demand.
+Check `hermes computer-use screen status` while it runs.
+
+Use **Take over** to complete a disposable browser sign-in. Only browser
+and Computer Use calls pause. Stop other same-user activity before entering
+anything sensitive. If the viewer disconnects, reconnect and check who has
+control. Choose **Hand back** and explicitly ask Hermes to continue. Test
+a persistent cookie across browser and guest restarts. Download a sample
+document, edit it graphically in LibreOffice and reopen the saved copy from
+`~/Documents` after disconnecting. Keep the VNC socket and browser profile
+private to the guest.
+
+## Share a checkout
+
+As `hermes`, use one clone per repository and one named branch and worktree
+per concurrent task. Avoid the [automatic worktree cleanup paths](https://hermesagent.com/docs/user-guide/git-worktrees).
+For a disposable test, set `REPO_URL` to a public sample repository, then run
+
+```sh
+set -e
+hermes-check-projects
+cd /srv/projects
+mkdir -p repos worktrees
+time git clone "$REPO_URL" repos/pilot
+git -C repos/pilot worktree add -b pilot-a ../../worktrees/pilot-a HEAD
+git -C repos/pilot worktree add -b pilot-b ../../worktrees/pilot-b HEAD
+cd worktrees/pilot-a
+time git status
+codex exec --sandbox workspace-write 'Review this checkout and report one small test improvement.'
+```
+
+Repeat through the [Codex skill](https://hermesagent.com/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-codex)
+from the gateway. Give it the absolute worktree path. Confirm independent
+diffs in the two branches. Keep approvals enabled. On sandbox failure stop,
+report the error and repair the sandbox. Never retry with unrestricted
+access. Have Hermes run approved builds separately. Time a representative
+build and use an isolated Compose project with loopback-only published
+ports. Test the app in guest Chromium, then remove the pilot containers
+with `docker compose -p hermes-pilot down` from the directory where you ran
+`docker compose -p hermes-pilot up -d`. Request approval before publishing.
+
+Check `ssh hermes 'codex --version'` from the Mac, then choose the alias
+under [Connections](https://learn.chatgpt.com/docs/remote-connections) and open
+the exact guest worktree. Compare `git diff` and `git status` on both sides.
+This shares files. Agent transcripts and sessions remain independent.
+
+## Upgrade and recover
+
+Schedule a hold, verify a recent export, finish running work and stop the
+gateway. Review [version pins](../../../../ansible/roles/hermes_guest/defaults/main.yml)
+and [package sources](../../../../ansible/roles/hermes_guest/tasks/packages.yml).
+Update the release commit and installer SHA-256 together. Verify Node.js and
+mise hashes against their upstream artifacts. Rerun provisioning to patch
+in place. Reboot for kernel changes and repeat service, login, screen,
+storage, backup and sandbox checks before ending the hold. A fresh SSD
+requires fresh logins. Re-clone projects if their disk was lost.
+
+## Stop or recover
+
+Drain tasks, stop scheduled activity, and capture a final verified SSD
+export and Kopia snapshot while reachable. Suspend only the Hermes job.
+Stop the gateway and rootless Docker, then reconcile `Halted`. Verify
+there is no VMI or running launcher and that both PVs still say `Retain`.
+If unreachable, record the last verified snapshot and mirror instead of
+claiming a final capture. Disable the guest's tailnet device and credentials
+as needed. Keep shared backups, other workstation alerts and Dot running.
+
+After SSD loss rebuild Debian, restore a [checked export](../backup-system/backup-checks.md#hermes-ssd-export)
+with services stopped and sign in again. After projects loss keep the SSD,
+provision fresh ext4, update the UUID through guest provisioning, then
+re-clone repositories. Require one gateway, a fresh post-boot capture and a
+verified B2 restore before enabling `Always`.
+
+## Sources
+
+- [Guest playbook](../../../../ansible/playbooks/hermes-guest.yml)
+- [Mount checks](../../../../ansible/roles/hermes_guest/tasks/projects.yml)
+- [Daily tools and services](../../../../ansible/roles/hermes_guest/tasks/user.yml)
+- [Tailscale policy](../../../../terraform/tailscale.tf)
+
+## Related pages
+
+- [Networking](../../architecture/networking.md)
+- [Credentials](../../architecture/secrets.md)
+- [Monitoring](../../architecture/uptime.md)

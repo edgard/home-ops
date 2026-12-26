@@ -1,0 +1,40 @@
+---
+- name: Check the active pool members and mounts
+  ansible.builtin.import_tasks: storage_mounts.yml
+
+- name: Require an idle workstation and the current lock
+  ansible.builtin.import_tasks: workstation_idle.yml
+
+- name: Check both single-node upgrade controllers
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - "{{ kubeconfig_path }}"
+      - --context
+      - "{{ kube_context }}"
+      - get
+      - "{{ item }}"
+      - -o
+      - json
+  loop:
+    - talosupgrades.tuppr.home-operations.com
+    - kubernetesupgrades.tuppr.home-operations.com
+  register: platform_upgrade
+  changed_when: false
+  failed_when: platform_upgrade.rc != 0 or (platform_upgrade.stdout | from_json)['items'] | map(attribute='status.phase') | list != ['Completed']
+
+- name: Check the requested operation and dataset identity
+  ansible.builtin.assert:
+    that:
+      - hermes_operation in ['layout', 'prepare', 'bind']
+      - hermes_dataset | string is match('^[1-9][0-9]{0,19}$') or (hermes_operation == 'layout' and hermes_dataset == 'new')
+      - "'virtualmachines.kubevirt.io' in platform_registered_crds.stdout_lines"
+      - "'virtualmachineinstances.kubevirt.io' in platform_registered_crds.stdout_lines"
+
+- name: Check or create only the two backing directories
+  ansible.builtin.import_tasks: hermes_layout.yml
+
+- name: Prepare or bind the offline disks
+  when: hermes_operation != 'layout'
+  ansible.builtin.import_tasks: hermes_disks.yml

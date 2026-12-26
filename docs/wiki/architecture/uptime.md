@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `98e12607` and this revision.
 
 Grafana sends notifications through [Telegram](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -34,6 +34,36 @@ During an exporter outage the scrape alert owns that failure. The backup
 alert continues to check the Job age independently.
 
 For a backup alert, inspect the relevant backup-system CronJob, its latest Job's status, logs and last successful execution. Check Velero's daily and monthly backup phases and per-claim DataUploads, the enrolled workstation sources and the external mirror receipt. See the [backup checks](../apps/backup-system/backup-checks.md), [mirror runbook](../apps/backup-system/backup-store.md) and [Grafana rules](../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet).
+
+### Hermes workstation
+
+The [guest health timer](../../../ansible/roles/hermes_guest/files/hermes-health.timer)
+runs independently of the gateway. Its [reporter](../../../ansible/roles/hermes_guest/files/hermes-health.sh)
+posts boot time, loopback Webapp health and available-space ratios to the
+cluster-only [VictoriaMetrics import endpoint](https://docs.victoriametrics.com/victoriametrics/url-examples/#api-v1-import-prometheus).
+There is no guest metrics listener. These are self-reported operational
+signals. For a missed sample, check `systemctl --user status hermes-health.timer`,
+`journalctl --user -u hermes-health.service`, cluster DNS and the Service
+from the guest. Compare VictoriaMetrics with `df -h / /srv/projects`,
+`hermes-check-projects` and `hermes webapp --status`.
+
+The [alerts](../../../apps/platform-system/grafana/alerting/rules.yaml)
+check the two guest filesystems for missing, unwritable or low-space
+mounts and the gateway for failure or missing data. Host checks use Node
+Exporter for the XFS reserve on `/var` and the online state of `dpool`.
+The free-space ratio measures allocated bytes only. Recalculate outstanding
+sparse allocations and peak scratch before heavy work. A healthy sample
+alone does not establish sufficient headroom.
+
+Suspend only `backup-system/hermes-capture` for a planned hold and verify
+fresh suspension data before stopping the guest. The host checks, B2 mirror
+and other workstation coverage remain active. Missing guest metrics alone
+never establish a hold. On return, resume the CronJob, check for a new
+guest export and verify the CronJob reports a success after the latest
+guest boot. A manual standalone Job does not update the CronJob's status.
+Verify both the timestamp and the exact recovery point in the backup store.
+
+### Application probes
 
 Each monitored application's web Service declares its probe URL. Its standard
 `app.kubernetes.io/instance` label supplies the stable name used by Grafana. Use the routed HTTPS hostname and health path

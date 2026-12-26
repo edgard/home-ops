@@ -9,6 +9,10 @@ Velero selects claims in the four application namespaces. A volume policy takes 
 
 ## Enroll an application namespace
 
+Keep `workstations` outside both CSI schedules. The two retained local
+volumes use [explicit disk admission](../workstations/hermes.md#admit-the-disks).
+Selected SSD contents have a separate [capture job](backup-checks.md#hermes-ssd-export).
+
 Before adding its first appdata claim, record the UTC effective time and first
 scheduled backup that must cover the namespace. Include it in both
 [schedules](../../../../apps/backup-system/velero/values.yaml), the

@@ -1,0 +1,97 @@
+---
+- name: Require a dedicated transfer public key and Debian guest
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == "Debian"
+      - hermes_backup_public_key_file | default("") is match("^/.+[.]pub$")
+      - lookup("ansible.builtin.file", hermes_backup_public_key_file) is match("^ssh-ed25519 [A-Za-z0-9+/=]+( [^\n]*)?$")
+
+- name: Install the YAML reader for the settings allowlist
+  ansible.builtin.apt:
+    name: python3-yaml
+
+- name: Create the transfer group
+  ansible.builtin.group:
+    name: hermes-transfer
+    system: true
+
+- name: Create a locked, file-transfer-only account
+  ansible.builtin.user:
+    name: hermes-transfer
+    group: hermes-transfer
+    system: true
+    home: /
+    create_home: false
+    shell: /usr/sbin/nologin
+    password_lock: true
+
+- name: Install only the public half of the transfer key
+  ansible.builtin.copy:
+    content: "restrict {{ lookup('ansible.builtin.file', hermes_backup_public_key_file) }}\n"
+    dest: /etc/ssh/hermes-transfer.pub
+    mode: "0644"
+
+- name: Create a fresh export area in volatile storage on each boot
+  ansible.builtin.copy:
+    dest: /etc/tmpfiles.d/hermes-transfer.conf
+    mode: "0644"
+    content: |
+      d /run/hermes-transfer 0755 root root -
+      d /run/hermes-transfer/data 2750 hermes hermes-transfer -
+
+- name: Prepare the volatile transfer area on this boot
+  ansible.builtin.command:
+    cmd: systemd-tmpfiles --create /etc/tmpfiles.d/hermes-transfer.conf
+    creates: /run/hermes-transfer/data
+
+- name: Restrict transfer sessions to read-only SFTP inside the export directory
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-hermes-transfer.conf
+    mode: "0644"
+    content: |
+      Match User hermes-transfer
+          AuthorizedKeysFile /etc/ssh/hermes-transfer.pub
+          ChrootDirectory /run/hermes-transfer
+          ForceCommand internal-sftp -R
+          DisableForwarding yes
+          PermitTTY no
+      Match all
+  notify: Reload restricted SFTP
+
+- name: Check the combined SSH configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Apply the transfer restriction before activating the publisher
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the private export code directory
+  ansible.builtin.file:
+    path: /usr/local/lib/hermes-backup
+    state: directory
+    mode: "0755"
+
+- name: Install the guest publisher and shared archive validator
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/lib/hermes-backup/{{ item | basename }}"
+    mode: "0644"
+  loop:
+    - hermes_export.py
+    - "{{ playbook_dir }}/../../apps/backup-system/backup-checks/scripts/hermes_capture.py"
+
+- name: Install the export timer and service
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - hermes-export.service
+    - hermes-export.timer
+
+- name: Enable the boot and daily export
+  ansible.builtin.systemd_service:
+    name: hermes-export.timer
+    daemon_reload: true
+    state: started
+    enabled: true

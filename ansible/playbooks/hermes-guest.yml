@@ -1,0 +1,7 @@
+---
+- name: Provision the Debian workstation over verified SSH
+  hosts: hermes
+  remote_user: debian
+  become: true
+  roles:
+    - role: hermes_guest

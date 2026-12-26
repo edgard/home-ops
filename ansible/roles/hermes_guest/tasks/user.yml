@@ -1,0 +1,179 @@
+---
+- name: Create private application and document directories
+  ansible.builtin.file:
+    path: "/home/hermes/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - .ssh
+    - .local/bin
+    - .codex
+    - .hermes
+    - .config/systemd/user/hermes-gateway.service.d
+    - Documents
+
+- name: Authorize the operator for the separate workstation account
+  ansible.builtin.lineinfile:
+    path: /home/hermes/.ssh/authorized_keys
+    line: "{{ lookup('ansible.builtin.file', hermes_guest_public_key_file) }}"
+    create: true
+    mode: "0600"
+
+- name: Configure SSH command paths before the non-interactive Bash return
+  ansible.builtin.blockinfile:
+    path: /home/hermes/.bashrc
+    insertbefore: BOF
+    marker: "# {mark} ANSIBLE MANAGED WORKSTATION PATHS"
+    block: |
+      export PATH="$HOME/.local/bin:$PATH"
+      export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
+
+- name: Require projects storage for the user gateway and set the rootless socket
+  ansible.builtin.copy:
+    dest: /home/hermes/.config/systemd/user/hermes-gateway.service.d/workstation.conf
+    mode: "0644"
+    content: |
+      [Service]
+      ExecCondition=/usr/local/bin/hermes-check-projects
+      Environment=DOCKER_HOST=unix://%t/docker.sock
+
+- name: Install the guest health timer and oneshot service
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/home/hermes/.config/systemd/user/{{ item }}"
+    mode: "0644"
+  loop:
+    - hermes-health.service
+    - hermes-health.timer
+
+- name: Monitor gateway and filesystem health independently of the gateway
+  ansible.builtin.systemd_service:
+    name: hermes-health.timer
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: started
+
+- name: Check subordinate IDs and install the Docker user unit
+  ansible.builtin.command:
+    cmd: dockerd-rootless-setuptool.sh install
+    creates: /home/hermes/.config/systemd/user/docker.service
+
+- name: Run Docker in the user manager at boot
+  ansible.builtin.systemd_service:
+    name: docker.service
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: started
+
+- name: Verify the daemon reports rootless mode
+  ansible.builtin.command: docker info
+  register: hermes_guest_docker
+  changed_when: false
+  until: hermes_guest_docker.rc == 0 and "rootless" in hermes_guest_docker.stdout
+  retries: 10
+  delay: 2
+
+- name: Check installed CLI versions
+  ansible.builtin.command: npm list --global --prefix /home/hermes/.local --depth=0 --json
+  register: hermes_guest_npm
+  changed_when: false
+
+- name: Install the pinned Codex, OpenSpec and Task CLIs
+  ansible.builtin.command:
+    argv:
+      - npm
+      - install
+      - --global
+      - --prefix
+      - /home/hermes/.local
+      - "{{ item.key }}@{{ item.value }}"
+  loop: "{{ hermes_guest_cli_packages | dict2items }}"
+  when: (hermes_guest_npm.stdout | from_json).get("dependencies", {}).get(item.key, {}).get("version") != item.value
+  changed_when: true
+
+- name: Seed Codex ChatGPT login and approval defaults before enrollment
+  ansible.builtin.copy:
+    dest: /home/hermes/.codex/config.toml
+    mode: "0600"
+    force: false
+    content: |
+      forced_login_method = "chatgpt"
+      approval_policy = "on-request"
+      sandbox_mode = "workspace-write"
+
+- name: Refuse conflicting existing Codex defaults without overwriting user settings
+  ansible.builtin.command:
+    cmd: python3 -
+    stdin: |
+      import tomllib
+      with open("/home/hermes/.codex/config.toml", "rb") as f:
+          config = tomllib.load(f)
+      expected = dict(forced_login_method="chatgpt", approval_policy="on-request", sandbox_mode="workspace-write")
+      if any(config.get(key) != value for key, value in expected.items()):
+          raise SystemExit("Check Codex login, approvals and workspace access before continuing")
+  changed_when: false
+
+- name: Download the verified native installer as the daily user
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/NousResearch/hermes-agent/{{ hermes_guest_commit }}/scripts/install.sh"
+    dest: /home/hermes/.hermes/install.sh
+    checksum: "sha256:{{ hermes_guest_installer_sha256 }}"
+    mode: "0700"
+
+- name: Inspect the native checkout
+  ansible.builtin.command: git rev-parse HEAD
+  environment:
+    GIT_DIR: /home/hermes/.hermes/hermes-agent/.git
+  register: hermes_guest_checkout
+  failed_when: hermes_guest_checkout.rc not in [0, 128]
+  changed_when: false
+
+- name: Read the last successful native installation marker
+  ansible.builtin.command: cat /home/hermes/.hermes/.provisioned-commit
+  register: hermes_guest_installed
+  failed_when: hermes_guest_installed.rc not in [0, 1]
+  changed_when: false
+
+- name: Install pinned Hermes and Computer Use without sign-in or gateway activation
+  ansible.builtin.command:
+    cmd: >-
+      bash /home/hermes/.hermes/install.sh --commit {{ hermes_guest_commit }}
+      --non-interactive --no-gateway-service
+    chdir: /home/hermes
+  when: hermes_guest_checkout.stdout != hermes_guest_commit or hermes_guest_installed.stdout != hermes_guest_commit
+  changed_when: true
+  no_log: true
+
+- name: Verify the installed revision
+  ansible.builtin.command:
+    cmd: git rev-parse HEAD
+    chdir: /home/hermes/.hermes/hermes-agent
+  register: hermes_guest_revision
+  failed_when: hermes_guest_revision.stdout != hermes_guest_commit
+  changed_when: false
+
+- name: Verify the screen packages even when no screen is running
+  ansible.builtin.command: hermes computer-use screen status --json
+  register: hermes_guest_screen
+  changed_when: false
+  failed_when: hermes_guest_screen.rc not in [0, 1] or not (hermes_guest_screen.stdout | from_json).installed
+
+- name: Check the tools without printing authentication state
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - hermes --version
+    - hermes computer-use status
+    - docker compose version
+    - codex --version
+    - openspec --version
+    - task --version
+    - mise --version
+  changed_when: false
+
+- name: Record a completed native installation
+  ansible.builtin.copy:
+    dest: /home/hermes/.hermes/.provisioned-commit
+    content: "{{ hermes_guest_commit }}\n"
+    mode: "0600"

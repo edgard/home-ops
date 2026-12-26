@@ -53,6 +53,12 @@ For OpenTofu credentials, run `task tf:plan` to verify backend and provider acce
 
 ## Backup credentials
 
+For [Hermes capture](../apps/backup-system/backup-checks.md#hermes-ssd-export),
+enroll a separate `backup_hermes_transfer` item with its own Ed25519
+`id_ed25519` and pinned `known_hosts` entries. Rotate the matching guest
+public key and recheck read-only SFTP before resuming the job. Keep
+repository keys off the guest and verify a changed SSH fingerprint by console.
+
 Keep the gateway administrator, Velero and workstation S3 identities in separate Homelab items. Preserve both Kopia repository passwords independently of the cluster. `backup_b2` holds the single bucket-scoped key used by the nightly rclone mirror and offsite recovery. See the [backup store](../apps/backup-system/backup-store.md) and [workstation enrollment](../apps/backup-system/backup-checks.md) for field mappings and source registration.
 
 ## Provision ESO access

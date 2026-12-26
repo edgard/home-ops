@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: hermes-disks-
+  namespace: kube-system
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 570
+  nodeName: homelab
+  containers:
+    - name: prepare
+      image: docker.io/library/debian:13-slim
+      command: [bash, -ec]
+      args:
+        - |
+          {{ lookup('file', 'hermes-disk.sh') | indent(10) }}
+      resources:
+        requests:
+          ephemeral-storage: 2Gi
+        limits:
+          ephemeral-storage: 6Gi
+      env:
+        - {name: BOOT, value: "{{ platform_target_nodes.resources[0].status.nodeInfo.bootID }}"}
+        - {name: ROOT_DIR, value: "{{ platform_root_dir }}"}
+        - {name: PROJECTS_DIR, value: "{{ platform_projects_dir }}"}
+        - {name: ROOT_ID, value: "{{ hermes_root }}"}
+        - {name: PROJECTS_ID, value: "{{ hermes_projects }}"}
+        - {name: EPHEMERAL, value: "{{ platform_disk_plan.ephemeral }}"}
+        - {name: THIN, value: "{{ platform_disk_plan.thin }}"}
+      volumeMounts:
+        - {name: root, mountPath: /ssd, readOnly: {{ hermes_root != 'new' }}}
+        - {name: projects, mountPath: /hdd, readOnly: {{ hermes_projects != 'new' }}}
+  volumes:
+    - name: root
+      hostPath: {path: /var/mnt/hermes, type: Directory}
+    - name: projects
+      hostPath: {path: /var/mnt/dpool/hermes-projects, type: Directory}
