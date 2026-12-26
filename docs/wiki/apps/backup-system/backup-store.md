@@ -127,6 +127,11 @@ kubectl -n backup-system create job backup-store-mirror-retry --from=cronjob/bac
 kubectl -n backup-system wait --for=condition=complete job/backup-store-mirror-retry --timeout=12h
 ```
 
+After the manual Job reaches a terminal state, restore the normal trigger
+in Git and verify that the live CronJob reports `.spec.suspend=false`.
+Check its next scheduled time and the published freeze timestamp. A failed
+run leaves the pending snapshot for the next retry.
+
 ## Recover a checked B2 view
 
 For [Hermes](backup-checks.md#confirm-the-offsite-generation), keep the

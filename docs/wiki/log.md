@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Restore the scheduled mirror
+
+Added [post-run checks](apps/backup-system/backup-store.md#run-a-manual-mirror)
+and [offline recovery checks](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+for the selected workstation export.
+
 ## [2026-12-26] revision | Verify Docker workflows on Talos
 
 Recorded [amd64 runner checks](apps/selfhosted/forgejo-runner.md#kubernetes-checks-on-amd64)

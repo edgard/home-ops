@@ -49,7 +49,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 - [Backup store and B2 mirror](apps/backup-system/backup-store.md) · [Manual mirror](apps/backup-system/backup-store.md#run-a-manual-mirror)
 - [Velero](apps/backup-system/velero.md)
-- [Backup checks and workstation maintenance](apps/backup-system/backup-checks.md)
+- [Backup checks and workstation maintenance](apps/backup-system/backup-checks.md) · [Verify the offsite generation](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
 
 ### Home automation
 
