@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Verify Docker workflows on Talos
+
+Recorded [amd64 runner checks](apps/selfhosted/forgejo-runner.md#kubernetes-checks-on-amd64)
+for checkout, Docker builds, queueing, cleanup, resource use and the
+private bridge needed by the exporter health probe.
+
 ## [2026-12-26] revision | Verify the Hermes transfer and recovery path
 
 Documented the [SFTP host key selection](apps/backup-system/backup-checks.md#hermes-ssd-export)

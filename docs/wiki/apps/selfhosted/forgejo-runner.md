@@ -1,7 +1,7 @@
 # Forgejo Runner
 
 Purpose: execute one trusted personal Linux job at a time with Docker and Buildx.
-Status: current. Reviewed against: `9f9d77ed` and this revision.
+Status: current. Reviewed against: `f8f30bde` and this revision.
 
 ## Commission the runner
 
@@ -88,8 +88,8 @@ a cold cache. There is no runner PVC to restore.
 
 A disposable Forgejo 17.0.5 instance with Runner 13.3.0 and Docker 29.10.2
 ran on ARM64 over an isolated local HTTP origin. These results cover the
-pinned Ubuntu 24.04 and 26.04 tool images on that architecture. Recheck
-the amd64 jobs over private HTTPS on Talos when commissioning.
+pinned Ubuntu 24.04 and 26.04 tool images on that architecture. The
+Talos checks below cover a subset on amd64.
 
 | Check | Local result |
 | --- | --- |
@@ -99,7 +99,48 @@ the amd64 jobs over private HTTPS on Talos when commissioning.
 | Job exchange | A local composite action, GitHub checkout v7.0.1 and cache v4.3.0 worked. A second single-job process restored the saved key and compared the exact contents with the artifact downloaded using Forgejo v3 actions. |
 | Replacement | Docker loss stopped polling. A new daemon session passed cleanup. The server rejected the revoked runner, accepted the replacement, then the two matrix jobs demonstrated a cold miss and an exact-key hit. |
 | Containers | Docker build and Buildx with the docker-container driver and `--load` both produced runnable images. The following job found none of the deliberately abandoned images, network, volume or container. |
-| Networking | The job could not reach a synthetic HTTP service on the Docker host's published loopback port. Attaching both containers to a private bridge and requesting `http://probe:9579/health` succeeded. Repeat with the actual amd64 exporter before migration. |
+| Networking | The job could not reach a synthetic HTTP service on the Docker host's published loopback port. Attaching both containers to a private bridge and requesting `http://probe:9579/health` succeeded. See the [amd64 check](#kubernetes-checks-on-amd64) for the actual exporter. |
+
+## Kubernetes checks on amd64
+
+The [activated runner](https://github.com/edgard/home-ops/pull/676) ran
+private HTTPS push workflows from `.github/workflows` on 2026-12-26. Keep
+the private run links, revisions and image digests with the operator record.
+These results cover Forgejo 17.0.5 and Runner 13.3.0.
+
+- **Checkout and builds.** [Checkout v7.0.1](https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1)
+  checked out the pushed SHA on Ubuntu 26.04 and 24.04. A Docker action,
+  Docker 29.10.2, Buildx 0.39.1 with the docker-container driver and
+  `--load`, and Compose 5.8.1 service DNS worked. Both built images ran and
+  returned the expected contents. An intentional container exit 17 failed
+  the job and skipped the next step.
+- **Queue and cleanup.** A second push to the same workflow and branch
+  cancelled the earlier run. Use separate branches and workflows to test
+  queueing. On separate branches the second job waited for the first. Its first step
+  found no leftover workspace marker, container, image, builder, volume
+  or network. Separate checks passed after cancellation and failure.
+- **Capacity.** Across 75 samples during commissioning, the pod
+  reached 1.016 cores and 193 MiB working set. Kubernetes reported up to
+  2,648 MiB ephemeral usage. Direct checks during the build saw 2,600 MiB
+  in containerd and 1,871 MiB in Docker storage. All private Git
+  `ls-remote` probes succeeded within 151 ms. These small builds sampled
+  cold image pulls and cleanup. Measure again with real workloads before
+  increasing concurrency.
+- **Exporter.** The amd64 1.4.0 image reproduced the
+  [loopback probe](https://github.com/edgard/iperf3_exporter/blob/1.4.0/tests/e2e/container.sh)
+  failure. A private bridge returned HTTP 200 and `OK` from
+  `http://exporter:9579/health`. No port was published. The Mac could
+  not connect on port 9579 at either the node or pod address. The
+  upstream workflow was unchanged. For the Forgejo job, use this private
+  bridge in place of `-p` and `docker port`, with `image` set to the tested
+  exporter reference.
+
+  ```sh
+  docker network create check-bridge
+  docker network connect check-bridge "$HOSTNAME"
+  docker run -d --platform linux/amd64 --network check-bridge --name exporter "$image"
+  curl -fsS --retry 5 --retry-all-errors --retry-delay 1 http://exporter:9579/health
+  ```
 
 ## Compatibility record and acceptance checks
 
