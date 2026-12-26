@@ -1,7 +1,7 @@
 # Tuppr
 
 Purpose: Tuppr applies the declared Talos and Kubernetes upgrade targets.
-Status: current. Reviewed against: `ea9268f6` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 ## Dependencies
 
@@ -44,6 +44,11 @@ and uses `--wait=false` and `--drain=false`. After restart it verifies the
 node's version and readiness, accepting a reboot-killed Job when the node has
 actually upgraded. The chart tolerates a cordoned node so the controller can
 restart there and uncordon it. No placement override is needed.
+
+The [release check](../../../../validation/kubevirt.py) blocks Kubernetes
+targets outside the installed [KubeVirt release's supported range](../kubevirt/kubevirt.md#refresh-the-release)
+before merge. A Talos reboot can still interrupt a running VM without a
+clean shutdown. Check guest recovery and disk mounts after maintenance.
 
 Inspect progress and events with:
 

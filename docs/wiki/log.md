@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Install KubeVirt
+
+Documented [operator ownership and upgrades](apps/kubevirt/kubevirt.md)
+and [VM compatibility checks](architecture/validation.md).
+
 ## [2026-12-26] revision | Protect workstation storage
 
 Documented [separate disk ownership](architecture/storage.md#workstation-disks),

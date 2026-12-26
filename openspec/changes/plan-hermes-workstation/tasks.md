@@ -11,8 +11,8 @@ These are future implementation tasks. Use reviewed PRs. In each PR update affec
 
 ## 2. KubeVirt and storage preparation
 
-- [ ] 2.1 Add the KubeVirt namespace, project, pinned operator and CR. Check provenance, namespace and CRD ownership, Helm and flat manifest renders and application discovery.
-- [ ] 2.2 Verify the release, VM schemas and Kubernetes targets together in the existing validation gate. Exercise a partial upgrade, unsupported target, missing schema and invalid VM. Keep controller-owned schemas out of deployment.
+- [x] 2.1 Add the KubeVirt namespace, project, pinned operator and CR. Check provenance, namespace and CRD ownership, Helm and flat manifest renders and application discovery.
+- [x] 2.2 Verify the release, VM schemas and Kubernetes targets together in the existing validation gate. Exercise a partial upgrade, unsupported target, missing schema and invalid VM. Keep controller-owned schemas out of deployment.
 - [ ] 2.3 Update `architecture/gitops-delivery.md`, `architecture/validation.md`, `apps/platform-system/tuppr.md` and `apps/kubevirt/kubevirt.md`. Check alert inventory and wiki coverage. After sync verify APIs, webhooks, allocatable devices and a hardware-accelerated disposable boot.
 - [ ] 2.4 Add targeted Ansible steps for the Talos directory and dedicated ZFS dataset. Check the no-reboot dry run, unchanged boot ID, disk layout, pool identity, dataset GUID and exact mounts. Verify projects stay outside appdata snapshots, shares and the backup store.
 - [ ] 2.5 Prepare or reattach each disk independently under the storage lock. Test the signed Debian image, one-time ext4 setup, size, UID 107, identity, atomic publication and claim binding. Rehearse low space, interruption after rename and ambiguous PV creation without replacing data.

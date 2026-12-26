@@ -15,6 +15,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | --- | --- | --- |
 | App discovery and reconciliation | [ApplicationSet](../../argocd/appsets/apps.appset.yaml) | [GitOps delivery](architecture/gitops-delivery.md) |
 | App definitions | [Apps](../../apps) | [App catalog](index.md#applications) |
+| Virtualization | [KubeVirt operator](../../apps/kubevirt/kubevirt), [release validation](../../validation/kubevirt.py) | [KubeVirt](apps/kubevirt/kubevirt.md) |
 | Monitoring | [Grafana](../../apps/platform-system/grafana), [collector](../../apps/platform-system/victoria-metrics) and [probes](../../apps/platform-system/blackbox-exporter) | [Uptime and cutover](architecture/uptime.md) |
 | Kubelet certificate issuance | [Talos rotation](../../ansible/roles/talos/files/controlplane-patch.yaml) and [CSR approval policy](../../apps/kube-system/kubelet-csr-approver/values.yaml) | [CSR approver](apps/kube-system/kubelet-csr-approver.md), [Talos migration](architecture/talos-bootstrap.md#kubelet-serving-certificates) |
 | Persistent storage | [OpenEBS and local volumes](../../apps/kube-system/zfs-localpv), [claim inventory](../../ansible/roles/platform/files/claims.py), [storage gates](../../ansible/roles/platform/tasks) | [Storage](architecture/storage.md), [backup and restore](operations/velero-recovery.md) |
