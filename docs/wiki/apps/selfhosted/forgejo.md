@@ -1,11 +1,12 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `00fabe9a` and this revision.
+Status: current. Reviewed against: `292b4c5d` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
-runs on loopback for private checks. Client routes and the runner remain
-disabled. Keep existing remotes until a stopped backup and an
+serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
+on the private Gateway. The Actions runner remains held.
+Keep existing remotes until a stopped backup and an
 [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
 have passed. Do not initialize a replacement volume during recovery.
 

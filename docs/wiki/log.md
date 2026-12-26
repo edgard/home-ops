@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Route private Forgejo traffic
+
+Updated [Forgejo](apps/selfhosted/forgejo.md) and [private Git access](architecture/networking.md#private-git-access)
+for HTTPS, SSH and the routed health probe. The runner remains held.
+
 ## [2026-12-26] revision | Start Forgejo on loopback
 
 Updated the [enrollment and private checks](apps/selfhosted/forgejo.md)
