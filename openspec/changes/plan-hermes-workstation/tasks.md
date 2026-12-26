@@ -20,7 +20,7 @@ These are future implementation tasks. Use reviewed PRs. In each PR update affec
 
 ## 3. Manual pilot
 
-- [ ] 3.1 Add the workstations project, namespace, Halted VM, two claims and internal SSH Service. Verify 8 shared vCPUs, 16 GiB guest RAM, distinct disk serials, SSD boot order and shutdown grace. Check both claims wait without PVs and no image appears on sync.
+- [x] 3.1 Add the workstations project, namespace, Halted VM, two claims and internal SSH Service. Verify 8 shared vCPUs, 16 GiB guest RAM, distinct disk serials, SSD boot order and shutdown grace. Check both claims wait without PVs and no image appears on sync.
 - [ ] 3.2 Extend `terraform/tailscale.tf` for the operator's clients on TCP 22 and 443. Review the plan for unchanged router and DNS access. Update `apps/workstations/hermes.md`, `architecture/networking.md` and `architecture/terraform.md`. Verify application, alert and wiki coverage.
 - [ ] 3.3 Admit both disks with the VM Halted, then reconcile Manual and start once. Verify cloud-init, console SSH identity, grown root filesystem, 128 GiB SSD backing and 512 GiB ZFS backing. Test missing and wrong `/srv/projects` mounts without writes to the SSD.
 - [ ] 3.4 Provision accounts, patches, guest agent, SSH and Tailscale. Verify Ansible convergence, private reconnect, denied unauthorized clients and actual guest network reach. Confirm no public route or cluster credentials.

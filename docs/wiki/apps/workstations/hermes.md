@@ -8,6 +8,16 @@ Keep repositories and worktrees on the separate projects disk. Push changes
 worth keeping after review. Project files have no backup. Keep Dot available
 until the private, disconnected and recovery checks pass.
 
+## Pilot operation
+
+The [VM](../../../../apps/workstations/hermes/values.yaml) uses `Manual`.
+Start it deliberately after a stop or node restart. First confirm both
+claims are Bound and the launch checks are installed. Use
+`virtctl -n workstations start hermes` once. A stopped guest stays stopped.
+Keep capture suspended until enrollment and leave automatic startup disabled
+through the client, coding and recovery drills. For storage changes or a
+cold handoff, first return the desired state to `Halted` in Git.
+
 ## Admit the disks
 
 Start with the [VM](../../../../apps/workstations/hermes/values.yaml) at
