@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Start Hermes and its desktop automatically
+
+Documented [automatic startup](apps/workstations/hermes.md#automatic-startup),
+the [private screen](apps/workstations/hermes.md#share-the-screen) and
+planned stops for [upgrades](apps/kubevirt/kubevirt.md#storage-recovery-and-upgrades)
+and [cold recovery](operations/velero-recovery.md#keep-workstation-storage-separate).
+
 ## [2026-12-27] revision | Check user processes during Hermes recovery
 
 Clarified the [isolated boot check](operations/velero-recovery.md#keep-workstation-storage-separate)

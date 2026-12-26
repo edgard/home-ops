@@ -1,0 +1,14 @@
+[Unit]
+Description=Start the private Hermes Agent Screen
+Before=hermes-gateway.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecCondition=/usr/local/bin/hermes-check-projects
+ExecStart=%h/.local/bin/hermes computer-use screen start
+ExecStop=%h/.local/bin/hermes computer-use screen stop
+
+[Install]
+WantedBy=default.target
