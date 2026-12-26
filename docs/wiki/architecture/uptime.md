@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `98e12607` and this revision.
+Status: current. Reviewed against: `9f9d77ed` and this revision.
 
 Grafana sends notifications through [Telegram](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -77,6 +77,13 @@ the route hostname and append the health path when needed.
 Use a unique, stable release label. Confirm that the rendered URL matches
 the HTTPRoute and that the application appears once in the collector's
 `/api/v1/targets` under the `uptime-apps` scrape pool, with `job="uptime"`.
+
+[Forgejo](../apps/selfhosted/forgejo.md) and its [runner](../apps/selfhosted/forgejo-runner.md)
+remain in the Argo inventory during a hold. Only the enabled Forgejo Service
+opts into Blackbox, at the routed `/api/healthz` endpoint. Run `task generate`
+when changing Service availability and check for exactly one uptime target
+after release and none during a hold. Confirm runner availability separately
+by completing a disposable job.
 
 The uptime dashboard lists affected targets first. Select a target name to
 open its probe history. Failed HTTP checks show the response code or

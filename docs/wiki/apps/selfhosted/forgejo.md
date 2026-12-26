@@ -1,0 +1,140 @@
+# Forgejo
+
+Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
+Status: current. Reviewed against: `9f9d77ed` and this revision.
+
+The GitOps source stays on GitHub. Both Forgejo applications start **held**.
+Argo creates the server configuration, credential mapping and retained ZFS
+claim. No server, route or runner is active in that state. Keep existing
+remotes until a stopped backup and an [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
+have passed. Do not initialize a replacement volume during recovery.
+
+## First installation
+
+1. Confirm this is a new installation. [Provision the six workload items](../../operations/secrets-maintenance.md#forgejo-server-enrollment)
+   before merging the held revision. Keep the owner login in the personal
+   vault. Verify the merged revision in both Argo applications, the
+   ExternalSecret is Ready and the claim has no prior data or retained
+   backing volume. Check no Forgejo controller, Service, client route or
+   other claim consumer exists. Do not proceed during storage recovery.
+2. Use that exact checkout, run `task deps` and render the idle pod below.
+   Review the name, image, claim, mounts and absence of other containers.
+   This pod is the first consumer of the `WaitForFirstConsumer` claim.
+   It exits after one hour. Recheck the claim UID, PV, CSI handle and
+   dataset creation before enrolling. Keep that evidence off-cluster.
+
+```sh
+app=apps/selfhosted/forgejo
+forgejo_kubectl() { kubectl --context admin@homelab -n selfhosted "$@"; }
+.venv/bin/python "$app/operator/enroll.py" pod | jq .
+.venv/bin/python "$app/operator/enroll.py" pod | forgejo_kubectl create -f -
+forgejo_kubectl wait --for=condition=Ready pod/forgejo-enroll --timeout=5m
+forgejo_kubectl get pvc forgejo -o wide
+forgejo_kubectl get pvc forgejo -o jsonpath='{.metadata.uid}{"\n"}'
+```
+
+3. Run the [enrollment command](../../operations/secrets-maintenance.md#forgejo-server-enrollment)
+   with the verified UID and a new private evidence file. It requires the
+   operator's 1Password session. It compares all six delivered values, runs
+   `forgejo migrate` on an empty claim and checks the installation, server,
+   key and SSH identities. Stop on any failure. A partial installation must
+   stay withdrawn for inspection.
+4. In a private terminal, set `OWNER` and `OWNER_EMAIL` to the intended
+   account. Run the following command exactly once. Save the generated
+   one-time password directly in the personal vault. Do not capture terminal
+   output in logs or a PR. Remove the idle pod after verifying the account.
+
+```sh
+forgejo_kubectl exec forgejo-enroll -- forgejo -c /run/forgejo/app.ini admin user create \
+  --username "${OWNER:?}" --email "${OWNER_EMAIL:?}" --admin \
+  --random-password --random-password-length 32 --must-change-password
+forgejo_kubectl exec forgejo-enroll -- forgejo -c /run/forgejo/app.ini admin user list
+forgejo_kubectl delete pod forgejo-enroll --wait=true
+```
+
+## Release and hold
+
+Make changes to [values](../../../../apps/selfhosted/forgejo/values.yaml)
+through reviewed PRs. Verify each stage in Argo before proceeding. Run
+`task generate` and the normal validation gate in each revision.
+
+| Stage | Controller | Mode | Service and HTTPRoute | TCPRoute |
+| --- | --- | --- | --- | --- |
+| Held | disabled | `private` | disabled | `stages/` |
+| Private checks | enabled | `private` | disabled | `stages/` |
+| LAN and tailnet | enabled | `serve` | enabled | `manifests/` |
+
+- **Private checks.** Set only `controllers.main.enabled` to true.
+  The server binds to loopback. Forward with
+  `forgejo_kubectl port-forward --address 127.0.0.1 deployment/forgejo 3000:3000 2222:2222`.
+  Check `curl -fsS http://127.0.0.1:3000/api/healthz` and compare
+  `ssh-keyscan -p 2222 -t ed25519 127.0.0.1 2>/dev/null | ssh-keygen -lf -`
+  against the independent SSH fingerprint. Use local API calls for private
+  checks. The canonical HTTPS origin is retained, so redirects can lead to
+  the withdrawn hostname.
+- **Release.** Set `configMaps.mode.data.mode` to `serve`, enable
+  `service.main.enabled` and `route.main.enabled`, and move
+  `stages/forgejo.tcproute.yaml` into `manifests/`. Verify the
+  [Gateway and SSH grant](../../architecture/networking.md#private-git-access) and review
+  [the infrastructure plan](../../architecture/terraform.md#forgejo-ssh)
+  before applying it. Confirm the shared Gateway continues to serve unrelated
+  routes. Verify private DNS, TLS and exactly one [uptime target](../../architecture/uptime.md).
+- **Hold.** [Withdraw the runner](forgejo-runner.md#operation-and-recovery)
+  first. Reverse the table changes, moving the TCPRoute back and preserving
+  the app descriptor, claim, key references and configuration. Verify two
+  reconciliations with no writer or pod and the same UID, PV and CSI handle.
+  Use the [recovery sequence](../../operations/velero-recovery.md#hold-and-replace-production-data)
+  for backups and data replacement.
+
+## Acceptance
+
+Sign in at `https://git.edgard.org`, replace the temporary password and
+verify the owner's profile is private. Check the installer is locked,
+registration disabled and anonymous access to private content denied.
+Add the owner's public SSH key and verify the host fingerprint independently.
+Push commits and a tag over SSH from the LAN, clone and push over HTTPS on
+the tailnet, then fetch over SSH and compare IDs. Check a large transfer,
+LFS checksums and rejection of an unknown key. Verify an unauthorized
+tailnet client cannot connect on port 22. Repeat after a pod replacement.
+
+The [configuration](../../../../apps/selfhosted/forgejo/config/app.ini)
+defaults new repositories to private and leaves Actions out of the default
+units. Enable it per repository after reviewing workflows. Package visibility
+follows the [owner profile](https://forgejo.org/docs/latest/user/packages/#access-restrictions).
+Confirm it before any push. Test clean owner, anonymous and authenticated
+non-owner pulls as described in the [runner checks](forgejo-runner.md).
+Keep the runner held until recovery and server checks pass.
+
+## Storage, updates and failure handling
+
+The single claim holds SQLite and its WAL, Git objects, SSH identity, LFS,
+attachments, packages, logs and artifacts. Monitor space before imports
+and image pushes. Artifact expiration does not remove package versions.
+The [startup check](../../../../apps/selfhosted/forgejo/scripts/start.sh)
+stages credentials in memory, verifies the existing database, repository
+store, identity and SSH key and only then launches Forgejo. A missing or
+incorrect input stops startup. Investigate the named field, binding, key
+versions and independent record. Never delete or regenerate the record to
+clear a failure. Coordinate [rotation](../../operations/secrets-maintenance.md#forgejo-server-enrollment)
+on stopped data and preserve previous versions.
+
+Keep the [normal Renovate strategy](renovate-operator.md). Patches and minor
+updates can roll out automatically. A routine restore may lose writes since
+the last usable scheduled snapshot. Verify both Velero schedules and the
+offsite copy. Before a reviewed major upgrade, read the
+[upgrade guide](https://forgejo.org/docs/latest/admin/upgrade/), keep the
+candidate unmerged and verify a fresh stopped-server backup under hold.
+Use a new PR from the held revision to start the reviewed release privately.
+Check data and health before reopening access. An automated rollback may
+fail if the database is newer. Never override the schema check. Restore a
+compatible release or [the matching data and keys](../../operations/velero-recovery.md#resume-forgejo).
+
+## Sources
+
+- [Chart](../../../../apps/selfhosted/forgejo/app.yaml), [server values](../../../../apps/selfhosted/forgejo/values.yaml) and [bootstrap files](../../../../apps/selfhosted/forgejo/manifests/forgejo-bootstrap.configmap.jsonnet)
+- [Claim](../../../../apps/selfhosted/forgejo/manifests/forgejo.persistentvolumeclaim.yaml), [ExternalSecret](../../../../apps/selfhosted/forgejo/manifests/forgejo-credentials.externalsecret.yaml) and [operator helper](../../../../apps/selfhosted/forgejo/operator/enroll.py)
+- [Forgejo configuration reference](https://forgejo.org/docs/latest/admin/config-cheat-sheet/) for signing keys, storage and private access
+
+## Related pages
+
+[Runner](forgejo-runner.md) · [Secrets](../../operations/secrets-maintenance.md) · [Recovery](../../operations/velero-recovery.md) · [Networking](../../architecture/networking.md)

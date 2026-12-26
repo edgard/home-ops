@@ -1,0 +1,163 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 90
+  securityContext:
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+
+# Held until enrollment. See the operator sequence in the Forgejo wiki.
+controllers:
+  main:
+    enabled: false
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          repository: codeberg.org/forgejo/forgejo
+          tag: 17.0.5-rootless
+        command:
+          - /usr/bin/dumb-init
+          - --
+          - /bin/sh
+          - /bootstrap/start.sh
+        args:
+          - "$(MODE)"
+        env:
+          MODE:
+            valueFrom:
+              configMapKeyRef:
+                name: forgejo-mode
+                key: mode
+        ports:
+          - name: http
+            containerPort: 3000
+          - name: ssh
+            containerPort: 2222
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - "wget"
+                  - "-q"
+                  - "-O"
+                  - "/dev/null"
+                  - "http://127.0.0.1:3000/api/healthz"
+              periodSeconds: 5
+              timeoutSeconds: 4
+              failureThreshold: 120
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - "wget"
+                  - "-q"
+                  - "-O"
+                  - "/dev/null"
+                  - "http://127.0.0.1:3000/api/healthz"
+              timeoutSeconds: 4
+              periodSeconds: 10
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - "wget"
+                  - "-q"
+                  - "-O"
+                  - "/dev/null"
+                  - "http://127.0.0.1:3000/api/healthz"
+              timeoutSeconds: 5
+              failureThreshold: 6
+              periodSeconds: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "4"
+            memory: 2Gi
+
+service:
+  main:
+    enabled: false
+    controller: main
+    forceRename: forgejo
+    labels:
+      monitoring.edgard.org/uptime: "true"
+    annotations:
+      monitoring.edgard.org/probe-url: "https://{{ first .Values.route.main.hostnames }}/api/healthz"
+    ports:
+      http:
+        port: 3000
+      ssh:
+        port: 2222
+
+route:
+  main:
+    enabled: false
+    parentRefs:
+      - name: gateway
+        namespace: platform-system
+        sectionName: https
+    hostnames:
+      - git.edgard.org
+    rules:
+      - backendRefs:
+          - identifier: main
+            port: 3000
+
+persistence:
+  data:
+    type: persistentVolumeClaim
+    existingClaim: forgejo
+    globalMounts:
+      - path: /var/lib/gitea
+  bootstrap:
+    type: configMap
+    name: forgejo-bootstrap
+    globalMounts:
+      - path: /bootstrap
+        readOnly: true
+  keys:
+    type: secret
+    name: forgejo-credentials
+    globalMounts:
+      - path: /keys
+        readOnly: true
+  runtime:
+    type: emptyDir
+    medium: Memory
+    sizeLimit: 4Mi
+    globalMounts:
+      - path: /run/forgejo
+
+serviceAccount:
+  main:
+    enabled: false
+
+configMaps:
+  mode:
+    forceRename: forgejo-mode
+    data:
+      mode: private

@@ -1,0 +1,187 @@
+---
+defaultPodOptions:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  terminationGracePeriodSeconds: 30
+  nodeSelector:
+    kubernetes.io/arch: amd64
+  securityContext:
+    fsGroup: 1000
+
+controllers:
+  main:
+    # Hold until owner enrollment and credential delivery have been verified.
+    enabled: &running false
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    initContainers:
+      docker:
+        restartPolicy: Always
+        image:
+          repository: docker.io/library/docker
+          tag: 29.10.2-dind
+        command:
+          - /bin/sh
+          - /scripts/dind.sh
+        env:
+          POD_UID:
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.uid
+        securityContext:
+          privileged: true
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+            ephemeral-storage: 12Gi
+          limits:
+            cpu: "6"
+            memory: 10Gi
+            ephemeral-storage: 44Gi
+    containers:
+      runner:
+        image:
+          repository: data.forgejo.org/forgejo/runner
+          tag: 13.3.0
+        args:
+          - /bin/sh
+          - /scripts/supervise.sh
+        workingDir: /work
+        env:
+          HOME: /work/home
+          TMPDIR: /work/tmp
+          POD_UID:
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.uid
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - /bin/sh
+                  - -ec
+                  - test -s /tmp/ready && test "$(cat /tmp/ready)" = "$(cat /run/dind/session)"
+              periodSeconds: 5
+              failureThreshold: 1
+              timeoutSeconds: 3
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+            ephemeral-storage: 2Gi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+            ephemeral-storage: 10Gi
+
+serviceAccount:
+  main:
+    enabled: false
+
+configMaps:
+  config:
+    data:
+      runner.yaml: |
+        log:
+          level: warn
+        runner:
+          capacity: 1
+          timeout: 1h
+          labels:
+            - ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-26.04-20261222?platform=linux/amd64
+            - ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04-20261222?platform=linux/amd64
+        cache:
+          enabled: true
+          dir: /cache
+          port: 18080
+          proxy_port: 18081
+        container:
+          docker_host: automount
+          privileged: false
+          valid_volumes: []
+
+persistence:
+  scripts:
+    enabled: *running
+    type: configMap
+    name: forgejo-runner-scripts
+    globalMounts:
+      - path: /scripts
+        readOnly: true
+  config:
+    enabled: *running
+    type: configMap
+    identifier: config
+    advancedMounts:
+      main:
+        runner:
+          - path: /config
+            readOnly: true
+  credentials:
+    enabled: *running
+    type: secret
+    name: forgejo-runner-credentials
+    defaultMode: 288 # 0440, readable by the runner group
+    advancedMounts:
+      main:
+        runner:
+          - path: /credentials
+            readOnly: true
+  socket:
+    enabled: *running
+    type: emptyDir
+    sizeLimit: 64Mi
+    advancedMounts:
+      main:
+        docker:
+          - path: /run/dind
+        runner:
+          - path: /run/dind
+            readOnly: true
+  docker:
+    enabled: *running
+    type: emptyDir
+    sizeLimit: 20Gi
+    advancedMounts:
+      main:
+        docker:
+          - path: /var/lib/docker
+  containerd:
+    enabled: *running
+    type: emptyDir
+    sizeLimit: 20Gi
+    advancedMounts:
+      main:
+        docker:
+          - path: /var/lib/docker/containerd
+  work:
+    enabled: *running
+    type: emptyDir
+    sizeLimit: 4Gi
+    advancedMounts:
+      main:
+        runner:
+          - path: /work
+  cache:
+    enabled: *running
+    type: emptyDir
+    sizeLimit: 4Gi
+    advancedMounts:
+      main:
+        runner:
+          - path: /cache

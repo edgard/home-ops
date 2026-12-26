@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-26] revision | Stage private Forgejo hosting and Actions
+
+Documented [server enrollment](apps/selfhosted/forgejo.md), [SSH routing](architecture/networking.md),
+[credentials](operations/secrets-maintenance.md#forgejo-server-enrollment),
+[monitoring](architecture/uptime.md), [isolated recovery](operations/velero-recovery.md#recover-forgejo)
+and [trusted Docker jobs](apps/selfhosted/forgejo-runner.md). Both controllers
+start on hold pending operator verification.
+
 ## [2026-12-26] revision | Verify guest networking and exports
 
 Documented the [guest network profile](architecture/networking.md),
