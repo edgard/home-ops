@@ -1,0 +1,92 @@
+"""Protect the private export boundary and prevent false recovery points."""
+
+import json
+import sqlite3
+import zipfile
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+
+@pytest.fixture
+def export(repo_root, module_loader, tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(repo_root / "apps/backup-system/backup-checks/scripts")
+    )
+    import hermes_capture
+
+    publisher = module_loader("hermes_backup/files/hermes_export.py")
+    raw, docs = tmp_path / "private.zip", tmp_path / "Documents"
+    docs.mkdir()
+    (docs / "saved.txt").write_text("saved document")
+    project = tmp_path / "projects.txt"
+    project.write_text("private worktree")
+    (docs / "linked.txt").symlink_to(project)
+    db = tmp_path / "source.db"
+    with sqlite3.connect(db) as connection:
+        connection.execute("CREATE TABLE messages AS SELECT 'conversation' AS body")
+    connection.close()
+    with zipfile.ZipFile(raw, "w") as archive:
+        archive.write(db, "state.db")
+        archive.writestr(
+            "config.yaml", "model: {default: gpt-test, api_key: synthetic-secret}"
+        )
+        archive.writestr("cron/jobs.json", '{"jobs":[{"enabled":false}]}')
+        archive.writestr("skills/example/SKILL.md", "restored skill")
+        archive.writestr("memories/MEMORY.md", "remember this")
+        for path in (
+            ".env",
+            "auth.json",
+            "vault.key",
+            "vault.json.enc",
+            "browser-profile/Cookies",
+        ):
+            archive.writestr(path, "synthetic-secret")
+    publisher.publish(raw, docs, tmp_path, tmp_path)
+    return publisher, hermes_capture, tmp_path / "current"
+
+
+def test_export_excludes_logins_projects_and_partial_replacements(export, tmp_path):
+    publisher, _, current = export
+    with zipfile.ZipFile(current / "export.zip") as archive:
+        assert set(archive.namelist()) == {
+            "Documents/saved.txt",
+            "state.db",
+            "config.yaml",
+            "cron/jobs.json",
+            "skills/example/SKILL.md",
+            "memories/MEMORY.md",
+        }
+        assert archive.read("Documents/saved.txt") == b"saved document"
+        assert b"synthetic-secret" not in archive.read("config.yaml")
+        assert b"gpt-test" in archive.read("config.yaml")
+        assert b"conversation" in archive.read("state.db")
+        assert not json.loads(archive.read("cron/jobs.json"))["jobs"][0]["enabled"]
+    before = current.resolve()
+    (tmp_path / "Documents/saved.txt").write_text("access_token=synthetic-secret")
+    with pytest.raises(ValueError, match="credential"):
+        publisher.publish(
+            tmp_path / "private.zip", tmp_path / "Documents", tmp_path, tmp_path
+        )
+    with pytest.raises(ValueError, match="Unpaused"):
+        publisher.sanitize("cron/jobs.json", b'{"jobs":[{"enabled":true}]}', tmp_path)
+    assert current.resolve() == before
+
+
+def test_stale_interrupted_repeated_and_older_freeze(export, tmp_path, monkeypatch):
+    _, capture, current = export
+    now = datetime.now(UTC)
+    with pytest.raises(ValueError, match="Stale"):
+        capture.inspect_export(current, now + timedelta(hours=5))
+    with pytest.raises(ValueError, match="changed"):
+        capture.capture(current, tmp_path / "source.db", tmp_path / "restore")
+    monkeypatch.setattr(capture, "matches", lambda generation: [{"id": "previous"}])
+    with pytest.raises(ValueError, match="Already"):
+        capture.capture(current, current / "manifest.json", tmp_path / "restore")
+    with pytest.raises(ValueError, match="freeze"):
+        capture.verify_mirror(
+            {"verified": 123}, "snapshot-created-unix 122", tmp_path / "restore"
+        )
+    (current / "export.zip").write_bytes(b"partial")
+    with pytest.raises(ValueError, match="checksum"):
+        capture.inspect_export(current)

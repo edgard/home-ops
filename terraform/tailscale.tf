@@ -22,10 +22,12 @@ resource "tailscale_acl" "policy" {
   acl = jsonencode({
     "tagOwners" : {
       "tag:k8s-router" : ["autogroup:admin"],
+      "tag:hermes" : ["autogroup:owner"],
     },
     "acls" : [
       { "action" : "accept", "src" : ["*"], "dst" : ["${local.gateway}:80", "${local.gateway}:443"] },
       { "action" : "accept", "src" : ["*"], "dst" : ["${local.dns_server}:53"] },
+      { "action" : "accept", "src" : ["autogroup:owner"], "proto" : "tcp", "dst" : ["tag:hermes:22", "tag:hermes:443"] },
     ],
     "autoApprovers" : {
       "routes" : {

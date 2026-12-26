@@ -1,0 +1,63 @@
+---
+- name: Verify the root disk, the unique ext4 UUID, and any existing mount
+  ansible.builtin.shell: |
+    set -eu
+    test "/dev/$(lsblk -ndo PKNAME "$(findmnt -rnM / -o SOURCE)")" -ef /dev/disk/by-id/virtio-hermes-root
+    disk=/dev/disk/by-id/virtio-hermes-projects
+    test "$(blkid -s TYPE -o value "$disk")" = ext4
+    test "$(blkid -s UUID -o value "$disk")" = "$PROJECTS_UUID"
+    test "$(blkid -c /dev/null -t UUID="$PROJECTS_UUID" -o device)" -ef "$disk"
+    test ! -L /srv/projects
+    if mountpoint -q /srv/projects; then
+      test "$(findmnt -rnM /srv/projects -t ext4 -o SOURCE)" -ef "$disk"
+    else
+      test -z "$(lsblk -ndo MOUNTPOINTS "$disk")"
+      if test -e /srv/projects; then
+        test -d /srv/projects
+        test -z "$(find /srv/projects -mindepth 1 -maxdepth 1 -print -quit)"
+      fi
+      echo unmounted
+    fi
+  environment:
+    PROJECTS_UUID: "{{ hermes_guest_projects_uuid }}"
+  register: hermes_guest_disk
+  changed_when: false
+
+- name: Keep the underlying SSD directory unwritable to the workstation user
+  ansible.builtin.file:
+    path: /srv/projects
+    state: directory
+    owner: root
+    group: root
+    mode: "0555"
+  when: hermes_guest_disk.stdout == "unmounted"
+
+- name: Mount projects before user services while preserving SSH recovery
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: "^\\S+\\s+/srv/projects\\s"
+    line: >-
+      UUID={{ hermes_guest_projects_uuid }} /srv/projects ext4
+      defaults,nosuid,nodev,nofail,x-systemd.device-timeout=15s,x-systemd.before=local-fs.target 0 2
+
+- name: Mount the admitted filesystem without formatting it
+  ansible.builtin.systemd_service:
+    name: srv-projects.mount
+    daemon_reload: true
+    state: started
+
+- name: Provide a project disk check for gateway startup and manual worktrees
+  ansible.builtin.copy:
+    dest: /usr/local/bin/hermes-check-projects
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      disk=/dev/disk/by-id/virtio-hermes-projects
+      test -b "$disk"
+      test /dev/disk/by-uuid/{{ hermes_guest_projects_uuid }} -ef "$disk"
+      test "$(findmnt -rnM /srv/projects -t ext4 -o SOURCE)" -ef "$disk"
+
+- name: Confirm the active mount before granting write access
+  ansible.builtin.command: /usr/local/bin/hermes-check-projects
+  changed_when: false

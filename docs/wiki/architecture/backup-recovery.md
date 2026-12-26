@@ -11,6 +11,12 @@ The [backup checks](../apps/backup-system/backup-checks.md) compare completed up
 
 ## Workstation enrollment
 
+[Hermes](../apps/backup-system/backup-checks.md#hermes-ssd-export) has
+a separate suspended capture job. It uses the same workstation repository
+and mirror but has no entry in the shared Documents roster. Only selected
+guest state and documents are eligible. Neither virtual disk nor the
+projects tree has an image backup.
+
 Install the Documents backup on each workstation and add its exact Kopia source
 identity to the private roster. On macOS, grant the installed Kopia executable
 Full Disk Access so the root launch daemon can read Documents. The Windows installer starts the first backup

@@ -1,0 +1,77 @@
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: hermes-launch-check
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - workstations
+            - hermes-smoke
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - "v1"
+        operations:
+          - CREATE
+        resources:
+          - pods
+  matchConditions:
+    - name: launcher
+      expression: |
+        has(object.metadata.labels) && "kubevirt.io" in object.metadata.labels &&
+        object.metadata.labels["kubevirt.io"] == "virt-launcher"
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        # Without virtiofs the launcher does not need fsGroup. Kubelet would
+        # otherwise change PVC permissions before the first init container.
+        expression: |
+          (has(object.spec.initContainers) ? [] :
+            [JSONPatch{op: "add", path: "/spec/initContainers", value: []}]) + [
+            JSONPatch{op: "remove", path: "/spec/securityContext/fsGroup"},
+            JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{
+              name: "hermes-check", configMap: Object.spec.volumes.configMap{name: "hermes-launch-check-v1"}
+            }},
+            JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{
+              name: "hermes-identity", configMap: Object.spec.volumes.configMap{name: "hermes-disk-identity"}
+            }},
+            JSONPatch{op: "add", path: "/spec/initContainers/0", value:
+              Object.spec.initContainers{
+                name: "check-hermes-disks",
+                image: "python:3.14.11-alpine",
+                imagePullPolicy: "IfNotPresent",
+                command: ["python3", "-I", "-B", "/check/check.py"],
+                securityContext: Object.spec.initContainers.securityContext{
+                  runAsUser: 107, runAsNonRoot: true, readOnlyRootFilesystem: true,
+                  allowPrivilegeEscalation: false,
+                  capabilities: Object.spec.initContainers.securityContext.capabilities{drop: ["ALL"]},
+                  seccompProfile: Object.spec.initContainers.securityContext.seccompProfile{type: "RuntimeDefault"}
+                },
+                volumeMounts: [
+                  Object.spec.initContainers.volumeMounts{name: "hermes-check", mountPath: "/check", readOnly: true},
+                  Object.spec.initContainers.volumeMounts{name: "hermes-identity", mountPath: "/identity", readOnly: true},
+                  Object.spec.initContainers.volumeMounts{name: "root", mountPath: "/disks/root", readOnly: true},
+                  Object.spec.initContainers.volumeMounts{name: "projects", mountPath: "/disks/projects", readOnly: true}
+                ]
+              }
+            }
+          ]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: hermes-launch-check
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyName: hermes-launch-check

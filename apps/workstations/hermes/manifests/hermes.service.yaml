@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes
+  namespace: workstations
+spec:
+  selector:
+    workstation: hermes
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 22

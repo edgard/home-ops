@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
 the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. OpenTofu and the
@@ -21,6 +21,21 @@ namespace admitted to that store can request fields from the same vault.
 Direct ExternalSecrets refresh every six hours. Use `task secrets:refresh` for
 a rotation or an immediate reconciliation check. The [maintenance runbook](../operations/secrets-maintenance.md)
 covers service account access, token replacement and recovery.
+
+## Workstation sign-ins
+
+[Hermes enrollment and recovery](../apps/workstations/hermes.md) use the
+operator's SSH public key and interactive guest Tailscale enrollment.
+Keep the private key on the operator's machine. The guest does not need
+router OAuth credentials, cluster credentials or forwarded SSH agents.
+Webapp access uses the operator's Nous Portal identity. Hermes and Codex
+CLI each use a fresh ChatGPT sign-in under the unprivileged user. The
+[managed policy](../../../ansible/roles/hermes_guest/files/hermes.yml)
+disables automatic credential borrowing and model fallback chains.
+Decline imports, keep API keys out of the guest and repeat only the affected
+login when a grant expires. Exclude reusable credentials and browser data
+from recovery archives. After a rebuild verify the SSH host key before
+re-enrolling the guest and each client.
 
 ## Sources
 

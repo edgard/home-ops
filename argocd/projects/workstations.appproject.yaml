@@ -1,0 +1,30 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workstations
+  namespace: argocd
+spec:
+  description: Private workstations and launcher disk checks
+  sourceRepos:
+    - https://github.com/edgard/home-ops.git
+    - oci://ghcr.io/bjw-s-labs/helm/app-template
+  destinations:
+    - namespace: workstations
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: admissionregistration.k8s.io
+      kind: MutatingAdmissionPolicy
+    - group: admissionregistration.k8s.io
+      kind: MutatingAdmissionPolicyBinding
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
+  orphanedResources:
+    warn: true
+    ignore:
+      - kind: Secret
+        name: hermes-cloud-init
+      - kind: ConfigMap
+        name: hermes-disk-identity

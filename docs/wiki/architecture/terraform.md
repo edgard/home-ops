@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate Cloudflare, Tailscale, provider secrets, and state boundaries.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 OpenTofu manages Cloudflare DNS and Tailscale resources from this repo. Argo CD
 and the platform bootstrap own Kubernetes resources. OpenTofu needs only the
@@ -17,6 +17,14 @@ unexpected changes before applying. Both tasks initialize the committed provider
 lock read-only, validate, and use the default OpenTofu workspace. `tf:apply`
 builds a new plan for that invocation and applies it without a prompt when
 changes exist. Its private temporary plan is removed on exit.
+
+Before applying the [Hermes](../apps/workstations/hermes.md) policy, confirm
+the operator is the tailnet owner and uses untagged clients. The
+[owner selector](https://tailscale.com/docs/reference/syntax/policy-file)
+follows that role if ownership changes. Recheck access before any transfer.
+Review the plan for the new guest tag and owner-only TCP access on ports
+22 and 443. Preserve router ownership, route approvals, DNS and gateway
+access. Verify both an authorized client and a denied identity after rollout.
 
 `task lint:terraform` initializes providers in a temporary directory with the
 backend disabled and validates against the committed root lock. Provider

@@ -21,7 +21,7 @@ controllers:
       backoffLimit: 0
     containers:
       app: &kopia
-        image:
+        image: &kopiaImage
           repository: kopia/kopia
           tag: 0.23.1
         command:
@@ -29,7 +29,7 @@ controllers:
           - "/scripts/kopia.sh"
         args:
           - init
-        env:
+        env: &kopiaEnv
           HOME: /work
           TMPDIR: /work
           TZ: Europe/Warsaw
@@ -95,7 +95,7 @@ controllers:
       activeDeadlineSeconds: 1800
     initContainers:
       metadata: &catalog
-        image:
+        image: &rcloneImage
           repository: rclone/rclone
           tag: 1.76.1
         command:
@@ -135,6 +135,53 @@ controllers:
         <<: *check
         args:
           - velero
+  hermes:
+    forceRename: hermes-capture
+    type: cronjob
+    cronjob:
+      <<: *daily
+      suspend: true
+      schedule: "15 4 * * *"
+      startingDeadlineSeconds: 1800
+      activeDeadlineSeconds: 3600
+      backoffLimit: 0
+    initContainers:
+      transfer:
+        image: *rcloneImage
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            fetch() {
+              rclone copyto --config=/dev/null --retries=1 --max-transfer="$3" --cutoff-mode=cautious \
+                --sftp-host=hermes.workstations.svc.cluster.local --sftp-user=hermes-transfer \
+                --sftp-key-file=/keys/id_ed25519 --sftp-known-hosts-file=/keys/known_hosts \
+                --sftp-shell-type=none --sftp-disable-hashcheck ":sftp:/data/current/$1" "/inbox/$2"
+            }
+            fetch manifest.json first.json 1k
+            fetch export.zip export/export.zip 256M
+            fetch manifest.json export/manifest.json 1k
+        securityContext: *security
+      tools:
+        dependsOn: transfer
+        image: *kopiaImage
+        command:
+          - /bin/sh
+          - -ec
+          - cp "$(command -v kopia)" /tools/kopia
+        securityContext: *security
+    containers:
+      app:
+        <<: *kopia
+        image:
+          repository: python
+          tag: 3.15-slim
+        args:
+          - hermes
+        env:
+          <<: *kopiaEnv
+          KOPIA_CHECK_FOR_UPDATES: "false"
+          PATH: /tools:/usr/local/bin:/usr/bin:/bin
 
 serviceAccount:
   coverage:
@@ -194,8 +241,61 @@ persistence:
         readOnly: true
   work:
     type: emptyDir
-    globalMounts:
-      - path: /work
+    advancedMounts:
+      initialize:
+        app: &work
+          - path: /work
+      maintenance:
+        app: *work
+      workstations:
+        snapshots: *work
+        app: *work
+      velero:
+        metadata: *work
+        select: *work
+        archives: *work
+        app: *work
+  transfer-key:
+    # Enable together with the enrolled hermes-transfer ExternalSecret.
+    enabled: false
+    type: secret
+    name: hermes-transfer
+    defaultMode: 288
+    advancedMounts:
+      hermes:
+        transfer:
+          - path: /keys
+            readOnly: true
+  inbox:
+    type: emptyDir
+    sizeLimit: 300Mi
+    advancedMounts:
+      hermes:
+        transfer:
+          - path: /inbox
+        app:
+          - path: /work/export
+            subPath: export
+            readOnly: true
+          - path: /first.json
+            subPath: first.json
+            readOnly: true
+  tools:
+    type: emptyDir
+    sizeLimit: 192Mi
+    advancedMounts:
+      hermes:
+        tools:
+          - path: /tools
+        app:
+          - path: /tools
+            readOnly: true
+  capture:
+    type: emptyDir
+    sizeLimit: 1Gi
+    advancedMounts:
+      hermes:
+        app: *work
   roster:
     type: secret
     name: backup-workstation-sources

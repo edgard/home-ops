@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `1e93e73c` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -10,6 +10,25 @@ The workstation jobs use the private backup store and the `backup_workstations` 
 Create the workstation repository **once** on a newly provisioned, intentionally empty primary with `kubectl -n backup-system create job kopia-first-init --from=cronjob/kopia-init`. Inspect the Job’s logs and completion before enrolling any machine. The initialization CronJob stays suspended. Kopia refuses creation if it finds an existing object in the prefix. After primary loss, rehydrate the existing replica and verify its original recovery points before enabling writers or maintenance. Retrying a failed initialization that already created repository objects requires using the maintenance job to finish policy setup. [Kopia’s create-time check](https://github.com/kopia/kopia/blob/v0.23.1/cli/command_repository_create.go#L92-L109)
 
 Set `backup_workstations/expected_sources` to a JSON array containing the exact source identities from the enrolled machines, for example `["documents@mac-host:/Users/example/Documents", "documents@win-host:C:\\Users\\example\\Documents"]`. Keep the roster aligned with the active workstations and their current Documents paths. The coverage job reads this private field separately from the connection credentials. It opens the local repository read-only and requires a complete snapshot at most two days old for every listed identity. Another machine’s successful backup cannot satisfy that requirement.
+
+## Hermes SSD export
+
+The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) starts suspended with its transfer Secret mount disabled. The transfer [ExternalSecret template](../../../../ansible/roles/hermes_backup/files/hermes-transfer.externalsecret.yaml) stays outside the application until enrollment. Cold handoff needs no additional 1Password item at this stage. Keep Hermes out of `expected_sources` so planned maintenance can suspend its capture independently.
+
+1. Generate a dedicated Ed25519 transfer key. Store the unencrypted private key and the console-verified SSH host key in the `id_ed25519` and `known_hosts` fields of the Homelab workload item `backup_hermes_transfer`. The known-hosts line must name `hermes.workstations.svc.cluster.local`. Keep repository credentials off the guest.
+2. With the verified private guest inventory, run `ansible-playbook -i "$INVENTORY" ansible/playbooks/hermes-backup.yml -e "hermes_backup_public_key_file=$TRANSFER_PUBLIC_KEY"`. Supply the absolute public key file path. Check that the transfer account can read the published pair but cannot write, open a shell or forward ports. Test a mismatched host key and require failure.
+3. Run `sudo systemctl start hermes-export.service` in the guest. The [timer](../../../../ansible/roles/hermes_backup/files/hermes-export.timer) publishes after boot and daily. Only a verified pair appears under `/run/hermes-transfer/data/current/`. Reboot removes it. Wait for a new generation before attempting the first capture after restart.
+4. In a reviewed Git change copy the template into this app’s `manifests/`, enable `persistence.transfer-key` and unsuspend `controllers.hermes.cronjob`. Confirm ESO delivery. Run only one capture at a time, including manual Job copies. Check its final JSON proof and retain it privately for the restore drill. During maintenance suspend only this CronJob and leave the roster, maintenance and mirror running. On return require a verified capture of a new post-boot export.
+
+The [publisher](../../../../ansible/roles/hermes_backup/files/hermes_export.py) filters a private [SQLite-aware backup](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup.py) with [paused routines](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup_keep_host/policy.py). It saves conversation and memory databases, selected memory and skill files, paused schedules, model settings and supported documents. Reinstall bundled skills with the pinned guest release. Project storage, links, browser profiles, login stores and the raw ZIP stay out. Credential detection cannot recognize arbitrary sensitive text or secrets embedded in documents. Keep recovery data private. Oversized, stale or incomplete exports fail. Check the [validator](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py) for the accepted file types and limits.
+
+Only the SFTP init container receives the transfer key. The capture container receives the verified input mount read-only, writes `documents@hermes:/work/export` under the existing workstation policy, and restores the exact Kopia root to check its manifest and archive before reporting success.
+
+### Confirm the offsite generation
+
+[Stage a receipt-pinned B2 generation](../../operations/velero-recovery.md#select-a-verified-b2-generation) and [connect read-only to its workstation repository](../../operations/velero-recovery.md#restore-a-workstation-file-from-b2) using fresh private Kopia configuration and cache paths. Save the successful capture’s JSON line as `$PRIVATE/proof`. From the repository root run `python3 apps/backup-system/backup-checks/scripts/hermes_capture.py verify-mirror "$PRIVATE/proof" "$PRIVATE/receipt" "$PRIVATE/recovered"`. A retry of an older freeze cannot confirm the newer capture. Wait for a later verified freeze if needed.
+
+Inspect the recovered ZIP on an isolated fresh guest with the gateway stopped. Confirm the test document, conversation, memory, custom skill, model settings and disabled schedule. Check for absence of test credentials, browser state and linked project content. Restore Documents to the daily user's Documents directory and the other selected files to a fresh private Hermes home, preserving ownership. Leave projects untouched. Verify fresh sign-ins are required for Hermes, Codex and Chromium before resuming the single gateway and reviewing schedules.
 
 ## Kubernetes coverage and alerts
 
@@ -27,6 +46,7 @@ Edit the [programs](../../../../apps/backup-system/backup-checks/scripts) listed
 
 - [Application metadata](../../../../apps/backup-system/backup-checks/app.yaml) and [jobs, schedules and access](../../../../apps/backup-system/backup-checks/values.yaml)
 - [Repository and coverage checks](../../../../apps/backup-system/backup-checks/manifests/backup-checks.configmap.jsonnet)
+- [Guest provisioning](../../../../ansible/playbooks/hermes-backup.yml) and [SFTP restrictions](../../../../ansible/roles/hermes_backup/tasks/main.yml)
 - [Credential mapping](../../../../apps/backup-system/backup-checks/manifests/backup-workstations.externalsecret.yaml) and [workstation roster](../../../../apps/backup-system/backup-checks/manifests/backup-workstation-sources.externalsecret.yaml)
 - [Velero schedules](../../../../apps/backup-system/velero/values.yaml) and [backup alert](../../../../apps/platform-system/grafana/manifests/grafana-alerts.configmap.jsonnet)
 

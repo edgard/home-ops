@@ -1,0 +1,71 @@
+---
+global:
+  createDefaultServiceAccount: false
+controllers: {}
+rawResources:
+  hermes:
+    forceRename: hermes
+    manifest:
+      apiVersion: kubevirt.io/v1
+      kind: VirtualMachine
+      metadata:
+        namespace: workstations
+        annotations:
+          argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+      spec:
+        runStrategy: Halted
+        template:
+          metadata:
+            annotations:
+              k8tz.io/inject: "false"
+            labels:
+              workstation: hermes
+          spec:
+            nodeSelector:
+              kubernetes.io/hostname: homelab
+            terminationGracePeriodSeconds: 120
+            domain:
+              cpu:
+                cores: 8
+                sockets: 1
+                threads: 1
+              memory:
+                guest: 16Gi
+              resources:
+                requests:
+                  cpu: "2"
+                  memory: 16Gi
+              devices:
+                disks:
+                  - name: root
+                    serial: hermes-root
+                    bootOrder: 1
+                    disk:
+                      bus: virtio
+                  - name: projects
+                    serial: hermes-projects
+                    disk:
+                      bus: virtio
+                  - name: cloudinit
+                    disk:
+                      bus: virtio
+                interfaces:
+                  - name: default
+                    masquerade: {}
+                    ports:
+                      - port: 22
+                        protocol: TCP
+            networks:
+              - name: default
+                pod: {}
+            volumes:
+              - name: root
+                persistentVolumeClaim:
+                  claimName: hermes-root
+              - name: projects
+                persistentVolumeClaim:
+                  claimName: hermes-projects
+              - name: cloudinit
+                cloudInitNoCloud:
+                  secretRef:
+                    name: hermes-cloud-init

@@ -1,0 +1,12 @@
+---
+# Hermes Agent v1.1.1. The installer checks that this commit belongs to main.
+hermes_guest_commit: "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec"
+hermes_guest_installer_sha256: "4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c"
+hermes_guest_node_version: "24.24.0"
+hermes_guest_node_sha256: "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"
+hermes_guest_mise_version: "2026.12.19"
+hermes_guest_mise_sha256: "0ac81ba56d0b4fbe8830b1baf795ff40f98cde7ee930433d6b377f94dabad238"
+hermes_guest_cli_packages:
+  "@openai/codex": "0.180.0"
+  "@fission-ai/openspec": "2.4.2"
+  "@go-task/cli": "3.55.0"

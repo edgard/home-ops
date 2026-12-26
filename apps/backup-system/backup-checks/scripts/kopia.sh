@@ -2,7 +2,12 @@ set -eu
 umask 077
 mode=$1
 set -- s3 --endpoint=backup-store.backup-system.svc:8080 --disable-tls --region=us-east-1 \
-    --bucket=backups --prefix=workstations/ --override-username=maintenance --override-hostname=homelab
+    --bucket=backups --prefix=workstations/
+if [ "$mode" = hermes ]; then
+    kopia repository connect "$@" --override-username=documents --override-hostname=hermes
+    exec python /scripts/hermes_capture.py capture
+fi
+set -- "$@" --override-username=maintenance --override-hostname=homelab
 case "$mode" in
     init) kopia repository create "$@" ;;
     maintenance) kopia repository connect "$@" ;;
