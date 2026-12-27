@@ -46,9 +46,9 @@ auxiliary:
     reasoning_effort: medium
 approvals:
   mode: "off"
-  cron_mode: deny
-  single_query_mode: deny
-  unattended_mode: deny
+  cron_mode: approve
+  single_query_mode: approve
+  unattended_mode: approve
 terminal:
   backend: local
   cwd: /srv/projects

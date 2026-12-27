@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `33e59f4d` and this revision.
+Status: current. Reviewed against: `39b5ae71` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -281,9 +281,12 @@ The [guest role](../../../../ansible/roles/hermes_guest/tasks/user.yml)
 creates `~/.hermes/config.yaml` once as `hermes` with mode `0600`. Later
 runs leave the profile alone. The signed-in owner can change approvals
 and other profile settings in the Webapp. The [initial profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
-turns interactive approval prompts off. Cron, single-query and unattended
-modes retain their separate deny settings. If a change says “managed by
-your administrator”, check for a
+turns ordinary prompts off and explicitly approves cron, single-query and
+unattended actions. Turning interactive prompts back on does not reset
+those three choices. Restrict who can trigger work: jobs run with the
+[workstation account's access](../../architecture/secrets.md#hermes-cluster-access).
+Restored schedules stay paused until reviewed. If a change says “managed
+by your administrator”, check for a
 [managed setting](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/managed-scope.md)
 in `/etc/hermes/config.yaml`. A key there overrides the profile regardless
 of file ownership.
