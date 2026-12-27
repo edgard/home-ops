@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `7cf299c2` and this revision.
+Status: current. Reviewed against: `5d1cacc6` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -30,20 +30,27 @@ matching the operator. Check the asset SHA-256 against its release digest
 and compare client and server with `virtctl version`. Select the verified
 `admin@homelab` context before using the commands below.
 
-Keep a private recovery directory such as `~/.talos` (0700, files 0600)
-and a separate encrypted copy off the node and Mac. Keep the operator key
-recoverable separately. Record the following outside Git.
+Apply the home [chezmoi SSH template](https://github.com/edgard/dotfiles/blob/5f2827deaf8522e4c6273582ab16caf4497dbb6d/home/dot_ssh/config.tmpl)
+with `chezmoi apply ~/.ssh/config`. Restore the operator's SSH private key
+separately. Check `ssh -G hermes` for the expected key and local port.
+Both aliases use `hermes-workstation` in `~/.ssh/known_hosts`.
 
-- In `hermes-storage.json` save `dataset`, `datasetGUID`, `rootUUID`,
-  `projectsUUID`, `rootClaimUID` and `projectsClaimUID` from verified
-  admission. Record the PV UIDs too. Compare the bindings with
-  `kubectl -n workstations get pvc -o yaml` and
-  `kubectl get pv hermes-root hermes-projects -o yaml`. Refresh only after
-  checking a deliberate replacement. Retain the previous record.
-- Keep the [owner checklist](#owner-settings-and-plugins), SSH configuration
-  and verified host key with these records. Keep each recovery drill's
-  [capture proof and mirror receipt](../backup-system/backup-checks.md#confirm-the-offsite-generation)
-  together in a dated private directory.
+[Sign in to 1Password](../../operations/secrets-maintenance.md#setup-without-cluster-access)
+and use the Homelab Password item `hermes_recovery`. Its password field
+holds the storage inventory as JSON, `ssh_host_key` holds the verified
+public key line and `drills` preserves older recovery evidence. Keep
+private keys and account sessions out of this item. New [capture proofs](../backup-system/backup-checks.md#confirm-the-offsite-generation)
+travel with the workstation mirror.
+
+For retained disks, read the expected identities in a private shell
+before comparing them with the disks and bindings on the target.
+
+```sh
+inventory=$(op read op://Homelab/hermes_recovery/password)
+DATASET=$(printf '%s' "$inventory" | jq -er .datasetGUID)
+ROOT_UUID=$(printf '%s' "$inventory" | jq -er .rootUUID)
+PROJECTS_UUID=$(printf '%s' "$inventory" | jq -er .projectsUUID)
+```
 
 ## Admit the disks
 
@@ -97,6 +104,18 @@ SSH public key. Binding verifies the images again read-only.
 kubectl -n workstations get vm,pvc
 ```
 
+On production bind the [storage role](../../../../ansible/roles/platform/tasks/hermes_disks.yml)
+prints the path of a temporary private JSON file after both claims bind.
+Compare the dataset GUID, disk UUIDs and PV and claim UIDs with the
+expected inventory and any deliberate replacements. Save the verified
+JSON in the item's password field. Keep the prior identities when
+replacing storage. Confirm the saved value matches before removing
+the temporary file. The playbook has no vault write access.
+
+```sh
+op read op://Homelab/hermes_recovery/password | jq -e --slurpfile expected "${RECORD:?Set the printed path}" '. == $expected[0]'
+```
+
 If interrupted, keep the VM stopped. Inspect both paths, the helper, lock,
 GUIDs, PV claim references and actual claim UIDs. A published disk or a
 successful PV request may already exist. Resume with the verified UUIDs,
@@ -122,35 +141,28 @@ the key. The login banner alone cannot establish trust.
 ```sh
 kubectl -n workstations logs -l kubevirt.io=virt-launcher -c guest-console-log --tail=-1 \
   | grep 'SHA256:.*(ED25519)'
-umask 077
-ssh-keyscan -p 2222 -t ed25519 127.0.0.1 2>/dev/null | \
-  awk '$2 == "ssh-ed25519" {print "hermes-workstation", $2, $3}' > ~/.talos/hermes-candidate
-ssh-keygen -lf ~/.talos/hermes-candidate
+candidate=$(ssh-keyscan -p 2222 -t ed25519 127.0.0.1 2>/dev/null | \
+  awk '$2 == "ssh-ed25519" {print "hermes-workstation", $2, $3}')
+printf '%s\n' "$candidate" | ssh-keygen -lf -
 ```
 
-Only after matching the console fingerprint, rename that exact candidate
-to `~/.talos/hermes-known-hosts`. Preserve any previous pin and investigate
-unexpected changes. For a replacement OS also [repin SFTP](../backup-system/backup-checks.md#hermes-ssd-export)
-before resuming capture. Save this as `~/.talos/hermes-ssh.conf`, substituting
-the private key matching `PUBLIC_KEY_FILE`.
+On first boot or a deliberate OS replacement, verify the fingerprint at
+the console and update `ssh_host_key` with that exact public key line.
+Also [repin SFTP](../backup-system/backup-checks.md#hermes-ssd-export)
+before resuming capture. For retained systems require the existing
+vault pin to match. Investigate any unexpected change.
 
-```sshconfig
-Host hermes
-    HostName 127.0.0.1
-    Port 2222
-    User hermes
-    IdentityFile ~/.ssh/OPERATOR_KEY
-    IdentitiesOnly yes
-    HostKeyAlias hermes-workstation
-    UserKnownHostsFile ~/.talos/hermes-known-hosts
-    StrictHostKeyChecking yes
+On a new Mac, check for an existing entry with
+`ssh-keygen -F hermes-workstation`. Only if absent, add the verified key.
+
+```sh
+pin=$(op read op://Homelab/hermes_recovery/ssh_host_key) &&
+  test -n "$candidate" && test "$candidate" = "$pin" &&
+  printf '%s\n' "$pin" >> ~/.ssh/known_hosts
 ```
 
-Add `Include ~/.talos/hermes-ssh.conf` before wildcard settings in
-`~/.ssh/config` or pass `-F ~/.talos/hermes-ssh.conf` to SSH and export
-`ANSIBLE_SSH_COMMON_ARGS="-F $HOME/.talos/hermes-ssh.conf"` in the
-provisioning shell. Check the effective host, port and key with `ssh -G hermes`
-using the same options. Use `debian` for provisioning only.
+Use `debian` for provisioning and `hermes` for daily work.
+
 Keep the projects filesystem UUID from disk
 admission and set `PUBLIC_KEY_FILE` to an absolute path to the operator's
 OpenSSH `.pub` file. Run from the repository root after `task deps`.
@@ -206,9 +218,9 @@ address fixed in the VM. The guest role sets `Domains=~cluster.local` and
 `DNSDefaultRoute=yes` on that link. Verify both
 `getent hosts victoria-metrics.platform-system.svc.cluster.local` and
 `getent hosts deb.debian.org` after a restart.
-Keep Serve, Funnel and Tailscale SSH off. Set the Mac SSH alias to the
-guest's MagicDNS name, port 22, user
-`hermes`. Check the host key again. Confirm the operator can reconnect before
+Keep Serve, Funnel and Tailscale SSH off. Use `ssh hermes-tailnet` on a Mac
+with MagicDNS. The `hermes` alias uses the local forward. Check the same
+host key on both paths. Confirm the operator can reconnect before
 closing the forwarded connection. Test denial from another tailnet identity.
 Check that a client inside the cluster without an authorized SSH key cannot
 log in. Test LAN and cluster reachability from the guest with an approved,
@@ -220,8 +232,10 @@ to the agent.
 The [guest role](../../../../ansible/roles/hermes_guest/tasks/user.yml)
 creates `~/.hermes/config.yaml` once as `hermes` with mode `0600`. Later
 runs leave the profile alone. The signed-in owner can change approvals
-and other profile settings in the Webapp. Manual approval is the initial
-choice. If a change says “managed by your administrator”, check for a
+and other profile settings in the Webapp. The [initial profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+turns interactive approval prompts off. Cron, single-query and unattended
+modes retain their separate deny settings. If a change says “managed by
+your administrator”, check for a
 [managed setting](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/managed-scope.md)
 in `/etc/hermes/config.yaml`. A key there overrides the profile regardless
 of file ownership.
@@ -231,25 +245,11 @@ Use **Capabilities → Plugins** to browse or install plugins. Review the
 before installation. Plugin code can use the workstation account's files
 and credentials. Keep the profile and plugin directories owned by `hermes`.
 
-After changing approvals or plugins, refresh a private checklist on the
-Mac. This records names and a preference only. Keep plugin credentials
-separate. Use the verified SSH alias or add the `-F` option above.
-
-```sh
-umask 077
-ssh hermes python3 -B - > ~/.talos/hermes-owner.new <<'PY' &&
-import json, yaml
-from pathlib import Path
-c = yaml.safe_load((Path.home() / ".hermes/config.yaml").read_text())
-print(json.dumps({"approval_mode": c["approvals"]["mode"], "enabled_plugins": c.get("plugins", {}).get("enabled", [])}, indent=2))
-PY
-  mv ~/.talos/hermes-owner.new ~/.talos/hermes-owner.json
-```
-
-After a fresh restore, compare the checklist with the Webapp, reinstall
-missing trusted plugins and review each plugin's access. Reapply the
-preferred approval mode explicitly only after review. A prior `off`
-setting should never disable prompts automatically on a new installation.
+Before first sign-in the role installs and enables the [pinned catalog plugins](../../../../ansible/roles/hermes_guest/defaults/main.yml).
+Verify the enabled list and reconnect any needed accounts manually.
+After successful provisioning, subsequent runs preserve owner removals,
+updates and preference changes. Change the initial profile or plugin list
+in Git for defaults that should survive a fresh installation.
 
 ### Independent model sessions
 
@@ -409,7 +409,7 @@ systemctl --user is-active --quiet hermes-gateway.service && \
 Ask Hermes to run `codex exec --sandbox workspace-write` in that absolute
 directory for one small edit. For a foreground terminal call set `pty=false`.
 Leave a different edit in the second worktree and confirm it is unchanged.
-Keep approvals enabled. On sandbox failure stop,
+Keep Codex approvals on request. On sandbox failure stop,
 report the error and repair the sandbox. Never retry with unrestricted
 access. Have Hermes run approved builds separately. Time a representative
 build and use an isolated Compose project with loopback-only published

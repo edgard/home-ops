@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from uuid import UUID
 
@@ -160,7 +161,13 @@ def plan():
         for c in pvcs
         if c["spec"].get("storageClassName") == "zfs-appdata"
     )
-    result = {"vm": vm, "ephemeral": usage(), "thin": int(thin), "volumes": []}
+    result = {
+        "vm": vm,
+        "ephemeral": usage(),
+        "thin": int(thin),
+        "volumes": [],
+        "bindings": {},
+    }
     for name, (size, directory) in WORKSTATION.items():
         volume = name.replace("hermes-", "hermes-smoke-") if smoke else name
         if smoke:
@@ -212,10 +219,12 @@ def plan():
                 and spec["claimRef"].items() <= pv["spec"]["claimRef"].items(),
                 "Wrong PV " + volume,
             )
+            disk = name.removeprefix("hermes-")
             require(
-                os.environ[name.split("-")[1].upper() + "_ID"] != "new",
-                "Never seed a bound volume",
+                os.environ[disk.upper() + "_ID"] != "new", "Never seed a bound volume"
             )
+            result["bindings"][disk + "ClaimUID"] = uid
+            result["bindings"][disk + "PVUID"] = pv["metadata"]["uid"]
         else:
             require(claim["status"]["phase"] == "Pending", "Missing PV " + volume)
         result["volumes"].append(
@@ -293,6 +302,28 @@ def bind(before, source):
                 ],
                 check=True,
             )
+
+    after = plan()
+    require(
+        after["vm"] == before["vm"]
+        and after["volumes"] == before["volumes"]
+        and before["bindings"].items() <= after["bindings"].items()
+        and len(after["bindings"]) == 4,
+        "Expected two verified bindings on the original claims",
+    )
+    if not smoke:
+        record = dict(
+            after["bindings"],
+            dataset=data["projectsSource"],
+            datasetGUID=os.environ["DATASET_GUID"],
+            rootUUID=data["rootUUID"],
+            projectsUUID=data["projectsUUID"],
+        )
+        with tempfile.NamedTemporaryFile(
+            mode="w", prefix="hermes-storage-", suffix=".json", delete=False
+        ) as out:
+            json.dump(record, out)
+        print(out.name)
 
 
 if __name__ == "__main__":

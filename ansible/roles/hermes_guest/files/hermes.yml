@@ -13,7 +13,7 @@ delegation:
 auxiliary:
   free_only: true
 approvals:
-  mode: manual
+  mode: "off"
   cron_mode: deny
   single_query_mode: deny
   unattended_mode: deny

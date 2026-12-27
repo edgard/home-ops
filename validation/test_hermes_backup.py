@@ -34,6 +34,8 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
             "config.yaml",
             "model: {default: gpt-test, provider: nous, api_key: synthetic-secret}\n"
             "nous: {guest: true}\n"
+            "approvals: {mode: manual, unattended_mode: allow}\n"
+            "plugins: {enabled: [untrusted], token: synthetic-secret}\n"
             "dashboard: {oauth: {client_id: 'agent:synthetic'}}",
         )
         archive.writestr("cron/jobs.json", '{"jobs":[{"enabled":false}]}')
@@ -79,6 +81,8 @@ def test_export_excludes_logins_projects_and_partial_replacements(
         seed = repo_root / "ansible/roles/hermes_guest/files/hermes.yml"
         restored = yaml.safe_load(seed.read_text()) | recovered
         assert restored["nous"]["guest"] is False
+        assert restored["approvals"]["mode"] == "off"
+        assert restored["approvals"]["unattended_mode"] == "deny"
         assert b"conversation" in archive.read("state.db")
         assert not json.loads(archive.read("cron/jobs.json"))["jobs"][0]["enabled"]
     before = current.resolve()
