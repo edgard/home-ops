@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `900bf662` and this revision.
+Status: current. Reviewed against: `070bc9ae` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -216,23 +216,37 @@ for browsers, Desktop and Mobile. The [Service](../../../../apps/workstations/he
 and [VM](../../../../apps/workstations/hermes/values.yaml) forward SSH and
 the Webapp separately. The shared Gateway's SSH listener belongs to Forgejo.
 
-Follow the [private Webapp setup](https://hermesagent.com/docs/user-guide/mobile)
-as `hermes`. Use the operator's Nous Portal account for Webapp OAuth. Keep
-the model on `openai-codex`. Use the exact origin without a trailing slash.
-Install the default user service once. On recovery check for an existing
-service before starting it.
+Use Nous only for Webapp sign-in. Keep the model on `openai-codex`.
+Do not enroll the VM in Nous through the CLI, the Webapp registration
+command or Desktop's Web Access setup. Those flows can require a separate
+provider login. The [fresh profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+disables [automatic guest credentials](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/anon_auth.py#L1-L15)
+and leaves Webapp access off until the client ID is set.
+
+On a new SSD, finish the [profile restore](../backup-system/backup-checks.md#confirm-the-offsite-generation)
+first if applicable. In the operator's [Nous Local Dashboards](https://portal.nousresearch.com/local-dashboards),
+find the entry with redirect URI `https://hermes.edgard.org/auth/callback`.
+Reuse it or choose **Register Dashboard** with that exact URI if absent.
+Use **Copy client ID** to get the complete `agent:…` value for
+[manual configuration](https://hermesagent.com/docs/user-guide/features/webapp-auth#managing-registrations-in-nous-portal).
+Keep it out of Git. As `hermes` on the VM, run `read -r DASHBOARD_CLIENT_ID`,
+paste the ID and press Enter. Then configure and start the gateway once.
 
 ```sh
-ORIGIN=https://hermes.edgard.org
-hermes gateway install
-hermes gateway start
-hermes auth add nous
-hermes webapp register --public-url "$ORIGIN"
-hermes gateway restart --detach
-hermes gateway status
-hermes webapp --status
+hermes config set dashboard.oauth.client_id "${DASHBOARD_CLIENT_ID:?Missing client ID}" &&
+  hermes config set webapp.enabled true &&
+  hermes webapp --build-only &&
+  hermes gateway install &&
+  hermes gateway start
 ```
 
+On a retained SSD, keep a working registration. An existing
+`~/.hermes/webapp/sign-in-registration.json` takes precedence over the
+[configured client](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/plugins/dashboard_auth/nous/__init__.py#L205-L226).
+Do not reinstall an existing service. After changing settings, drain work
+and run `hermes gateway restart --detach` when ready to resume.
+
+Check `hermes gateway status` and `hermes webapp --status`.
 Require a single active `hermes-gateway.service` in `systemctl --user`.
 Verify the [Webapp bind address](../../../../ansible/roles/hermes_guest/files/hermes.yml)
 matches the guest's masquerade interface. Hermes also opens a
@@ -242,29 +256,33 @@ including VNC and browser debugging. From a connected client, check
 that a cookie-free request to a protected endpoint returns HTTP 401.
 
 ```sh
+ORIGIN=https://hermes.edgard.org
 curl -sS -o /dev/null -w '%{http_code}\n' "$ORIGIN/api/sessions"
 ```
 
-Verify the Nous redirect uses `$ORIGIN/auth/callback` and the session
-cookie is secure. Separately check denial with a different Nous account.
-Repeat the two model status checks after restart.
+Verify the Nous redirect uses `$ORIGIN/auth/callback`, requests only
+`agent_dashboard:access` and sets a secure session cookie on return.
+Check denial with a different Nous account. Repeat the two model status
+checks after restart. Follow the [credential checks](../../architecture/secrets.md#workstation-sign-ins)
+after signing in from the Mac and phone.
 
 To move an existing installation, sync the VM template and check the bind
 address, port and trusted proxies in the existing profile. A forwarding
 change requires a new VM instance. Hold capture,
 drain work and power off cleanly with `Always` enabled. Verify the new
-instance's ports and SSH host key. As `hermes`, run only the registration
-and restart steps for the new origin. Retire the previous Serve mapping
-after verifying the new route. For rollback restore the previous mapping,
-register its exact HTTPS origin again and restart the gateway. Confirm
+instance's ports and SSH host key. Match `webapp.public_url` and the
+dashboard client's callback to the new origin. Retire the previous Serve
+mapping after verifying the new route. For rollback restore the previous
+mapping, origin and matching dashboard client, then restart the gateway. Confirm
 a fresh [post-boot capture](../backup-system/backup-checks.md#hermes-ssd-export)
 and resume the normal schedule.
 
 On both devices sign in to the same origin. On
 [Hermes Desktop](https://hermesagent.com/docs/user-guide/desktop), choose
 Settings → Machines → Saved connections → Add connection → Remote machine.
-In Hermes Mobile choose Connect to a Self-Hosted Server → Direct. Start a
-conversation on the Mac, continue on the phone and disconnect both during a
+In [Hermes Mobile](https://hermesagent.com/docs/user-guide/mobile) choose
+Connect to a Self-Hosted Server → Direct. Start a conversation on the Mac,
+continue on the phone and disconnect both during a
 harmless job. Verify the result in that conversation after reconnecting.
 
 ## Share the screen
@@ -383,7 +401,8 @@ claiming a final capture. Disable the guest's tailnet device and credentials
 as needed. Keep shared backups, other workstation alerts and Dot running.
 
 After SSD loss rebuild Debian, restore a [checked export](../backup-system/backup-checks.md#hermes-ssd-export)
-with services stopped and sign in again. After projects loss keep the SSD,
+with services stopped, repeat the [model sign-ins](#independent-model-sessions)
+and configure the [Webapp client](#one-gateway-for-mac-and-phone). After projects loss keep the SSD,
 provision fresh ext4, update the UUID through guest provisioning, then
 re-clone repositories. Require one gateway, a fresh post-boot capture and a
 verified B2 restore before enabling `Always`.

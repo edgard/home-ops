@@ -6,6 +6,7 @@ import zipfile
 from datetime import UTC, datetime, timedelta
 
 import pytest
+import yaml
 
 
 @pytest.fixture
@@ -30,7 +31,10 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
     with zipfile.ZipFile(raw, "w") as archive:
         archive.write(db, "state.db")
         archive.writestr(
-            "config.yaml", "model: {default: gpt-test, api_key: synthetic-secret}"
+            "config.yaml",
+            "model: {default: gpt-test, provider: nous, api_key: synthetic-secret}\n"
+            "nous: {guest: true}\n"
+            "dashboard: {oauth: {client_id: 'agent:synthetic'}}",
         )
         archive.writestr("cron/jobs.json", '{"jobs":[{"enabled":false}]}')
         archive.writestr("skills/browser-automation/SKILL.md", "restored skill")
@@ -39,6 +43,8 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
         for path in (
             ".env",
             "auth.json",
+            "shared/nous_auth.json",
+            "webapp/sign-in-registration.json",
             "vault.key",
             "vault.json.enc",
             "browser-profile/Cookies",
@@ -48,7 +54,9 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
     return publisher, hermes_capture, tmp_path / "current"
 
 
-def test_export_excludes_logins_projects_and_partial_replacements(export, tmp_path):
+def test_export_excludes_logins_projects_and_partial_replacements(
+    export, tmp_path, repo_root
+):
     publisher, _, current = export
     with zipfile.ZipFile(current / "export.zip") as archive:
         assert set(archive.namelist()) == {
@@ -61,8 +69,16 @@ def test_export_excludes_logins_projects_and_partial_replacements(export, tmp_pa
             "memories/MEMORY.md",
         }
         assert archive.read("Documents/saved.txt") == b"saved document"
-        assert b"synthetic-secret" not in archive.read("config.yaml")
-        assert b"gpt-test" in archive.read("config.yaml")
+        config = archive.read("config.yaml")
+        assert b"synthetic-secret" not in config
+        recovered = yaml.safe_load(config)
+        assert recovered == {
+            "model": {"provider": "openai-codex", "default": "gpt-test"},
+            "auth": {"adopt_external_logins": False},
+        }
+        seed = repo_root / "ansible/roles/hermes_guest/files/hermes.yml"
+        restored = yaml.safe_load(seed.read_text()) | recovered
+        assert restored["nous"]["guest"] is False
         assert b"conversation" in archive.read("state.db")
         assert not json.loads(archive.read("cron/jobs.json"))["jobs"][0]["enabled"]
     before = current.resolve()
