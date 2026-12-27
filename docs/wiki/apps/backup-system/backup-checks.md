@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `7cf299c2` and this revision.
+Status: current. Reviewed against: `72c38bcc` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -40,15 +40,22 @@ and [connect read-only to its workstation repository](../../operations/velero-re
 using fresh private Kopia configuration and cache paths. Use the expected
 local generation for a drill. If the cluster and logs were lost, list
 the available exports and choose the intended recovery point by UTC time.
-From the repository root, set `GENERATION` to its exact 32-character ID.
 
 ```sh
 kopia snapshot list --all --show-identical --json | jq -r '
   .[] | select(.source == {"host":"hermes","userName":"documents","path":"/work/export"})
   | [.tags["tag:utc"], .tags["tag:generation"]] | @tsv'
+```
+
+Set `GENERATION` to the exact 32-character ID. From the repository root
+use the [project interpreter](../../agent-workflow.md#local-setup). The
+[validator](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py)
+uses `datetime.UTC` and `hashlib.file_digest`, which Python 3.9 lacks.
+
+```sh
 capture=apps/backup-system/backup-checks/scripts/hermes_capture.py
-python3 "$capture" read-proof "$GENERATION" > "$PRIVATE/mirror-proof" &&
-  python3 "$capture" verify-mirror "$PRIVATE/mirror-proof" "$PRIVATE/receipt" "$PRIVATE/recovered"
+.venv/bin/python "$capture" read-proof "${GENERATION:?Choose a generation}" > "$PRIVATE/mirror-proof" &&
+  .venv/bin/python "$capture" verify-mirror "$PRIVATE/mirror-proof" "$PRIVATE/receipt" "$PRIVATE/recovered"
 ```
 
 Use an unused output path. For captures predating stored proofs, pass the

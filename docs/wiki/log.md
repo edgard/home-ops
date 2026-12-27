@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Use the project Python for Hermes recovery
+
+Separated [generation selection and verification](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+and made the restore commands use the repository environment on the Mac.
+
 ## [2026-12-27] revision | Recover the Hermes workstation without cluster logs
 
 Documented [Mac setup and owner preferences](apps/workstations/hermes.md#prepare-the-operator-mac),
