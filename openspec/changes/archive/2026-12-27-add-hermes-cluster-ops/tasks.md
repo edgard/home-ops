@@ -8,5 +8,8 @@
 ## 2. Verification
 
 - [x] 2.1 Validate OpenSpec strictly, run the wiki test, then run `task fmt` and `task check` before commit. Record wiki review in the PR.
-- [ ] 2.2 After merge and sync, verify the binding, provision the client and enroll from the Mac. Check guest mode, context, DNS, TLS, identity, authorization and expiry.
+- [x] 2.2 After merge and sync, verify the binding, provision the client and enroll from the Mac. Check guest mode, context, DNS, TLS, identity, authorization and expiry.
+
+Initial enrollment was verified after [#715](https://github.com/edgard/home-ops/pull/715). Renewal and withdrawal remain lifecycle checks in the [workstation runbook](../../../../docs/wiki/apps/workstations/hermes.md#cluster-operations); neither was performed for this archive.
+
 - [ ] 2.3 Verify renewal with a fresh key and certificate. On withdrawal verify denial after pruning and review outstanding certificates before regrant.
