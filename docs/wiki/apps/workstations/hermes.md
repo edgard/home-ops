@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `b34f92af` and this revision.
+Status: current. Reviewed against: `15c2cf97` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -196,8 +196,21 @@ ordinary work. Check `id`, denied `sudo -n true`, absent `/run/docker.sock`,
 `docker info` reporting rootless and `docker compose version` from a new SSH
 session and from the gateway terminal. The [rootless Docker user service](https://docs.docker.com/engine/security/rootless/)
 uses the lingering user manager. Verify it returns after reboot before
-any interactive guest login. Do not copy a kubeconfig or authorize a cluster
-service account in the guest.
+any interactive guest login.
+
+## Cluster operations
+
+The operator may provision a dedicated kubeconfig or Kubernetes service
+account in the guest for recurring cluster operations. This is optional and
+separate from workstation enrollment. Do not reuse the operator's admin
+kubeconfig. Grant only the resources, namespaces and verbs needed for the
+approved tasks. Review changes to RBAC through a pull request.
+
+Keep credentials outside checkouts and backups. Restrict the kubeconfig to
+the `hermes` user (mode `0600`) and prefer short-lived credentials. Before
+use, confirm the target with `kubectl config current-context` and check each
+required permission with `kubectl auth can-i`. Revoke access when retiring
+or replacing the guest. This procedure does not itself grant permissions.
 
 ## Enroll private access
 

@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Permit scoped cluster operations from Hermes
+
+Updated the [workstation runbook](apps/workstations/hermes.md#cluster-operations)
+to allow a dedicated Kubernetes identity for recurring operations, separate
+from administrator credentials and guest enrollment.
+
 ## [2026-12-27] revision | Stage optional Forgejo mail
 
 Added the mail ExternalSecret to the deployment manifests without enabling
