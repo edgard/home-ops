@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Seed explicit Hermes approvals
+
+Updated the [workstation defaults](apps/workstations/hermes.md#owner-settings-and-plugins)
+for noninteractive work. Profile recovery keeps these choices separate from
+the decision to resume restored schedules.
+
 ## [2026-12-27] revision | Enable production Forgejo mail
 
 Updated [production mail settings](apps/selfhosted/forgejo.md#outbound-mail)
