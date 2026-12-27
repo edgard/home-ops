@@ -30,6 +30,7 @@ def export(repo_root, module_loader, tmp_path, monkeypatch):
     connection.close()
     with zipfile.ZipFile(raw, "w") as archive:
         archive.write(db, "state.db")
+        archive.writestr(".kube/config", "synthetic-cluster-secret")
         archive.writestr(
             "config.yaml",
             "model: {default: gpt-test, provider: nous, api_key: synthetic-secret}\n"
