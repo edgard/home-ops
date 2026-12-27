@@ -9,7 +9,9 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import time
+from copy import deepcopy
 from pathlib import Path
 
 import yaml
@@ -22,8 +24,24 @@ KEYS = (
     "ACTIONS_ID_TOKEN_KEY",
     "INSTALLATION_ID",
 )
+APP = Path(__file__).resolve().parents[1]
 POD = "forgejo-enroll"
 DATA = "/var/lib/gitea"
+MOUNTS = [
+    {"name": "data", "mountPath": DATA},
+    {"name": "keys", "mountPath": "/keys", "readOnly": True},
+    {"name": "runtime", "mountPath": "/run/forgejo"},
+]
+BOOTSTRAP = {"name": "bootstrap", "mountPath": "/bootstrap", "readOnly": True}
+BOOTSTRAP_FILES = ("app.ini", "check.php", "sendmail.sh", "start.sh")
+
+
+def pinned_mounts():
+    # Only these individual files are pinned across ConfigMap refreshes.
+    return deepcopy(MOUNTS) + [
+        dict(BOOTSTRAP, mountPath=f"/bootstrap/{name}", subPath=name)
+        for name in BOOTSTRAP_FILES
+    ]
 
 
 def require(condition, message):
@@ -186,10 +204,97 @@ def get(*args):
     return json.loads(kubectl("get", *args, "-o", "json"))
 
 
-def preflight(uid, values):
+def normalized(spec):
+    """Compare the complete render, allowing only Pod defaults and node binding."""
+    spec = deepcopy(spec)
+    spec.pop("nodeName", None)
+    for field in ("hostIPC", "hostPID", "hostNetwork"):
+        spec.setdefault(field, False)
+    spec.setdefault("serviceAccountName", "default")
+    spec.setdefault("serviceAccount", "default")
+    spec.setdefault("schedulerName", "default-scheduler")
+    spec.setdefault("priority", 0)
+    spec.setdefault("preemptionPolicy", "PreemptLowerPriority")
+    spec.setdefault(
+        "tolerations",
+        [
+            {
+                "key": "node.kubernetes.io/" + condition,
+                "operator": "Exists",
+                "effect": "NoExecute",
+                "tolerationSeconds": 300,
+            }
+            for condition in ("not-ready", "unreachable")
+        ],
+    )
+    require(len(spec["containers"]) == 1, "Unexpected enrollment containers.")
+    (container,) = spec["containers"]
+    container.setdefault("imagePullPolicy", "IfNotPresent")
+    container.setdefault("terminationMessagePath", "/dev/termination-log")
+    container.setdefault("terminationMessagePolicy", "File")
+    for volume in spec["volumes"]:
+        if "secret" in volume:
+            volume["secret"].setdefault("defaultMode", 0o644)
+    volumes = [
+        {
+            "name": "bootstrap",
+            "configMap": {"name": "forgejo-bootstrap", "defaultMode": 0o555},
+        },
+        {"name": "data", "persistentVolumeClaim": {"claimName": "forgejo"}},
+        {
+            "name": "keys",
+            "secret": {"secretName": "forgejo-credentials", "defaultMode": 0o644},
+        },
+        {"name": "runtime", "emptyDir": {"medium": "Memory", "sizeLimit": "4Mi"}},
+    ]
+    require(
+        spec["serviceAccountName"] == spec["serviceAccount"] == "default"
+        and spec["automountServiceAccountToken"] is False
+        and container["name"] == "app"
+        and container["volumeMounts"] == pinned_mounts()
+        and sorted(spec["volumes"], key=lambda v: v["name"]) == volumes,
+        "Unexpected enrollment account, container or storage.",
+    )
+    return spec
+
+
+def check_pod(pod, uid, expected):
+    meta = pod["metadata"]
+    require(
+        uid
+        and meta["uid"] == uid
+        and meta["name"] == POD
+        and meta["namespace"] == "selfhosted"
+        and meta["annotations"].get("k8tz.io/inject") == "false"
+        and not meta.get("deletionTimestamp")
+        and not meta.get("ownerReferences")
+        and pod["status"]["phase"] == "Running"
+        and normalized(pod["spec"]) == normalized(expected["spec"]),
+        "Check the enrollment Pod UID and exact held render.",
+    )
+
+
+def bootstrap():
+    manifest = APP / "manifests/forgejo-bootstrap.configmap.jsonnet"
+    engine = Path(sys.executable).with_name("jsonnet")
+    return json.loads(run(str(engine), str(manifest)))["data"]
+
+
+def check_mount(directory, files):
+    hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
+    paths = [f"{directory}/{k}" for k in files]
+    require(
+        kubectl("exec", POD, "--", "sha256sum", *paths)
+        == "".join(f"{h}  {directory}/{k}\n" for k, h in hashes.items()).encode(),
+        f"Unexpected mounted files in {directory}.",
+    )
+    return hashes
+
+
+def preflight(args, values, expected):
     claim = get("pvc", "forgejo")
     require(
-        claim["metadata"]["uid"] == uid
+        claim["metadata"]["uid"] == args.claim_uid
         and not claim["metadata"].get("deletionTimestamp")
         and claim["status"]["phase"] == "Bound"
         and claim["spec"]["storageClassName"] == "zfs-appdata",
@@ -216,37 +321,25 @@ def preflight(uid, values):
             ),
             "Withdraw all Forgejo controllers, routes, services and other claim users.",
         )
-    (container,) = pod["spec"]["containers"]
-    mounts = {m["mountPath"]: m["name"] for m in container["volumeMounts"]}
-    volumes = {v["name"]: v for v in pod["spec"]["volumes"]}
-    require(
-        not pod["metadata"].get("deletionTimestamp")
-        and not pod["metadata"].get("ownerReferences")
-        and pod["status"]["phase"] == "Running"
-        and container["name"] == "app"
-        and container["command"] == ["/bin/sleep", "3600"]
-        and pod["spec"]["automountServiceAccountToken"] is False
-        and volumes[mounts[DATA]]["persistentVolumeClaim"]["claimName"] == "forgejo"
-        and volumes[mounts["/keys"]]["secret"]["secretName"] == "forgejo-credentials"
-        and volumes[mounts["/bootstrap"]]["configMap"]["name"] == "forgejo-bootstrap"
-        and volumes[mounts["/run/forgejo"]]["emptyDir"]["medium"] == "Memory",
-        "Check the isolated enrollment pod and mounts.",
-    )
+    check_pod(pod, args.pod_uid, expected)
+    (container,) = expected["spec"]["containers"]
     version = re.fullmatch(
         r"codeberg\.org/forgejo/forgejo:(\d+\.\d+\.\d+)-rootless", container["image"]
     )
     require(version, "Unexpected Forgejo image.")
+    files = bootstrap()
+    config = get("configmap", "forgejo-bootstrap")
+    require(
+        config["data"] == files and not config.get("binaryData"),
+        "Bootstrap differs from checkout.",
+    )
+    check_mount("/bootstrap", {k: v.encode() for k, v in files.items()})
     delivered = get("secret", "forgejo-credentials")["data"]
     require(
         {k: base64.b64decode(v, validate=True) for k, v in delivered.items()} == values,
         "The delivered Secret differs from Homelab.",
     )
-    hashes = {k: hashlib.sha256(values[k]).hexdigest() for k in KEYS}
-    mounted = kubectl("exec", POD, "--", "sha256sum", *(f"/keys/{k}" for k in KEYS))
-    require(
-        mounted == "".join(f"{h}  /keys/{k}\n" for k, h in hashes.items()).encode(),
-        "Mounted keys differ from Homelab.",
-    )
+    hashes = check_mount("/keys", {k: values[k] for k in KEYS})
     require(
         not kubectl("exec", POD, "--", "ls", "-A", DATA),
         "Enrollment requires an empty claim.",
@@ -255,7 +348,8 @@ def preflight(uid, values):
 
 
 def enroll(args, values, references):
-    prefix = preflight(args.claim_uid, values)
+    pod = enrollment_pod()
+    prefix = preflight(args, values, pod)
     path = args.evidence
     require(
         path.is_absolute()
@@ -266,15 +360,18 @@ def enroll(args, values, references):
     with os.fdopen(
         os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb"
     ) as file:
+        check_pod(get("pod", POD), args.pod_uid, pod)
         kubectl(
             "exec",
             "-i",
             POD,
             "--",
             "/bin/sh",
-            "/bootstrap/start.sh",
+            "-ec",
+            'test "$POD_UID" = "$1" && exec /bin/sh /bootstrap/start.sh enroll',
             "enroll",
-            data="".join(references).encode(),
+            args.pod_uid,
+            data=(prefix + "".join(references)).encode(),
         )
         record = kubectl("exec", POD, "--", "cat", DATA + "/.forgejo-identity")
         suffix = "".join("ITEM " + line for line in references)
@@ -299,9 +396,8 @@ def enroll(args, values, references):
 
 def enrollment_pod():
     """Render the regular mounts and image without starting Forgejo or a controller."""
-    app = Path(__file__).resolve().parents[1]
-    chart = yaml.safe_load((app / "app.yaml").read_text())["chart"]
-    values = yaml.safe_load((app / "values.yaml").read_text())
+    chart = yaml.safe_load((APP / "app.yaml").read_text())["chart"]
+    values = yaml.safe_load((APP / "values.yaml").read_text())
     require(
         all(
             values[name]["main"]["enabled"] is False
@@ -309,7 +405,7 @@ def enrollment_pod():
         )
         and values["configMaps"]["mode"]["data"]["mode"] == "private"
         and values["persistence"]["mail"]["enabled"] is False
-        and not (app / "manifests/forgejo.tcproute.yaml").exists(),
+        and not (APP / "manifests/forgejo.tcproute.yaml").exists(),
         "Render only from a held server revision.",
     )
     rendered = run(
@@ -322,9 +418,11 @@ def enrollment_pod():
         "-n",
         "selfhosted",
         "-f",
-        str(app / "values.yaml"),
+        str(APP / "values.yaml"),
         "--set",
-        "controllers.main.enabled=true",
+        "controllers.main.enabled=true,controllers.main.initContainers.database.enabled=false,"
+        "persistence.data.enabled=true,persistence.keys.enabled=true,"
+        "persistence.runtime.enabled=true,persistence.scratch.enabled=false",
     )
     (pod,) = [
         r["spec"]["template"]["spec"]
@@ -342,17 +440,35 @@ def enrollment_pod():
     ):
         container.pop(field, None)
     container["command"] = ["/bin/sleep", "3600"]
-    pod.update(restartPolicy="Never", activeDeadlineSeconds=3600)
-    print(
-        json.dumps(
-            {
-                "apiVersion": "v1",
-                "kind": "Pod",
-                "metadata": {"name": POD, "namespace": "selfhosted"},
-                "spec": pod,
-            }
-        )
+    require(not pod.get("initContainers"), "Unexpected enrollment init container.")
+    container["env"] = [
+        {
+            "name": "POD_UID",
+            "valueFrom": {
+                "fieldRef": {"apiVersion": "v1", "fieldPath": "metadata.uid"}
+            },
+        }
+    ]
+    # Require whole directory mounts before pinning the checked bootstrap files.
+    require(
+        sorted(container["volumeMounts"], key=lambda m: m["name"])
+        == [BOOTSTRAP, *MOUNTS]
+        and set(bootstrap()) == set(BOOTSTRAP_FILES),
+        "Unexpected enrollment mounts or bootstrap inventory.",
     )
+    container["volumeMounts"] = pinned_mounts()
+    pod.update(restartPolicy="Never", activeDeadlineSeconds=3600)
+    normalized(pod)
+    return {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {
+            "name": POD,
+            "namespace": "selfhosted",
+            "annotations": {"k8tz.io/inject": "false"},
+        },
+        "spec": pod,
+    }
 
 
 def main():
@@ -363,11 +479,12 @@ def main():
     initial = modes.add_parser(
         "enroll", help="Enroll a confirmed fresh, held Forgejo claim"
     )
+    initial.add_argument("--pod-uid", required=True)
     initial.add_argument("--claim-uid", required=True)
     initial.add_argument("--evidence", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "pod":
-        enrollment_pod()
+        print(json.dumps(enrollment_pod()))
         return
     values, references = credentials(args.action == "provision")
     if args.action == "enroll":

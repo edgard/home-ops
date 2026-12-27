@@ -1,0 +1,53 @@
+---
+- name: Recheck the current lock and stopped guests
+  ansible.builtin.include_tasks: workstation_idle.yml
+
+- name: Keep the layout observer available across binding waits
+  vars:
+    platform_observer_meta: "{{ (platform_observer.stdout | from_json).metadata }}"
+  block:
+    - name: Start the mount observer
+      ansible.builtin.command:
+        argv: "{{ platform_disk_kubectl + ['create', '-f', '-', '-o', 'json'] }}"
+        stdin: "{{ lookup('template', 'hermes-layout.yml.j2') }}"
+      register: platform_observer
+      changed_when: true
+
+    - name: Wait for the mount observer
+      ansible.builtin.command:
+        argv: "{{ platform_disk_kubectl + ['wait', 'pod/' + platform_observer_meta.name, '--for=condition=Ready', '--timeout=120s'] }}"
+      changed_when: false
+
+    - name: Recheck mounts, writers and bindings before each publication or reservation
+      ansible.builtin.command:
+        argv: "{{ platform_disk_client + [platform_views[3] if platform_disk_action == 'bind' else platform_disk_action] }}"
+        chdir: "{{ repo_root }}"
+        stdin: "{{ platform_admission.stdout }}"
+      environment:
+        HELPER: "{{ platform_disk_meta.name }}"
+        HELPER_UID: "{{ platform_disk_meta.uid }}"
+        OBSERVER: "{{ platform_observer_meta.name }}"
+        OBSERVER_UID: "{{ platform_observer_meta.uid }}"
+        MOUNT_VIEWS: "{{ platform_views | join(' ') }}"
+      register: platform_binding
+      changed_when: true
+
+  always:
+    - name: Remove only the original mount observer
+      when: platform_observer is defined and platform_observer is succeeded and platform_observer.stdout is defined
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        context: "{{ kube_context }}"
+        kind: Pod
+        namespace: kube-system
+        name: "{{ platform_observer_meta.name }}"
+        state: absent
+        wait: true
+        delete_options:
+          preconditions:
+            uid: "{{ platform_observer_meta.uid }}"
+
+- name: Show the private record path for the operator's 1Password update
+  ansible.builtin.debug:
+    msg: "Review and save the storage record from {{ platform_binding.stdout_lines | last }} in Homelab/hermes_recovery."
+  when: platform_disk_action == 'bind' and hermes_namespace == 'workstations'

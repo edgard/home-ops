@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `39b5ae71` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -40,7 +40,8 @@ and use the Homelab Password item `hermes_recovery`. Its password field
 holds the storage inventory as JSON, `ssh_host_key` holds the verified
 public key line and `drills` preserves older recovery evidence. Keep
 private keys and account sessions out of this item. New [capture proofs](../backup-system/backup-checks.md#confirm-the-offsite-generation)
-travel with the workstation mirror.
+travel with the workstation mirror. Save the original Job proof, approved
+mirror enrollment and matching release independently for each drill.
 
 For retained disks, read the expected identities in a private shell
 before comparing them with the disks and bindings on the target.
@@ -60,6 +61,12 @@ and [launcher gate](../../operations/hermes-launch.md) first. Both claims
 wait for explicit local volumes. Argo reconciliation cannot seed them.
 Check the node's free CPU, memory, pod slots and both Tuppr targets.
 Allow 16 GiB guest RAM plus actual launcher overhead and eight shared vCPUs.
+
+[Hold workstation writers](../../architecture/storage.md#hold-workstation-writers)
+through layout, staging and bind. Withdraw overlapping templates too; a
+read-only parent can still expose writable submounts. Rehearse the hold and
+rollback with the storage driver before production. Stop if it cannot be
+made safe without interrupting unrelated work.
 
 Use the [enrolled Talos inputs](../../architecture/talos-bootstrap.md#identify-the-node).
 The [storage playbook](../../../../ansible/playbooks/hermes-storage.yml)
@@ -104,6 +111,14 @@ SSH public key. Binding verifies the images again read-only.
 kubectl -n workstations get vm,pvc
 ```
 
+For a retained system including after projects loss, **before bind** complete
+[offline quarantine](../../architecture/storage.md#quarantine-a-retained-system)
+and append `-e hermes_rescue=true` to the bind command. Normal bind checks
+for the pristine Debian conversion. The [publication steps](../../../../ansible/roles/platform/tasks/hermes_publish.yml)
+recheck the lock, writers, mounts and bindings after staging, before the
+no-replace publication of each disk and during binding. Never rename a
+`disk.partial` yourself.
+
 On production bind the [storage role](../../../../ansible/roles/platform/tasks/hermes_disks.yml)
 prints the path of a temporary private JSON file after both claims bind.
 Compare the dataset GUID, disk UUIDs and PV and claim UIDs with the
@@ -116,11 +131,11 @@ the temporary file. The playbook has no vault write access.
 op read op://Homelab/hermes_recovery/password | jq -e --slurpfile expected "${RECORD:?Set the printed path}" '. == $expected[0]'
 ```
 
-If interrupted, keep the VM stopped. Inspect both paths, the helper, lock,
-GUIDs, PV claim references and actual claim UIDs. A published disk or a
-successful PV request may already exist. Resume with the verified UUIDs,
-never by replaying fresh setup. Resolve partial files or conflicting
-identities offline. The [binding command](../../../../ansible/roles/platform/files/hermes.py)
+If interrupted, keep the VM stopped and follow
+[interrupted disk preparation](../../architecture/storage.md#recover-interrupted-disk-preparation).
+A PV request may already have succeeded. Resume by recorded UUID only for
+a fully published disk. A private partial cannot be adopted.
+The [binding command](../../../../ansible/roles/platform/files/hermes.py)
 only creates missing objects. A replacement needs the new verified identity
 map while Halted. For a retained OS follow the isolation steps in
 [cold recovery](../../operations/velero-recovery.md#keep-workstation-storage-separate).
@@ -239,6 +254,12 @@ Expect `hermes 600`, context `hermes@homelab`, successful DNS resolution,
 `https://kubernetes.default.svc.cluster.local:443`, username `hermes-workstation` and
 `yes`. Investigate DNS or TLS failures without disabling verification.
 Repeat the same Mac command before expiry and after a fresh SSD restore.
+Renewal accepts only the helper's exact single-context JSON, endpoint,
+references, CA, subject and matching key. An expired certificate from that
+issuer is renewable. The helper locks the directory and rechecks the
+original and candidate after authentication. Stop on changed files, links,
+custom fields or CA rotation. Preserve and inspect the old file privately;
+never force replacement or print embedded credentials.
 
 For retirement or compromise, remove `hermes-workstation-admin` in Git.
 After sync verify the binding is gone and the permission check returns
@@ -403,7 +424,10 @@ dashboard client's callback to the new origin. Retire the previous Serve
 mapping after verifying the new route. For rollback restore the previous
 mapping, origin and matching dashboard client, then restart the gateway. Confirm
 a fresh [post-boot capture](../backup-system/backup-checks.md#hermes-ssd-export)
-and resume the normal schedule.
+and resume the normal schedule. Check both the source timestamp and
+Job success against boot. A successful transfer of pre-boot state is not
+coverage. See [the V2 rollout sequence](../backup-system/backup-checks.md#hermes-ssd-export)
+when changing exporter or reader.
 
 On both devices sign in to the same origin. On
 [Hermes Desktop](https://hermesagent.com/docs/user-guide/desktop), choose

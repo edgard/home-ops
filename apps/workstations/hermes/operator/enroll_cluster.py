@@ -22,38 +22,90 @@ SSH = [
 ]
 # Verify the candidate before atomically replacing our own single-context config.
 INSTALL = r"""
-import json, os, sys, tempfile, subprocess
+import base64, fcntl, json, os, stat, sys, tempfile, subprocess
 from pathlib import Path
+
+def refuse():
+    sys.exit('Refusing to overwrite an unrelated or changed kubeconfig')
+
+def snapshot(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+            or info.st_nlink != 1 or info.st_mode & 0o077 or info.st_size > 1024**2):
+        refuse()
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+        if not os.path.samestat(info, os.fstat(stream.fileno())):
+            refuse()
+        return info.st_ino, info.st_ctime_ns, stream.read()
+
+def openssl(*args, data):
+    return subprocess.check_output(['openssl', *args], input=data, stderr=subprocess.DEVNULL, timeout=10)
+
+def managed(raw, ca):
+    obj = json.loads(raw)
+    user = obj['users'][0]['user']
+    if set(user) != {'client-certificate-data', 'client-key-data'}:
+        refuse()
+    expected = {
+        'kind': 'Config', 'apiVersion': 'v1', 'current-context': 'hermes@homelab',
+        'contexts': [{'name': 'hermes@homelab', 'context': {'cluster': 'homelab', 'user': 'hermes-workstation'}}],
+        'clusters': [{'name': 'homelab', 'cluster': {
+            'server': 'https://kubernetes.default.svc.cluster.local:443',
+            'certificate-authority-data': ca}}],
+        'users': [{'name': 'hermes-workstation', 'user': user}],
+    }
+    # This helper writes canonical JSON. Reject duplicate keys and local edits.
+    if raw != json.dumps(expected).encode():
+        refuse()
+    cert = base64.b64decode(user['client-certificate-data'], validate=True)
+    key = base64.b64decode(user['client-key-data'], validate=True)
+    subject = openssl('x509', '-noout', '-subject', '-nameopt', 'RFC2253', data=cert)
+    if subject.partition(b'=')[2].strip() != b'CN=hermes-workstation':
+        refuse()
+    if openssl('x509', '-noout', '-pubkey', data=cert) != openssl('pkey', '-pubout', '-passin', 'pass:', data=key):
+        refuse()
+    return cert
+
 os.umask(0o077)
 d = Path.home() / '.kube'
 d.mkdir(mode=0o700, exist_ok=True)
 if d.is_symlink() or d.stat().st_uid != os.getuid():
     sys.exit('Unsafe kubeconfig directory')
+lock = os.open(d, os.O_DIRECTORY | os.O_NOFOLLOW)
+fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 d.chmod(0o700)
 p = d / 'config'
-if p.is_symlink() or (p.exists() and (not p.is_file() or p.stat().st_uid != os.getuid())):
-    sys.exit('Refusing kubeconfig symlink')
-if p.exists():
-    try:
-        old = json.loads(p.read_bytes())
-    except ValueError:
-        sys.exit('Refusing to overwrite an unrelated kubeconfig')
-    if old.get('current-context') != 'hermes@homelab' or any(
-        [entry['name'] for entry in old.get(field, [])] != [name]
-        for field, name in [('contexts','hermes@homelab'), ('clusters','homelab'), ('users','hermes-workstation')]
-    ):
-        sys.exit('Refusing to overwrite an unrelated kubeconfig')
-with tempfile.NamedTemporaryFile(dir=d, delete=False) as f:
-    tmp = Path(f.name)
 try:
-    tmp.write_bytes(sys.stdin.buffer.read())
-    k = ['kubectl', '--request-timeout=15s', '--kubeconfig', str(tmp)]
-    if subprocess.check_output(k+['auth','whoami','-o','jsonpath={.status.userInfo.username}']) != b'hermes-workstation':
-        sys.exit('Unexpected Kubernetes identity')
-    subprocess.run(k+['auth','can-i','*','*','--all-namespaces','--quiet'], check=True)
-    tmp.replace(p)
-finally:
-    tmp.unlink(missing_ok=True)
+    before = snapshot(p)
+    candidate = sys.stdin.buffer.read()
+    ca = json.loads(candidate)['clusters'][0]['cluster']['certificate-authority-data']
+    managed(candidate, ca)
+    with tempfile.TemporaryDirectory(dir=d) as scratch:
+        if before is not None:
+            old_cert = managed(before[2], ca)
+            # An expired certificate is a legitimate reason to renew.
+            trust = Path(scratch) / 'ca.crt'
+            trust.write_bytes(base64.b64decode(ca, validate=True))
+            openssl('verify', '-no_check_time', '-purpose', 'sslclient', '-trusted', str(trust), data=old_cert)
+        tmp = Path(scratch) / 'candidate'
+        tmp.write_bytes(candidate)
+        staged = snapshot(tmp)
+        k = ['kubectl', '--request-timeout=15s', '--kubeconfig', str(tmp)]
+        if subprocess.check_output(k+['auth','whoami','-o','jsonpath={.status.userInfo.username}'], stderr=subprocess.DEVNULL) != b'hermes-workstation':
+            sys.exit('Unexpected Kubernetes identity')
+        subprocess.run(k+['auth','can-i','*','*','--all-namespaces','--quiet'], check=True, stderr=subprocess.DEVNULL)
+        if (d.is_symlink() or not os.path.samestat(d.stat(), os.fstat(lock))
+                or snapshot(tmp) != staged or snapshot(p) != before):
+            refuse()
+        if before is None:
+            os.link(tmp, p)
+        else:
+            tmp.replace(p)
+except (OSError, KeyError, TypeError, IndexError, ValueError, subprocess.SubprocessError):
+    refuse()
 """
 
 
@@ -162,7 +214,10 @@ def main():
         (s["kind"], s["name"]) for s in binding["subjects"]
     ] != [("User", USER)]:
         raise SystemExit("Check the synced Hermes binding")
-    run(*SSH, 'test "$(id -un)" = hermes && command -v kubectl && command -v python3')
+    run(
+        *SSH,
+        'test "$(id -un)" = hermes && command -v kubectl && command -v python3 && command -v openssl',
+    )
     ca = kube(
         "config",
         "view",

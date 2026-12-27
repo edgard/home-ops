@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `a5f6ec19` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -13,7 +13,13 @@ Set `backup_workstations/expected_sources` to a JSON array containing the exact 
 
 ## Hermes SSD export
 
-The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) pulls a daily export before the mirror. Cold handoff requires the dedicated [transfer ExternalSecret](../../../../apps/backup-system/backup-checks/manifests/hermes-transfer.externalsecret.yaml). Keep Hermes out of `expected_sources` so planned maintenance can suspend its capture independently. Before a rebuild or key rotation suspend only `controllers.hermes.cronjob` in Git.
+The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) pulls a daily export before the mirror. Cold handoff requires the dedicated [transfer ExternalSecret](../../../../apps/backup-system/backup-checks/manifests/hermes-transfer.externalsecret.yaml). Keep Hermes out of `expected_sources` so planned maintenance can suspend its capture independently.
+
+Before a rebuild or key rotation, suspend only `controllers.hermes.cronjob`
+in Git and drain capture Jobs. Step 2 installs the guest publisher as well
+as the key. If the reader is pinned to `"1"`, run step 2 from the matching
+V1 role revision. To install the current guest code, first coordinate the
+V2 cutover below and verify that the synced reader is pinned to `"2"`.
 
 1. Generate a dedicated Ed25519 transfer key. Store the unencrypted private key and the console-verified SSH host key in the `id_ed25519` and `known_hosts` fields of the Homelab workload item `backup_hermes_transfer`. The known-hosts line must name `hermes.workstations.svc.cluster.local`. Keep repository credentials off the guest.
 2. With the verified private guest inventory, run `ansible-playbook -i "$INVENTORY" ansible/playbooks/hermes-backup.yml -e "hermes_backup_public_key_file=$TRANSFER_PUBLIC_KEY"`. Supply the absolute public key file path. Check that the transfer account can read the published pair but cannot write, open a shell or forward ports. Test a mismatched host key and require failure.
@@ -21,6 +27,43 @@ The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) pull
 4. Confirm ESO delivery and the read-only key mount. While the schedule is suspended, check for active capture Jobs before starting a single manual copy. Check its final JSON proof and retain it privately for the restore drill. Verify the source time follows the latest boot and the digest matches the published manifest. Resume `controllers.hermes.cronjob` in Git and confirm its last success time. Leave the roster, maintenance and mirror running.
 
 The [publisher](../../../../ansible/roles/hermes_backup/files/hermes_export.py) filters a private [SQLite-aware backup](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup.py) with [paused routines](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup_keep_host/policy.py). It saves conversation and memory databases, selected memory and skill files, paused schedules, model settings and supported documents. Reinstall bundled skills with the pinned guest release. Project storage, links, browser profiles, login stores and the raw ZIP stay out. Credential detection cannot recognize arbitrary sensitive text or secrets embedded in documents. Keep recovery data private. Oversized, stale or incomplete exports fail. Check the [validator](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py) for the accepted file types and limits.
+
+The V2 publisher inventories selected files before export and rechecks the
+source before switching `current`. It compares consistent SQLite copies
+rather than hashing changing WAL files. A manifest up to 1 MiB records each
+exported path and digest. Budget for the private ZIP, another database copy,
+the previous and new exports, and validation scratch. Allow up to 256 MiB
+compressed and 512 MiB expanded per selected ZIP. Require a supported
+`state.db` (Hermes v1.1.1 schema 35), readable relationships and the required
+columns of any optional response or Holographic stores present. The latter
+check covers `facts` and `entities`, not plugin behavior. Test the actual
+plugin before depending on it. Exported JSON is also YAML: the only settings
+are the `openai-codex` provider, the selected `gpt-` model and disabled
+external login adoption. Rehearse a schema or provider change before rollout.
+
+The [capture format pin](../../../../apps/backup-system/backup-checks/values.yaml)
+keeps the existing publisher working until the Mac operator upgrades it.
+`HERMES_CAPTURE_FORMAT: "1"` accepts only the original manifest and exact
+sanitized YAML. Both formats check application state, restore the bytes and
+read back the proof. Source age measures that restore, **not** completeness:
+V1 lacks an independent inventory. An unset pin selects V2. A V2 failure
+never falls back to V1.
+
+For the first reader rollout, verify an idle window covering the entire
+sync of the scripts ConfigMap and CronJob template. Verify that no Hermes
+capture Jobs are running or pending throughout sync. Choose a window with
+no scheduled runs and block manual Jobs. If you cannot guarantee this,
+suspend capture in a preceding PR, confirm the suspension has synced and
+drain all capture Jobs before rolling out the reader. Verify the synced
+format pin before resuming capture.
+
+For a new guest or V2 cutover, suspend just this capture in a preceding Git
+revision and drain running and pending Jobs. While held, set the pin to
+`"2"` in Git and verify the synced template. Apply step 2 from that same
+revision. A Git sync does not update the guest. Repeat steps 3–4 with fresh
+evidence before resuming the schedule. To roll back, keep capture suspended, restore
+the previous pin and corresponding guest files, then publish and test a new
+generation. Preserve prior proofs and snapshots.
 
 The [export service](../../../../ansible/roles/hermes_backup/files/hermes-export.service)
 hides `bot-desktop` from the backup process so it skips Chromium’s locked
@@ -36,39 +79,60 @@ saves and reads back a separate `documents@hermes:/work/proof.json` snapshot
 tagged `hermes-proof` with that generation. The proof holds the snapshot ID,
 generation, export time, manifest digest and verification time. Both sources
 use the existing workstation retention and B2 mirror. A proof failure fails
-the job. Publish a fresh export before retrying an already captured generation.
+the Job. Only after proof readback does it publish the **source** UTC to
+[monitoring](../../architecture/uptime.md#hermes-workstation). Transient
+telemetry failures retry the POST, not the snapshot. After a reporting
+failure, retry one Job while the same export is still fresh. It requires a
+single matching snapshot and proof, restores and verifies the bytes again,
+and reports the **original** source time. This does not create another
+recovery point. For missing, partial or conflicting evidence, investigate
+and publish a fresh generation instead of repairing the previous pair.
 
 ### Confirm the offsite generation
 
-[Stage a receipt-pinned B2 generation](../../operations/velero-recovery.md#select-a-verified-b2-generation)
-and [connect read-only to its workstation repository](../../operations/velero-recovery.md#restore-a-workstation-file-from-b2)
-using fresh private Kopia configuration and cache paths. Use the expected
-local generation for a drill. If the cluster and logs were lost, list
-the available exports and choose the intended recovery point by UTC time.
+Retain the successful capture Job's exact JSON proof independently in
+`$PRIVATE/local-proof` and the [approved enrollment](backup-store.md#enroll-the-mirror)
+in `$PRIVATE/approved-enrollment`. Keep each version privately off-cluster.
+Do not use the mirror's own `read-proof` output or enrollment as independent
+evidence. In a private recovery shell, [select the receipt ID](../../operations/velero-recovery.md#select-a-verified-b2-generation)
+from B2 versions. Authenticate `b2` for that bucket. Export `B2_BUCKET`,
+`RCLONE_CONFIG_REPLICA_ACCOUNT`, `RCLONE_CONFIG_REPLICA_KEY` and the
+workstation `KOPIA_PASSWORD` from the saved items without logging values.
 
-```sh
-kopia snapshot list --all --show-identical --json | jq -r '
-  .[] | select(.source == {"host":"hermes","userName":"documents","path":"/work/export"})
-  | [.tags["tag:utc"], .tags["tag:generation"]] | @tsv'
-```
-
-Set `GENERATION` to the exact 32-character ID. From the repository root
-use the [project interpreter](../../agent-workflow.md#local-setup). The
-[validator](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py)
-uses `datetime.UTC` and `hashlib.file_digest`, which Python 3.9 lacks.
+Use the [project interpreter](../../agent-workflow.md#local-setup), B2 CLI,
+rclone with B2 historical reads, and the pinned Kopia release. Budget disk
+and download capacity for **all** `workstations/` objects, a fresh cache
+and the selected output. Use a private local filesystem with hard links.
+Choose a new output directory name on every attempt. Run from the repository
+root. This standalone check stages its own copy; it does not rehydrate storage.
 
 ```sh
 capture=apps/backup-system/backup-checks/scripts/hermes_capture.py
-.venv/bin/python "$capture" read-proof "${GENERATION:?Choose a generation}" > "$PRIVATE/mirror-proof" &&
-  .venv/bin/python "$capture" verify-mirror "$PRIVATE/mirror-proof" "$PRIVATE/receipt" "$PRIVATE/recovered"
+.venv/bin/python "$capture" verify-mirror "${PRIVATE:?}/local-proof" \
+  "${RECEIPT_ID:?Choose an upload ID}" "$PRIVATE/approved-enrollment" "$PRIVATE/recovered"
 ```
 
-Use an unused output path. For captures predating stored proofs, pass the
-saved Job JSON line from the [recovery inventory](../workstations/hermes.md#prepare-the-operator-mac)
-as the proof to `verify-mirror`. Never infer
-verification time from snapshot time. If either snapshot is missing,
-choose another complete pair for recovery. An older pair cannot confirm
-a newer capture. After a mirror retry wait for a later freeze if needed.
+Before contacting B2, the [verifier](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py)
+requires a single `bucket` line matching `B2_BUCKET` on line two of the
+[approved enrollment](../../../../apps/backup-system/backup-store/scripts/identity.sh).
+It selects that exact upload and compares its bytes and enrollment at the B2
+server timestamp. It checks the descriptor, builds a private flat Kopia
+view with a new config and cache, then compares the independent and stored
+proofs, snapshot identity, tags, inventory and restored bytes. Require
+export ≤ verification < freeze ≤ mirror check ≤ upload ≤ now. A retry of
+an old freeze cannot confirm a later capture. Never use partial output or
+infer proof time from snapshot time.
+
+For a pre-V2 generation with independent proof, substitute `verify-legacy-mirror`
+in the same command. This still requires the exact receipt, enrollment,
+timestamps, snapshot, application data and proof, but cannot prove the
+original selection was complete. Never retry a failed V2 check in legacy mode.
+When independent evidence is lost, use the
+[isolated read-only recovery copy](../../operations/velero-recovery.md#restore-a-workstation-file-from-b2)
+and the matching historical reader for **salvage only**. List both sources
+with `kopia snapshot list --all --show-identical --json`, compare generation,
+UTC, saved checksums and any available proof, and inspect the recovered data
+offline. Do not treat legacy salvage or a missing pair as confirmed coverage.
 
 Inspect the recovered ZIP on an isolated fresh guest with the gateway stopped. Confirm the test document, conversation, memory, custom skill, model settings and disabled schedule. Check for absence of test credentials, browser state and linked project content. Restore Documents to the daily user's Documents directory and the other selected files to a fresh private Hermes home, preserving ownership. Leave projects untouched. Verify fresh sign-ins are required for Hermes, Codex and Chromium before resuming the single gateway and reviewing schedules.
 

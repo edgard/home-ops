@@ -66,3 +66,30 @@ def test_ssd_writer_with_host_subpath(module_loader):
     storage = module_loader("platform/filter_plugins/storage.py")
     assert storage.overlaps_pool("/", {"subPath": "var/mnt/hermes/root"})
     assert not storage.overlaps_pool("/var/mnt/hermes-other", {})
+    mount = {"readOnly": True, "recursiveReadOnly": "Enabled"}
+    assert not storage.overlaps_pool("/", mount)
+    for propagation in ("HostToContainer", "Bidirectional"):
+        assert storage.overlaps_pool("/", dict(mount, mountPropagation=propagation))
+
+
+def test_disk_hold_includes_csi_template(repo_root, module_loader, monkeypatch):
+    monkeypatch.syspath_prepend(repo_root / "ansible/roles/platform/files")
+    monkeypatch.setenv("HERMES_NAMESPACE", "workstations")
+    monkeypatch.setenv("KUBE_CONTEXT", "offline")
+    client = module_loader("platform/files/hermes.py")
+    mount = dict(name="host-root", readOnly=True, mountPropagation="HostToContainer")
+    spec = {
+        "containers": [{}],
+        "initContainers": [{"name": "verify-storage", "volumeMounts": [mount]}],
+        "volumes": [{"name": "host-root", "hostPath": {"path": "/"}}],
+    }
+    driver = {
+        "kind": "DaemonSet",
+        "metadata": {"namespace": "kube-system", "name": "zfs-localpv-node"},
+        "spec": {"template": {"spec": spec}},
+    }
+    monkeypatch.setattr(client, "get", lambda *_: {"items": [driver]})
+    with pytest.raises(SystemExit, match="Host writer"):
+        client.usage()
+    mount.update(mountPropagation="None", recursiveReadOnly="Enabled")
+    assert client.usage() == 0

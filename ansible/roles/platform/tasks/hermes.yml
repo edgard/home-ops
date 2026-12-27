@@ -32,9 +32,25 @@
       - "'virtualmachines.kubevirt.io' in platform_registered_crds.stdout_lines"
       - "'virtualmachineinstances.kubevirt.io' in platform_registered_crds.stdout_lines"
 
-- name: Check or create only the two backing directories
-  ansible.builtin.import_tasks: hermes_layout.yml
+- name: Check or create only the two backing directories under the writer hold
+  environment:
+    KUBECONFIG: "{{ kubeconfig_path }}"
+    KUBE_CONTEXT: "{{ kube_context }}"
+    HERMES_NAMESPACE: "{{ hermes_namespace | default('workstations') }}"
+    BOOT: "{{ platform_target_nodes.resources[0].status.nodeInfo.bootID }}"
+    LOCK_UID: "{{ (platform_recovery_lock.stdout | from_json).metadata.uid }}"
+  block:
+    - name: Check parent mounts and consumers before layout
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_python_interpreter }}"
+          - "{{ role_path }}/files/hermes.py"
+          - layout
+      changed_when: false
 
-- name: Prepare or bind the offline disks
-  when: hermes_operation != 'layout'
-  ansible.builtin.import_tasks: hermes_disks.yml
+    - name: Verify the workstation mounts
+      ansible.builtin.import_tasks: hermes_layout.yml
+
+    - name: Prepare or bind the offline disks
+      when: hermes_operation != 'layout'
+      ansible.builtin.include_tasks: hermes_disks.yml

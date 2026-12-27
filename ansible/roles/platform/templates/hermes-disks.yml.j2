@@ -6,7 +6,7 @@ metadata:
 spec:
   automountServiceAccountToken: false
   restartPolicy: Never
-  activeDeadlineSeconds: 570
+  activeDeadlineSeconds: 1800
   nodeName: homelab
   containers:
     - name: prepare
@@ -14,7 +14,10 @@ spec:
       command: [bash, -ec]
       args:
         - |
+          cat >/tmp/hermes-disk.sh <<'SCRIPT'
           {{ lookup('file', 'hermes-disk.sh') | indent(10) }}
+          SCRIPT
+          exec sleep 1800
       resources:
         requests:
           ephemeral-storage: 2Gi
@@ -26,8 +29,10 @@ spec:
         - {name: PROJECTS_DIR, value: "{{ platform_projects_dir }}"}
         - {name: ROOT_ID, value: "{{ hermes_root }}"}
         - {name: PROJECTS_ID, value: "{{ hermes_projects }}"}
-        - {name: EPHEMERAL, value: "{{ platform_disk_plan.ephemeral }}"}
-        - {name: THIN, value: "{{ platform_disk_plan.thin }}"}
+        - {name: RESCUE, value: "{{ hermes_rescue | default(false) | bool | lower }}"}
+        - {name: SSD_DEV, value: "{{ platform_views[2] }}"}
+        - {name: SSD_SOURCE, value: "{{ platform_views[3] }}"}
+        - {name: PROJECTS_DEV, value: "{{ platform_views[5] }}"}
       volumeMounts:
         - {name: root, mountPath: /ssd, readOnly: {{ hermes_root != 'new' }}}
         - {name: projects, mountPath: /hdd, readOnly: {{ hermes_projects != 'new' }}}

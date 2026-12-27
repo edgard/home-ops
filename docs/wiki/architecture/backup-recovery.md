@@ -1,7 +1,7 @@
 # Backup and recovery
 
 Purpose: connect deployed backup resources with the operator restore procedure.
-Status: current. Reviewed against: `41fab18e` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 ## Velero, Kopia and B2
 
@@ -15,7 +15,10 @@ The [backup checks](../apps/backup-system/backup-checks.md) compare completed up
 a separate daily capture job. It uses the same workstation repository
 and mirror but has no entry in the shared Documents roster. Only selected
 guest state and documents are eligible. Neither virtual disk nor the
-projects tree has an image backup.
+projects tree has an image backup. Measure freshness from the verified
+source time after boot. Preserve the local proof and approved mirror
+enrollment separately. Require a [receipt-pinned restore](../apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+with a fresh cache before claiming offsite recovery.
 
 Install the Documents backup on each workstation and add its exact Kopia source
 identity to the private roster. On macOS, grant the installed Kopia executable

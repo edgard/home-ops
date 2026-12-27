@@ -3,6 +3,17 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Verify Forgejo and Hermes recovery before release
+
+Updated [Forgejo recovery](operations/velero-recovery.md#recover-forgejo)
+and [cold handoff](architecture/gitops-delivery.md#forgejo-during-cold-recovery)
+for database checks, isolated startup and runner-last release. Revised
+[disk admission and rescue](architecture/storage.md#workstation-disks),
+[launcher checks](operations/hermes-launch.md) and [workstation enrollment](apps/workstations/hermes.md).
+Documented [export and mirror evidence](apps/backup-system/backup-checks.md#hermes-ssd-export)
+and [monitoring](architecture/uptime.md#hermes-workstation) separately from
+live recovery acceptance.
+
 ## [2026-12-27] revision | Seed explicit Hermes approvals
 
 Updated the [workstation defaults](apps/workstations/hermes.md#owner-settings-and-plugins)

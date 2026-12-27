@@ -1,7 +1,7 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `6d3bdefb` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
 serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
@@ -35,20 +35,27 @@ claim in place without running either application.
 ```sh
 app=apps/selfhosted/forgejo
 forgejo_kubectl() { kubectl --context admin@homelab -n selfhosted "$@"; }
-# Keep the time zone webhook from adding an extra init container.
 forgejo_idle_pod() {
-  .venv/bin/python "$app/operator/enroll.py" pod | jq '.metadata.annotations["k8tz.io/inject"]="false"'
+  .venv/bin/python "$app/operator/enroll.py" pod
 }
 forgejo_idle_pod | forgejo_kubectl create --dry-run=server -o yaml -f -
-forgejo_idle_pod | forgejo_kubectl create -f -
+POD_UID=$(forgejo_idle_pod | forgejo_kubectl create -f - -o jsonpath='{.metadata.uid}')
+test -n "$POD_UID"
 forgejo_kubectl wait --for=condition=Ready pod/forgejo-enroll --timeout=5m
 forgejo_kubectl get pvc forgejo -o wide
 forgejo_kubectl get pvc forgejo -o jsonpath='{.metadata.uid}{"\n"}'
 ```
 
 3. Run the [enrollment command](../../operations/secrets-maintenance.md#forgejo-server-enrollment)
-   with the verified UID and a new private evidence file. It requires the
-   operator's 1Password session. It compares all six delivered values, runs
+   with the verified claim UID, `--pod-uid "${POD_UID:?}"` from creation
+   and a new private evidence file. Keep the same held checkout. The
+   [helper](../../../../apps/selfhosted/forgejo/operator/enroll.py) checks
+   the full writable `forgejo` claim, read-only key and bootstrap sources and
+   memory-backed runtime independently of the render. It compares the
+   admitted Pod with the render, checks each pinned bootstrap file and
+   rechecks the Pod UID before execution. It uses the operator's 1Password
+   session to compare all six delivered values. The script checks the server
+   version and staged key hashes against those supplied over stdin, then runs
    `forgejo migrate` on an empty claim and checks the installation, server,
    key and SSH identities. Stop on any failure. A partial installation must
    stay withdrawn for inspection.
@@ -77,7 +84,11 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
 | Private checks | enabled | `private` | disabled | `stages/` |
 | LAN and tailnet | enabled | `serve` | enabled | `manifests/` |
 
-- **Private checks.** Set only `controllers.main.enabled` to true.
+- **Private checks.** Set `controllers.main.enabled` to `&running true`.
+  Preserve the anchor so the data, scratch, key and runtime mounts follow
+  the controller. Use `&running false` on hold. The retained claim and
+  credential mappings remain independent of this switch.
+  For restored data, first [prove the recovery fence](#fence-restored-access).
   The server binds to loopback. Forward with
   `forgejo_kubectl port-forward --address 127.0.0.1 deployment/forgejo 3000:3000 2222:2222`.
   Check `curl -fsS http://127.0.0.1:3000/api/healthz` and compare
@@ -105,6 +116,42 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   pass.
   Use the [recovery sequence](../../operations/velero-recovery.md#hold-and-replace-production-data)
   for backups and data replacement.
+
+### Fence restored access
+
+Before loss, keep a dated, independent private inventory of approved access,
+revocations, integrations and expected pending work. Update it on changes.
+For live replacement, cold recovery and rollback, reconcile against that
+record and current owner decisions. If either is missing, stay held. The
+restored server can show what returned but cannot establish what is authorized.
+
+1. Before starting restored code, withdraw routes, mail and runner polling.
+   Prove an independent deny-all ingress and egress fence on the actual
+   recovery network, including DNS and both IP families. Use disposable
+   reachable controls before blocking them and check drops and working
+   loopback afterward. Private mode binds to loopback but cannot stop all
+   outbound work. Keep the fence in force across Pod replacements. If it
+   cannot be proved, keep production stopped.
+2. For a [disposable verifier](../../../../apps/selfhosted/forgejo/recovery/verifier.pod.yaml),
+   supply `CONTROL_IPV4` in `forgejo-evidence` for a disposable TCP listener
+   on port 443 **inside** the fenced site. The
+   [isolation init](../../../../apps/selfhosted/forgejo/recovery/isolate.py)
+   also requires working cluster DNS and a temporary IPv6 link-local peer.
+   Check positive controls, default drops, separate TCP and DNS drop counters
+   and both loopbacks. Never open production or Internet access to make a
+   baseline pass. This fence covers only the verifier Pod.
+3. During [private recovery](../../operations/velero-recovery.md#resume-forgejo),
+   compare accounts, roles, sessions, tokens, SSH and deploy keys, and every
+   eligible runner registration. Disable unknown access, revoke obsolete
+   credentials and verify rejection from a controlled client. Reconcile
+   hooks, destinations, integrations, mirrors, pending deliveries, scheduled
+   workflows and queued jobs. Cancel or quarantine unsafe work before it
+   can retry. Preserve evidence of decisions and negative checks privately.
+4. Require the independent data and identity checks, queue review and
+   revocation evidence before lifting the fence. Release client access,
+   verify Git and unrelated Gateway traffic, and re-enable mail separately.
+   Check the queues again and [resume the runner](forgejo-runner.md#operation-and-recovery)
+   last. Repeat the full hold and review if reverting to an older copy.
 
 ## Outbound mail
 
@@ -203,8 +250,34 @@ Keep the runner held until the private HTTPS and isolated restore checks pass.
 The single claim holds SQLite and its WAL, Git objects, SSH identity, LFS,
 attachments, packages, logs and artifacts. Monitor space before imports
 and image pushes. Artifact expiration does not remove package versions.
-The [startup check](../../../../apps/selfhosted/forgejo/scripts/start.sh)
-stages credentials in memory, verifies the existing database, repository
+The [database init](../../../../apps/selfhosted/forgejo/scripts/check.php)
+mounts the stopped claim read-only. It copies SQLite, WAL and rollback
+journal to fresh bounded scratch, rebuilds the WAL index and checks integrity,
+critical tables and columns, including access, runner and content records,
+and both migration versions. A missing table stops startup before Forgejo
+can recreate it empty. These checks cannot detect missing rows. Explicit
+`absent` for both probe inputs skips only the disposable secret test.
+Production supplies no credentials to this init container. The drill checks
+the independent identity first and supplies only the decryption key to PHP.
+Only fresh enrollment on an empty claim omits database admission.
+
+Both the server and [verifier](../../../../apps/selfhosted/forgejo/recovery/verifier.pod.yaml)
+database init containers request 4 GiB of ephemeral storage. Each uses a
+dedicated 4 GiB disk-backed `emptyDir` and clears only its SQLite files
+before copying and on exit. An interrupted init can retry from scratch.
+The database size plus twice the combined WAL and rollback journal sizes
+plus 256 MiB must fit both the volume limit and available disk space.
+The second journal allowance covers replay and the margin covers the WAL
+index and filesystem overhead. Check this bound before imports and restores.
+If it fails, keep Forgejo stopped and review node capacity, both manifests
+and the checker together. Preserve the source database and journals intact.
+
+The [server container](../../../../apps/selfhosted/forgejo/values.yaml)
+uses [container-level restart policy](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#individual-container-restart-policy-and-rules)
+so the Deployment replaces the Pod on exit and reruns the init check.
+Verify that behavior on the target cluster before rollout.
+The [startup script](../../../../apps/selfhosted/forgejo/scripts/start.sh)
+stages credentials in memory, verifies the database header, repository
 store, identity and SSH key and only then launches Forgejo. A missing or
 incorrect server identity input stops startup. Investigate the named field, binding, key
 versions and independent record. Never delete or regenerate the record to
@@ -217,6 +290,14 @@ the last usable scheduled snapshot. Verify both Velero schedules and the
 offsite copy. Before a reviewed major upgrade, read the
 [upgrade guide](https://forgejo.org/docs/latest/admin/upgrade/), keep the
 candidate unmerged and verify a fresh stopped-server backup under hold.
+Keep the server and verifier image pins and shared schema check in lockstep.
+Run the candidate's rootless `forgejo migrate` on a disposable empty database
+and rehearse on a stopped copy. If the schema changes, review the exact
+incoming and migrated version pairs, tables and required columns together. Admit
+only tested upgrade inputs and remove transitional allowances after migration.
+Retest WAL-only changes, unsupported newer versions and unchanged source
+hashes. Preserve the original enrollment version and identity record across
+upgrades. Record the running image separately with each backup.
 Use a new PR from the held revision to start the reviewed release privately.
 Check data and health before reopening access. An automated rollback may
 fail if the database is newer. Never override the schema check. Restore a

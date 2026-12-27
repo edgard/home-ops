@@ -1,7 +1,9 @@
 import configparser
+import hashlib
 import os
 import subprocess
 
+import pytest
 import yaml
 
 
@@ -25,14 +27,16 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
         tool.chmod(0o700)
 
     keys = tmp_path / "keys"
-    metadata = ""
+    metadata = "VERSION test\n"
+    items = ""
     secret = yaml.safe_load(
         (app / "manifests/forgejo-credentials.externalsecret.yaml").read_text()
     )
     for field in secret["spec"]["data"]:
         key = field["secretKey"]
         (keys / key).write_text(key)
-        metadata += f"{key} item 1\n"
+        metadata += f"{key} {hashlib.sha256(key.encode()).hexdigest()}\n"
+        items += f"{key} item 1\n"
     mail = tmp_path / "mail/..data"
     mail.mkdir()
     (mail / "login").write_text("login@example.org")
@@ -49,7 +53,7 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
                 "FORGEJO_MAIL_ENABLED": switch,
                 "FORGEJO_DRILL": drill,
             },
-            input=metadata,
+            input=metadata + items,
             text=True,
             capture_output=True,
             check=True,
@@ -66,6 +70,14 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
             assert not (tmp_path / "run/forgejo/smtp.curl").exists()
         return mailer
 
+    # A refresh after the operator's mounted-key check must leave the PVC empty.
+    installation = keys / "INSTALLATION_ID"
+    installation.write_text("substituted")
+    with pytest.raises(subprocess.CalledProcessError) as failure:
+        start("enroll")
+    assert "substituted" not in failure.value.stderr + failure.value.stdout
+    assert not list((tmp_path / "var/lib/gitea").iterdir())
+    installation.write_text(installation.name)
     assert "PASSWD" not in start("enroll")
     config = start("serve")
     assert "USER" not in config and "PASSWD" not in config

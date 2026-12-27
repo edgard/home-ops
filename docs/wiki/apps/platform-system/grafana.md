@@ -1,7 +1,7 @@
 # Grafana
 
 Purpose: serve host, workload and uptime dashboards and evaluate alerts against VictoriaMetrics.
-Status: current. Reviewed against: `98e12607` and this revision.
+Status: current. Reviewed against: `39b5ae71` and this revision.
 
 Use the private Gateway route for Grafana. Git provisions the dashboards, data source and alerting configuration. The appdata volume holds SQLite and UI state across pod replacements. Velero protects that claim for pool recovery. Open [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) directly and sign in. Anonymous access and public dashboard sharing are disabled.
 
@@ -31,11 +31,15 @@ No Data. After a database restore, verify the rule UIDs before enabling notifica
 [recovery checks](../../operations/velero-recovery.md#verify-and-release-writers) and the
 [monitoring runbook](../../architecture/uptime.md) for how to interpret the results.
 
-The [Hermes health and backup rules](../../../../apps/platform-system/grafana/alerting/rules.yaml)
-compare guest samples, Node Exporter metrics and the capture CronJob. A
-planned hold pauses the guest checks and that capture only. Check
-[workstation monitoring](../../architecture/uptime.md#hermes-workstation)
-for the post-restart capture requirement and the host reserve check.
+The [Hermes rules](../../../../apps/platform-system/grafana/alerting/rules.yaml)
+check verified source age under `hermes-export` separately from the capture
+CronJob. Only `hermes-route` alerts on a failed or missing private Webapp
+probe. It requires a successful scrape and probe within 90 seconds and
+waits two minutes before firing. The [uptime dashboard](../../../../apps/platform-system/grafana/dashboards/uptime.json)
+shows Unknown even before the first scrape and keeps showing results
+during a hold. Fresh capture suspension pauses the Hermes route, guest
+and capture alerts. See [workstation monitoring](../../architecture/uptime.md#hermes-workstation)
+for missing suspension data and post-boot checks.
 
 ## Credentials and access
 

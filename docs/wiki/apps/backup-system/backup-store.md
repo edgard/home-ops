@@ -1,7 +1,7 @@
 # Backup object store
 
 Purpose: operate the local backup bucket, its B2 replica, and recovery after an interrupted mirror or pool loss.
-Status: current. Reviewed against: `7cf299c2` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 The private S3 endpoint is `https://backups.edgard.org`. Velero writes under
 `backups/velero/` and standalone Kopia writes under `backups/workstations/`.
@@ -43,6 +43,10 @@ kubectl -n backup-system create configmap backup-mirror-enrollment \
   --from-literal="dataset-guid=$guid" --from-literal="bucket=$bucket" --dry-run=client -o json \
   | jq '.immutable = true' | kubectl create -f -
 ```
+
+Preserve the exact enrollment file independently outside this bucket and
+cluster, with the receipt history for each approved identity. A matching
+hash downloaded from the same bucket alone cannot establish enrollment.
 
 The B2 approval records the dataset GUID, bucket and checksums of all five
 Kopia repository descriptors. It stays outside the mirrored prefixes. The
@@ -138,12 +142,10 @@ For [Hermes](backup-checks.md#confirm-the-offsite-generation), the workstation
 mirror carries the export and its separate verification proof. Check the
 intended generation and digest against a receipt-pinned restore. A successful
 retry can still publish an older freeze.
-For a small drill, expose only the historical bucket through a read-only
-[rclone S3 server](https://rclone.org/commands/rclone_serve_s3/) bound to
-loopback in isolated scratch space. Use temporary authentication, a fresh
-Kopia cache and a read-only S3 connection to the `workstations` directory
-as its own bucket. Verify the enrollment and repository descriptor before
-connecting. This avoids staging unrelated workstation contents.
+For proof, run the dedicated verifier with the independent Job evidence,
+approved enrollment and selected B2 upload ID. It stages the entire
+workstation prefix, not just the two snapshots. Browsing a cached S3 view
+or reading the proof from that same view is not offsite confirmation.
 
 An interrupted sync can expose a mixture of generations at the bucket head.
 Use the external receipt's B2 **server upload timestamp**, including

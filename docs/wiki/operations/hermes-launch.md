@@ -1,7 +1,7 @@
 # Hermes launch checks
 
 Purpose: keep a missing or misidentified disk from being created or used on a VM start.
-Status: current. Reviewed against: `7cf299c2` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 ## What protects a start
 
@@ -18,6 +18,11 @@ paths. Both policies select only `workstations` and the disposable
 `hermes-smoke` namespace. The validation binding precedes mutation in Argo.
 Keep the VM Halted when changing the policies or disk identities. Removing
 both policies would also remove this protection.
+
+The current check does not authenticate the creating controller or exclude
+all additional disk consumers. Restrict Pod creation and debugging in both
+namespaces. Before any recovery boot, require the stricter launcher policy
+and complete the [disposable rehearsal](#rehearse-on-disposable-disks).
 
 KubeVirt [renders ordinary filesystem volumes](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/virt-controller/services/rendervolumes.go#L583-L631)
 under [the volume names](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/storage/volumepath/volumepath.go#L27-L35).
@@ -68,6 +73,9 @@ Never replace expected IDs with the values from an unexplained mount.
 Use this only for confirmed loss. A missing mount, changed device name or
 failed check alone is insufficient. If both images survive, use their
 recorded UUIDs for [disk admission](../apps/workstations/hermes.md#admit-the-disks).
+If replacement preparation was interrupted, follow
+[interrupted disk preparation](../architecture/storage.md#recover-interrupted-disk-preparation)
+before retrying.
 
 1. Follow the [stop procedure](../apps/workstations/hermes.md#stop-or-recover).
    Verify Git and Argo agree on `Halted`, all VMIs and launchers are gone
@@ -93,7 +101,10 @@ recorded UUIDs for [disk admission](../apps/workstations/hermes.md#admit-the-dis
    with `new` only for the lost disk.
    For example, after projects loss use `hermes_root=$ROOT_UUID` and
    `hermes_projects=new` for `prepare`. Record the replacement UUID, then
-   `bind` with both UUIDs. Verify the [new immutable map and bindings](../../../ansible/roles/platform/files/hermes.py)
+   if the OS survived, [quarantine it offline](../architecture/storage.md#quarantine-a-retained-system)
+   **before** `bind`, including the independent VMI guard and tested console
+   access. Include `-e hermes_rescue=true` on `bind`. Bind with both
+   UUIDs. Verify the [new immutable map and bindings](../../../ansible/roles/platform/files/hermes.py)
    and unchanged surviving UIDs before starting.
 5. With a retained OS follow [isolated recovery](velero-recovery.md#keep-workstation-storage-separate).
    Update the [projects mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
@@ -102,9 +113,24 @@ recorded UUIDs for [disk admission](../apps/workstations/hermes.md#admit-the-dis
 
 ## Rehearse on disposable disks
 
-Run before binding production storage. The [admission helper](../../../ansible/roles/platform/files/hermes.py)
-rejects overlapping PVs. Keep production `Halted` and both real claims
-unbound. Use a new `hermes-smoke` namespace and temporary manifests outside
+On the production cluster run this only **before either production PV
+exists**, with production `Halted` and both claims unbound. The
+[admission helper](../../../ansible/roles/platform/files/hermes.py) checks
+overlapping PVs across both parent paths, even for `hermes-smoke`.
+Never unbind a surviving PV or relax the checks to run a drill.
+
+For projects-only recovery with the root PV bound, run the
+[console and rollback rehearsal](../architecture/storage.md#quarantine-a-retained-system)
+on a **separate disposable cluster** with isolated storage matching the
+production platform, KubeVirt, launcher policies and guest configuration.
+Alternatively, verify recorded success from a prior matching rehearsal
+that still covers the current rescue procedure. Require disconnected login,
+sudo under masks, shutdown, cleanup, external halt and offline rollback.
+Stay halted without that proof. Repeat the live rescue guard probes on
+production regardless.
+
+Verify the rehearsal context and apply the [writer hold](../architecture/storage.md#hold-workstation-writers)
+there. Use a new `hermes-smoke` namespace and temporary manifests outside
 the checkout. Stop if smoke resources or directories already exist.
 
 1. Copy the [root](../../../apps/workstations/hermes/manifests/hermes-root.pvc.yaml)
@@ -117,7 +143,9 @@ the checkout. Stop if smoke resources or directories already exist.
    `hermes-smoke` and `spec.runStrategy: Halted`. Under `spec.template.spec`
    remove `networks` and `domain.devices.interfaces`, set `domain.devices.autoattachPodInterface`
    to false and replace the cloud-init secret reference with inline
-   `userData: "#cloud-config\n{}"`. Create only these smoke objects.
+   `userData: "#cloud-config\n{}"`. For the console drill also set
+   `domain.devices.autoattachSerialConsole: true` and
+   `domain.devices.logSerialConsole: false`. Create only these smoke objects.
 3. Run [prepare and bind](../apps/workstations/hermes.md#admit-the-disks)
    with `hermes_namespace=hermes-smoke` both times. Use two new images,
    then their recorded UUIDs. Save the claim and PV UIDs. Verify the paths are exactly
@@ -141,7 +169,19 @@ sampled content hashes. Try `Manual` with `virtctl -n hermes-smoke start hermes`
 then `Always` without a start command. Capture the failed check and verify
 `compute` never started. Return to `Halted` and wait for zero VMIs and
 launchers between attempts. Check the files remain unchanged. Restore the
-originals or map before the next fault. Confirm a valid pair boots and stops.
+originals or map before the next fault. Confirm a valid pair boots.
+
+For the stricter policy, verify both bindings, check the validating policy
+for CEL warnings and confirm the guard completed before `compute` started.
+Use server-side dry runs on the disposable launcher.
+An annotation update should succeed and
+an ephemeral container update should fail. Replay the Pod create request
+before mutation with a fresh name and the same owner and labels. Require
+denial for a different caller. Under the controller identity on an isolated
+cluster, try an extra init mount, sidecar mount, duplicate compute mount
+and volume device separately. Verify each denial comes from the expected
+rule. Stop the smoke VM. On failure keep production Halted, restore the last
+compatible policies and controller through Git and repeat the drill.
 
 For cleanup verify the smoke VM is stopped, helpers are gone and both PVs
 still reference the recorded smoke claims. In `hermes-smoke` delete the VM,
