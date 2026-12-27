@@ -108,7 +108,8 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
 
 ## Outbound mail
 
-Mail starts disabled. The pinned [native SMTP transport](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.5/services/mailer/mailer.go)
+The [production values](../../../../apps/selfhosted/forgejo/values.yaml) enable mail in `serve` mode.
+The pinned [native SMTP transport](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.5/services/mailer/mailer.go)
 can fall back to plaintext when STARTTLS is absent. Instead, the
 [template](../../../../apps/selfhosted/forgejo/config/app.ini) selects `sendmail`
 with CRLF preserved. The [adapter](../../../../apps/selfhosted/forgejo/scripts/sendmail.sh)
