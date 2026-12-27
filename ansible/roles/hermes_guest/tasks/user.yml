@@ -164,6 +164,13 @@
   failed_when: hermes_guest_revision.stdout != hermes_guest_commit
   changed_when: false
 
+- name: Install and enable initial catalog plugins before first sign-in
+  ansible.builtin.command:
+    cmd: hermes plugins install {{ item.key }} --ref {{ item.value }} --yes-deps --enable
+    creates: "/home/hermes/.hermes/plugins/{{ item.key }}/plugin.yaml"
+  loop: "{{ hermes_guest_plugins | dict2items }}"
+  when: hermes_guest_installed.rc == 1
+
 - name: Verify the screen packages even when no screen is running
   ansible.builtin.command: hermes computer-use screen status --json
   register: hermes_guest_screen

@@ -21,6 +21,7 @@
     HERMES_NAMESPACE: "{{ hermes_namespace }}"
     ROOT_ID: "{{ hermes_root }}"
     PROJECTS_ID: "{{ hermes_projects }}"
+    DATASET_GUID: "{{ hermes_dataset }}"
     BOOT: "{{ platform_target_nodes.resources[0].status.nodeInfo.bootID }}"
     LOCK_UID: "{{ (platform_recovery_lock.stdout | from_json).metadata.uid }}"
   block:
@@ -79,15 +80,15 @@
         - name: Recheck the lock and current VM state
           ansible.builtin.include_tasks: workstation_idle.yml
 
-        - name: Reserve each verified volume with a create-only API request
+        - name: Reserve and verify both bindings and prepare the recovery record
           ansible.builtin.command:
             argv: "{{ platform_disk_client + [platform_helper_log.stdout_lines | last | split(' ') | last] }}"
             chdir: "{{ repo_root }}"
             stdin: "{{ platform_admission.stdout }}"
+          register: platform_binding
           changed_when: true
 
-        - name: Re-read and verify both bindings
-          ansible.builtin.command:
-            argv: "{{ platform_disk_client }}"
-            chdir: "{{ repo_root }}"
-          changed_when: false
+        - name: Show the private record path for the operator's 1Password update
+          ansible.builtin.debug:
+            msg: "Review and save the storage record from {{ platform_binding.stdout_lines | last }} in Homelab/hermes_recovery."
+          when: hermes_namespace == 'workstations'

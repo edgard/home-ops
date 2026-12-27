@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `72c38bcc` and this revision.
+Status: current. Reviewed against: `5d1cacc6` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -59,7 +59,8 @@ capture=apps/backup-system/backup-checks/scripts/hermes_capture.py
 ```
 
 Use an unused output path. For captures predating stored proofs, pass the
-privately saved Job JSON line as the proof to `verify-mirror`. Never infer
+saved Job JSON line from the [recovery inventory](../workstations/hermes.md#prepare-the-operator-mac)
+as the proof to `verify-mirror`. Never infer
 verification time from snapshot time. If either snapshot is missing,
 choose another complete pair for recovery. An older pair cannot confirm
 a newer capture. After a mirror retry wait for a later freeze if needed.
@@ -71,10 +72,10 @@ the sanitized export into the [fresh profile](../workstations/hermes.md#owner-se
 Preserve `nous.guest: false`, Webapp networking, approvals and fallback
 defaults. Leave both provider stores and the old Webapp registration out of
 the restore. Reuse the [dashboard client ID](../workstations/hermes.md#one-gateway-for-mac-and-phone)
-from Portal. Reinstall trusted plugins separately. The export excludes
-plugin directories and private plugin settings. Review the
-[owner checklist](../workstations/hermes.md#owner-settings-and-plugins)
-before resuming ordinary work.
+from Portal. The [guest role](../workstations/hermes.md#owner-settings-and-plugins)
+installs the initial plugins. Review their permissions, reinstall any
+additional trusted plugins and restore account connections separately.
+The export excludes plugin directories and private plugin settings.
 
 For an offline check, hide the active home directory and projects mount.
 Use a private network namespace, an empty Codex home and a fresh browser
