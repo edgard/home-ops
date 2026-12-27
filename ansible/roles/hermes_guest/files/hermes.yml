@@ -6,12 +6,44 @@ nous:
   guest: false
 model:
   provider: openai-codex
+  default: gpt-6.3-astra
+agent:
+  reasoning_effort: medium
 fallback_providers: []
 fallback_model: []
 delegation:
   fallback_providers: []
 auxiliary:
   free_only: true
+  # Inherit the chat model. Hermes tracks reasoning separately for each task.
+  vision:
+    reasoning_effort: medium
+  compression:
+    reasoning_effort: medium
+  approval:
+    reasoning_effort: medium
+  mcp:
+    reasoning_effort: medium
+  title_generation:
+    reasoning_effort: medium
+  tts_audio_tags:
+    reasoning_effort: medium
+  voice_chat:
+    reasoning_effort: medium
+  triage_specifier:
+    reasoning_effort: medium
+  kanban_decomposer:
+    reasoning_effort: medium
+  profile_describer:
+    reasoning_effort: medium
+  goal_judge:
+    reasoning_effort: medium
+  group_router:
+    reasoning_effort: medium
+  curator:
+    reasoning_effort: medium
+  monitor:
+    reasoning_effort: medium
 approvals:
   mode: "off"
   cron_mode: deny
