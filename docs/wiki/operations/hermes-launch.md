@@ -1,7 +1,7 @@
 # Hermes launch checks
 
 Purpose: keep a missing or misidentified disk from being created or used on a VM start.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `f86c8171` and this revision.
 
 ## What protects a start
 
@@ -12,17 +12,26 @@ before the check. Both directories and files must already be accessible to
 UID 107. These are plain filesystem PVCs without virtiofs or hotplug.
 
 The [validating policy](../../../apps/workstations/hermes/manifests/guard-validate.yaml)
-also matches consumers of either protected PVC. It rejects missing mutation,
-the wrong VM owner, altered check commands and unexpected claim or mount
-paths. Both policies select only `workstations` and the disposable
-`hermes-smoke` namespace. The validation binding precedes mutation in Argo.
-Keep the VM Halted when changing the policies or disk identities. Removing
-both policies would also remove this protection.
+checks the mutated Pod. It matches launchers and any Pod referencing either
+protected PVC, even without launcher labels. Only the `kubevirt-controller`
+service account in `kubevirt` may create one. The controlling owner must be
+the `kubevirt.io/v1` VirtualMachineInstance `hermes`. Other callers can update
+ordinary Pod metadata while preserving owner references and containers.
+Updates through `pods/ephemeralcontainers` are denied.
 
-The current check does not authenticate the creating controller or exclude
-all additional disk consumers. Restrict Pod creation and debugging in both
-namespaces. Before any recovery boot, require the stricter launcher policy
-and complete the [disposable rehearsal](#rehearse-on-disposable-disks).
+The first init container, `check-hermes-disks`, must run the approved script.
+It mounts `root` and `projects` once each, read-only under `/disks`. The only
+regular container, `compute`, mounts each disk once for writing under
+`/var/run/kubevirt-private/vmi-disks` using the same volume names.
+No other init container, including the restartable `guest-console-log`, may
+use either disk. Devices, subpaths and alternate mounts are forbidden.
+
+Both policies select only `workstations` and `hermes-smoke`. Argo installs
+the validation binding before enabling mutation. Before changing policies
+or disk identities, follow the [stop procedure](../apps/workstations/hermes.md#stop-or-recover)
+from a separate operator machine. Confirm `Halted` in Git and Argo and
+wait for the VMI and launcher to disappear. Keep the VM halted through
+policy verification. Removing both policies would remove this protection.
 
 KubeVirt [renders ordinary filesystem volumes](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/virt-controller/services/rendervolumes.go#L583-L631)
 under [the volume names](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/storage/volumepath/volumepath.go#L27-L35).
@@ -171,10 +180,9 @@ then `Always` without a start command. Capture the failed check and verify
 launchers between attempts. Check the files remain unchanged. Restore the
 originals or map before the next fault. Confirm a valid pair boots.
 
-For the stricter policy, verify both bindings, check the validating policy
-for CEL warnings and confirm the guard completed before `compute` started.
-Use server-side dry runs on the disposable launcher.
-An annotation update should succeed and
+Verify both bindings, check the validating policy for CEL warnings and
+confirm the guard completed before `compute` started. Use server-side dry
+runs on the disposable launcher. An annotation update should succeed and
 an ephemeral container update should fail. Replay the Pod create request
 before mutation with a fresh name and the same owner and labels. Require
 denial for a different caller. Under the controller identity on an isolated

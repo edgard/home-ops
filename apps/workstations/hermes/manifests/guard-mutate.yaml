@@ -28,7 +28,7 @@ spec:
   matchConditions:
     - name: launcher
       expression: |
-        has(object.metadata.labels) && "kubevirt.io" in object.metadata.labels &&
+        has(object.spec.volumes) && has(object.metadata.labels) && "kubevirt.io" in object.metadata.labels &&
         object.metadata.labels["kubevirt.io"] == "virt-launcher"
   mutations:
     - patchType: JSONPatch
@@ -37,8 +37,9 @@ spec:
         # otherwise change PVC permissions before the first init container.
         expression: |
           (has(object.spec.initContainers) ? [] :
-            [JSONPatch{op: "add", path: "/spec/initContainers", value: []}]) + [
-            JSONPatch{op: "remove", path: "/spec/securityContext/fsGroup"},
+            [JSONPatch{op: "add", path: "/spec/initContainers", value: []}]) +
+          (has(object.spec.securityContext) && has(object.spec.securityContext.fsGroup) ?
+            [JSONPatch{op: "remove", path: "/spec/securityContext/fsGroup"}] : []) + [
             JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{
               name: "hermes-check", configMap: Object.spec.volumes.configMap{name: "hermes-launch-check-v1"}
             }},

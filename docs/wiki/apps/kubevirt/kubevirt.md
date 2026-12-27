@@ -1,7 +1,7 @@
 # KubeVirt
 
 Purpose: run hardware-accelerated virtual machines on the Talos node.
-Status: current. Reviewed against: `691df7b4` and this revision.
+Status: current. Reviewed against: `f86c8171` and this revision.
 
 ## Installation and ownership
 
@@ -38,8 +38,16 @@ for host requirements.
 The operator has no app-owned PVC. Reinstall it from Git and wait for the
 APIs and webhooks before admitting guests. Guest disks have their own
 [recovery procedure](../../operations/velero-recovery.md). There is no
-second node for live migration. Before a planned operator upgrade, drain
-guest work and verify a recovery point. Follow the [Hermes stop procedure](../workstations/hermes.md#stop-or-recover)
+second node for live migration.
+
+Before upgrading Kubernetes or KubeVirt, repeat the [launcher admission drill](../../operations/hermes-launch.md#rehearse-on-disposable-disks)
+on a disposable cluster. The [disk policy](../../../../apps/workstations/hermes/manifests/guard-validate.yaml)
+depends on the controller's request identity, the controlling VMI and the
+launcher mount layout. Verify that the restartable `guest-console-log` init
+container has no disk access.
+
+Before a planned operator upgrade, drain guest work and verify a recovery
+point. Follow the [Hermes stop procedure](../workstations/hermes.md#stop-or-recover)
 to keep the guest halted in Git through the upgrade. Restore its normal
 run strategy afterwards and check the running launcher image. An
 [operator upgrade](https://kubevirt.io/user-guide/cluster_admin/updating_and_deletion/)

@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Restrict Hermes launcher disk access
+
+Updated [launcher checks](operations/hermes-launch.md) and the
+[KubeVirt upgrade checks](apps/kubevirt/kubevirt.md#storage-recovery-and-upgrades)
+for the controller identity, disk mount layout and ephemeral container
+restrictions. Keep the workstation halted while changing the policies.
+
 ## [2026-12-27] revision | Verify Forgejo and Hermes recovery before release
 
 Updated [Forgejo recovery](operations/velero-recovery.md#recover-forgejo)
