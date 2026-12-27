@@ -109,7 +109,8 @@ the account password. Keep these out of enrollment and recovery evidence.
 
 The [mail mapping](../../../apps/selfhosted/forgejo/manifests/forgejo-mail-credentials.externalsecret.yaml)
 is in `manifests/`. Provision the item before syncing this revision.
-Keep mail and its mount off. The [platform inventory](../../../ansible/roles/platform/tasks/secret_inventory.yml)
+For new installations and recovery, keep mail and its mount off until delivery
+is verified. The [platform inventory](../../../ansible/roles/platform/tasks/secret_inventory.yml)
 then includes these fields in [access checks](../../../ansible/roles/platform/tasks/application_access.yml),
 refresh and handoff even if the pod can run without them. Before cold recovery
 with unavailable fields, return the mapping to `stages/` through Git. Preserve

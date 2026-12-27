@@ -33,7 +33,7 @@ controllers:
         args:
           - "$(MODE)"
         env:
-          FORGEJO_MAIL_ENABLED: "false"
+          FORGEJO_MAIL_ENABLED: "true"
           MODE:
             valueFrom:
               configMapKeyRef:
@@ -148,7 +148,7 @@ persistence:
       - path: /keys
         readOnly: true
   mail:
-    enabled: false
+    enabled: true
     type: custom
     volumeSpec:
       secret:

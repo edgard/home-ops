@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Enable production Forgejo mail
+
+Updated [production mail settings](apps/selfhosted/forgejo.md#outbound-mail)
+and distinguished them from initial setup and recovery.
+
 ## [2026-12-27] revision | Plan default cluster administration for enrolled Hermes
 
 Replaced the scoped access guidance with [Mac enrollment, renewal and withdrawal](apps/workstations/hermes.md#cluster-operations).
