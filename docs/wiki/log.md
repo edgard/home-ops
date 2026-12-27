@@ -9,6 +9,12 @@ Documented [private browser access](apps/workstations/hermes.md#one-gateway-for-
 [login recovery](architecture/secrets.md#workstation-sign-ins), shared worktrees
 and how to stop and check both the gateway and desktop during upgrades.
 
+## [2026-12-27] revision | Verify Forgejo recovery and scheduled backup coverage
+
+Recorded the [live rehearsal](apps/selfhosted/forgejo.md#recovery-rehearsal),
+isolated copy checks and how to associate the daily upload with a later
+verified B2 generation. The offsite check and SSH client tests remain open.
+
 ## [2026-12-27] revision | Resume Forgejo Actions after the staged return
 
 Restored the original [runner registration](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
