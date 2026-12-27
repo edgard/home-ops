@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `5d1cacc6` and this revision.
+Status: current. Reviewed against: `a5f6ec19` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -21,6 +21,11 @@ The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) pull
 4. Confirm ESO delivery and the read-only key mount. While the schedule is suspended, check for active capture Jobs before starting a single manual copy. Check its final JSON proof and retain it privately for the restore drill. Verify the source time follows the latest boot and the digest matches the published manifest. Resume `controllers.hermes.cronjob` in Git and confirm its last success time. Leave the roster, maintenance and mirror running.
 
 The [publisher](../../../../ansible/roles/hermes_backup/files/hermes_export.py) filters a private [SQLite-aware backup](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup.py) with [paused routines](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/hermes_cli/backup_keep_host/policy.py). It saves conversation and memory databases, selected memory and skill files, paused schedules, model settings and supported documents. Reinstall bundled skills with the pinned guest release. Project storage, links, browser profiles, login stores and the raw ZIP stay out. Credential detection cannot recognize arbitrary sensitive text or secrets embedded in documents. Keep recovery data private. Oversized, stale or incomplete exports fail. Check the [validator](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py) for the accepted file types and limits.
+
+The [export service](../../../../ansible/roles/hermes_backup/files/hermes-export.service)
+hides `bot-desktop` from the backup process so it skips Chromium’s locked
+databases before building the raw ZIP. Leave the desktop running when
+testing the service. A standalone `hermes backup` does not use this exclusion.
 
 Only the SFTP init container receives the transfer key. Restrict [host key negotiation](https://rclone.org/sftp/#sftp-host-key-algorithms) to `ssh-ed25519` so rclone requests the same key verified at the console. If verification fails, recheck the guest identity before updating the pin.
 
