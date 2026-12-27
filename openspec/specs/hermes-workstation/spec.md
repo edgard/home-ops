@@ -41,6 +41,12 @@ The workstation SHALL support authenticated desktop, mobile and shell access fro
 - **AND** anonymous clients cannot read conversations and only the registering account can operate the Webapp
 - **AND** SSH stays on the guest's private connection and the old Serve mapping is retired after verification
 
+#### Scenario: Dashboard-only sign-in after a rebuild
+
+- **WHEN** the operator provisions a fresh workstation or restores a verified SSD export
+- **THEN** the Mac and phone can sign in through the registered dashboard client without enrolling a Nous provider or creating a guest credential on the VM
+- **AND** Nous Portal has no permission to use the operator's ChatGPT plan and each direct ChatGPT session remains independent
+
 #### Scenario: Switch clients
 
 - **WHEN** the operator starts a conversation on the Mac and connects from the phone

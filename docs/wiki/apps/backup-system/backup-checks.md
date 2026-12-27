@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `900bf662` and this revision.
+Status: current. Reviewed against: `070bc9ae` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -32,11 +32,13 @@ The capture container receives the verified input mount read-only, writes `docum
 
 Inspect the recovered ZIP on an isolated fresh guest with the gateway stopped. Confirm the test document, conversation, memory, custom skill, model settings and disabled schedule. Check for absence of test credentials, browser state and linked project content. Restore Documents to the daily user's Documents directory and the other selected files to a fresh private Hermes home, preserving ownership. Leave projects untouched. Verify fresh sign-ins are required for Hermes, Codex and Chromium before resuming the single gateway and reviewing schedules.
 
-For `config.yaml`, merge the recovered model and authentication fields into
-the [fresh profile](../workstations/hermes.md#owner-settings-and-plugins).
-Replacing the whole file loses Webapp networking, approval and fallback
-defaults. Reinstall trusted plugins separately. The export excludes plugin
-directories and private plugin settings.
+For `config.yaml`, merge only `model` and `auth.adopt_external_logins` from
+the sanitized export into the [fresh profile](../workstations/hermes.md#owner-settings-and-plugins).
+Preserve `nous.guest: false`, Webapp networking, approvals and fallback
+defaults. Leave both provider stores and the old Webapp registration out of
+the restore. Reuse the [dashboard client ID](../workstations/hermes.md#one-gateway-for-mac-and-phone)
+from Portal. Reinstall trusted plugins separately. The export excludes
+plugin directories and private plugin settings.
 
 For an offline check, hide the active home directory and projects mount.
 Use a private network namespace, an empty Codex home and a fresh browser

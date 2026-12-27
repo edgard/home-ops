@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Keep Nous access limited to Hermes sign-in
+
+Documented [dashboard client enrollment](apps/workstations/hermes.md#one-gateway-for-mac-and-phone),
+[credential and plan-sharing checks](architecture/secrets.md#workstation-sign-ins)
+and [profile restoration](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+without a Nous provider login.
+
 ## [2026-12-27] revision | Give the Hermes owner editable settings
 
 Documented [first-run defaults and plugin management](apps/workstations/hermes.md#owner-settings-and-plugins),
