@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `5d1cacc6` and this revision.
+Status: current. Reviewed against: `b34f92af` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -260,9 +260,19 @@ in the profile before either sign-in. They select the provider,
 and clear fallback chains. Keep API keys
 and paid tools out of the guest. The two ChatGPT logins can share plan limits.
 
+The [Hermes profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+and [guest Codex configuration](../../../../ansible/roles/hermes_guest/tasks/user.yml)
+seed the same model and reasoning effort. Codex Plan mode has a separate
+effort setting. Hermes subagents and scheduled jobs inherit the main model
+unless overridden. [Auxiliary tasks](https://hermesagent.com/docs/user-guide/configuration#auxiliary-models)
+follow the main model but have separate effort settings, including voice.
+Some internal calls override the default effort, such as
+[automatic titles](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/agent/title_generator.py#L656-L673).
+Check both defaults after sign-in. Reprovisioning preserves existing preferences.
+
 1. Run `hermes model`, choose [ChatGPT or Codex Subscription](https://hermesagent.com/docs/integrations/providers)
-   and select an available model. Decline all credential imports. Authorize a
-   fresh session in your own browser.
+   and confirm the seeded model and effort are available on the account.
+   Decline all credential imports. Authorize a fresh session in your own browser.
 2. Run `codex login --device-auth` separately. Use the
    [device login](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
    only when enabled by the account or organization. For browser login,

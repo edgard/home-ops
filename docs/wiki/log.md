@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Align Hermes and guest Codex defaults
+
+Documented [model inheritance and separate effort settings](apps/workstations/hermes.md#independent-model-sessions)
+for the workstation’s two ChatGPT logins.
+
 ## [2026-12-27] revision | Keep Chromium running during Hermes exports
 
 Documented how the [guest export service](apps/backup-system/backup-checks.md#hermes-ssd-export)
