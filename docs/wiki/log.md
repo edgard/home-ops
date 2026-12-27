@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Recover the Hermes workstation without cluster logs
+
+Documented [Mac setup and owner preferences](apps/workstations/hermes.md#prepare-the-operator-mac),
+[disk replacement and rehearsals](operations/hermes-launch.md#replace-one-lost-disk),
+[offline rescue](operations/velero-recovery.md#rescue-a-retained-hermes-os)
+and [restoring the verification proof](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+from the existing workstation mirror.
+
 ## [2026-12-27] revision | Keep Nous access limited to Hermes sign-in
 
 Documented [dashboard client enrollment](apps/workstations/hermes.md#one-gateway-for-mac-and-phone),

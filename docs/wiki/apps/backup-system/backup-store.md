@@ -1,7 +1,7 @@
 # Backup object store
 
 Purpose: operate the local backup bucket, its B2 replica, and recovery after an interrupted mirror or pool loss.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `7cf299c2` and this revision.
 
 The private S3 endpoint is `https://backups.edgard.org`. Velero writes under
 `backups/velero/` and standalone Kopia writes under `backups/workstations/`.
@@ -134,9 +134,10 @@ run leaves the pending snapshot for the next retry.
 
 ## Recover a checked B2 view
 
-For [Hermes](backup-checks.md#confirm-the-offsite-generation), keep the
-successful local capture proof. Match its generation and digest against a
-receipt-pinned restore. A successful retry can still publish an older freeze.
+For [Hermes](backup-checks.md#confirm-the-offsite-generation), the workstation
+mirror carries the export and its separate verification proof. Check the
+intended generation and digest against a receipt-pinned restore. A successful
+retry can still publish an older freeze.
 For a small drill, expose only the historical bucket through a read-only
 [rclone S3 server](https://rclone.org/commands/rclone_serve_s3/) bound to
 loopback in isolated scratch space. Use temporary authentication, a fresh

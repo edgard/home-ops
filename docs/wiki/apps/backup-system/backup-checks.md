@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `070bc9ae` and this revision.
+Status: current. Reviewed against: `7cf299c2` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -26,9 +26,36 @@ Only the SFTP init container receives the transfer key. Restrict [host key negot
 
 The capture container receives the verified input mount read-only, writes `documents@hermes:/work/export` under the existing workstation policy, and restores the exact Kopia root to check its manifest and archive before reporting success. Publication, capture and restore each check SQLite integrity and reject enabled routines even when the archive checksum matches.
 
+After local verification, the [capture job](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py)
+saves and reads back a separate `documents@hermes:/work/proof.json` snapshot
+tagged `hermes-proof` with that generation. The proof holds the snapshot ID,
+generation, export time, manifest digest and verification time. Both sources
+use the existing workstation retention and B2 mirror. A proof failure fails
+the job. Publish a fresh export before retrying an already captured generation.
+
 ### Confirm the offsite generation
 
-[Stage a receipt-pinned B2 generation](../../operations/velero-recovery.md#select-a-verified-b2-generation) and [connect read-only to its workstation repository](../../operations/velero-recovery.md#restore-a-workstation-file-from-b2) using fresh private Kopia configuration and cache paths. Save the successful capture’s JSON line as `$PRIVATE/proof`. From the repository root run `python3 apps/backup-system/backup-checks/scripts/hermes_capture.py verify-mirror "$PRIVATE/proof" "$PRIVATE/receipt" "$PRIVATE/recovered"`. A retry of an older freeze cannot confirm the newer capture. Wait for a later verified freeze if needed.
+[Stage a receipt-pinned B2 generation](../../operations/velero-recovery.md#select-a-verified-b2-generation)
+and [connect read-only to its workstation repository](../../operations/velero-recovery.md#restore-a-workstation-file-from-b2)
+using fresh private Kopia configuration and cache paths. Use the expected
+local generation for a drill. If the cluster and logs were lost, list
+the available exports and choose the intended recovery point by UTC time.
+From the repository root, set `GENERATION` to its exact 32-character ID.
+
+```sh
+kopia snapshot list --all --show-identical --json | jq -r '
+  .[] | select(.source == {"host":"hermes","userName":"documents","path":"/work/export"})
+  | [.tags["tag:utc"], .tags["tag:generation"]] | @tsv'
+capture=apps/backup-system/backup-checks/scripts/hermes_capture.py
+python3 "$capture" read-proof "$GENERATION" > "$PRIVATE/mirror-proof" &&
+  python3 "$capture" verify-mirror "$PRIVATE/mirror-proof" "$PRIVATE/receipt" "$PRIVATE/recovered"
+```
+
+Use an unused output path. For captures predating stored proofs, pass the
+privately saved Job JSON line as the proof to `verify-mirror`. Never infer
+verification time from snapshot time. If either snapshot is missing,
+choose another complete pair for recovery. An older pair cannot confirm
+a newer capture. After a mirror retry wait for a later freeze if needed.
 
 Inspect the recovered ZIP on an isolated fresh guest with the gateway stopped. Confirm the test document, conversation, memory, custom skill, model settings and disabled schedule. Check for absence of test credentials, browser state and linked project content. Restore Documents to the daily user's Documents directory and the other selected files to a fresh private Hermes home, preserving ownership. Leave projects untouched. Verify fresh sign-ins are required for Hermes, Codex and Chromium before resuming the single gateway and reviewing schedules.
 
@@ -38,7 +65,9 @@ Preserve `nous.guest: false`, Webapp networking, approvals and fallback
 defaults. Leave both provider stores and the old Webapp registration out of
 the restore. Reuse the [dashboard client ID](../workstations/hermes.md#one-gateway-for-mac-and-phone)
 from Portal. Reinstall trusted plugins separately. The export excludes
-plugin directories and private plugin settings.
+plugin directories and private plugin settings. Review the
+[owner checklist](../workstations/hermes.md#owner-settings-and-plugins)
+before resuming ordinary work.
 
 For an offline check, hide the active home directory and projects mount.
 Use a private network namespace, an empty Codex home and a fresh browser

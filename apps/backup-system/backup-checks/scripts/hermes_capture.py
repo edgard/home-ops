@@ -159,7 +159,7 @@ def kopia(*args):
     return json.loads(subprocess.check_output(["kopia", *args, "--json"]))
 
 
-def matches(generation):
+def matches(generation, tag="generation"):
     require(re.fullmatch("[a-f0-9]{32}", generation), "Invalid generation")
     return kopia(
         "snapshot",
@@ -167,8 +167,26 @@ def matches(generation):
         "--all",
         "--show-identical",
         "--incomplete",
-        f"--tags=generation:{generation}",
+        f"--tags={tag}:{generation}",
     )
+
+
+def read_proof(generation):
+    snapshots = matches(generation, "hermes-proof")
+    require(len(snapshots) == 1, "Missing or duplicate capture proof")
+    snapshot = snapshots[0]
+    root = snapshot["rootEntry"]
+    require(
+        snapshot["source"] == dict(SOURCE, path="/work/proof.json")
+        and not snapshot.get("incomplete")
+        and root["type"] == "f"
+        and 0 < root["size"] <= 1024
+        and re.fullmatch("[a-z0-9]+", root["obj"]),
+        "Invalid capture proof snapshot",
+    )
+    proof = json.loads(subprocess.check_output(["kopia", "show", root["obj"]]))
+    require(proof["generation"] == generation, "Wrong proof generation")
+    return proof
 
 
 def verify(proof, output):
@@ -211,7 +229,20 @@ def capture(directory, first, output):
     )
     proof = dict(tags, id=created["id"])
     verify(proof, output)
-    return dict(proof, verified=int(datetime.now(UTC).timestamp()))
+    proof["verified"] = int(datetime.now(UTC).timestamp())
+    # Keep the verification time in the mirrored repository, outside the export.
+    path = output.with_name("proof.json")
+    with path.open("x") as stream:
+        json.dump(proof, stream)
+    kopia(
+        "snapshot",
+        "create",
+        "--force-hash=100",
+        f"--tags=hermes-proof:{proof['generation']}",
+        str(path),
+    )
+    require(read_proof(proof["generation"]) == proof, "Capture proof mismatch")
+    return proof
 
 
 def verify_mirror(proof, receipt, output):
@@ -231,9 +262,13 @@ if __name__ == "__main__":
                 capture(Path("/work/export"), Path("/first.json"), Path("/work/verify"))
             )
         )
+    elif len(sys.argv) == 3 and sys.argv[1] == "read-proof":
+        print(json.dumps(read_proof(sys.argv[2])))
     elif len(sys.argv) == 5 and sys.argv[1] == "verify-mirror":
         evidence, receipt, output = map(Path, sys.argv[2:])
         verify_mirror(json.loads(evidence.read_bytes()), receipt.read_text(), output)
         print("Verified the exact generation in the selected mirror")
     else:
-        sys.exit("Use capture or verify-mirror PROOF RECEIPT NEW_DIRECTORY")
+        sys.exit(
+            "Use capture, read-proof GENERATION or verify-mirror PROOF RECEIPT NEW_DIRECTORY"
+        )
