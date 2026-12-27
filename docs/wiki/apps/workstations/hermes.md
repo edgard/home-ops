@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `070bc9ae` and this revision.
+Status: current. Reviewed against: `7cf299c2` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -21,6 +21,29 @@ For a persistent stop, disk work or cold handoff, set `Halted` in Git.
 Use `Manual` for controlled starts during first enrollment or recovery.
 The [daily SSD capture](../backup-system/backup-checks.md#hermes-ssd-export)
 needs a fresh export after each boot. Suspend it before a planned stop.
+
+## Prepare the operator Mac
+
+Follow the [tool setup](../../agent-workflow.md#local-setup). Install
+`virtctl` for the Mac's architecture from the [KubeVirt release](https://github.com/kubevirt/kubevirt/releases)
+matching the operator. Check the asset SHA-256 against its release digest
+and compare client and server with `virtctl version`. Select the verified
+`admin@homelab` context before using the commands below.
+
+Keep a private recovery directory such as `~/.talos` (0700, files 0600)
+and a separate encrypted copy off the node and Mac. Keep the operator key
+recoverable separately. Record the following outside Git.
+
+- In `hermes-storage.json` save `dataset`, `datasetGUID`, `rootUUID`,
+  `projectsUUID`, `rootClaimUID` and `projectsClaimUID` from verified
+  admission. Record the PV UIDs too. Compare the bindings with
+  `kubectl -n workstations get pvc -o yaml` and
+  `kubectl get pv hermes-root hermes-projects -o yaml`. Refresh only after
+  checking a deliberate replacement. Retain the previous record.
+- Keep the [owner checklist](#owner-settings-and-plugins), SSH configuration
+  and verified host key with these records. Keep each recovery drill's
+  [capture proof and mirror receipt](../backup-system/backup-checks.md#confirm-the-offsite-generation)
+  together in a dated private directory.
 
 ## Admit the disks
 
@@ -47,7 +70,8 @@ Verify the host and kubelet mounts. For an existing dataset set
 Use an empty location for a new disk. For retained media substitute the
 original GPT disk UUID or projects ext4 UUID independently. For a rehearsal
 use the separate `hermes-smoke` namespace, smoke PV names and smoke directories
-as described in the launch checks. Remove those fixtures before production.
+as described in the [disposable rehearsal](../../operations/hermes-launch.md#rehearse-on-disposable-disks).
+Remove those fixtures before production.
 
 ```sh
 .venv/bin/ansible-playbook ansible/playbooks/hermes-storage.yml \
@@ -89,7 +113,7 @@ Only after both bindings and the disposable failure cases pass, change
 `virtctl -n workstations start hermes`. Attach `virtctl -n workstations console hermes`
 to verify the ED25519 host fingerprint printed by cloud-init. Forward SSH
 with `kubectl -n workstations port-forward service/hermes 2222:22`.
-Use `127.0.0.1` port 2222 with the same operator key.
+Keep that forward open in a separate terminal.
 
 If the console is already at the login prompt, read the fingerprint from
 the current launcher's serial log. Require an exact match before accepting
@@ -98,13 +122,36 @@ the key. The login banner alone cannot establish trust.
 ```sh
 kubectl -n workstations logs -l kubevirt.io=virt-launcher -c guest-console-log --tail=-1 \
   | grep 'SHA256:.*(ED25519)'
-ssh-keyscan -p 2222 -t ed25519 127.0.0.1 2>/dev/null | ssh-keygen -lf -
+umask 077
+ssh-keyscan -p 2222 -t ed25519 127.0.0.1 2>/dev/null | \
+  awk '$2 == "ssh-ed25519" {print "hermes-workstation", $2, $3}' > ~/.talos/hermes-candidate
+ssh-keygen -lf ~/.talos/hermes-candidate
 ```
 
-Wait for cloud-init. Check the SSH host key against the console before trusting
-it, including after any rebuild. On the Mac, use a concrete SSH host alias
-`hermes` for the forwarded port and the key authorized by cloud-init. Use
-`debian` for provisioning only. Keep the projects filesystem UUID from disk
+Only after matching the console fingerprint, rename that exact candidate
+to `~/.talos/hermes-known-hosts`. Preserve any previous pin and investigate
+unexpected changes. For a replacement OS also [repin SFTP](../backup-system/backup-checks.md#hermes-ssd-export)
+before resuming capture. Save this as `~/.talos/hermes-ssh.conf`, substituting
+the private key matching `PUBLIC_KEY_FILE`.
+
+```sshconfig
+Host hermes
+    HostName 127.0.0.1
+    Port 2222
+    User hermes
+    IdentityFile ~/.ssh/OPERATOR_KEY
+    IdentitiesOnly yes
+    HostKeyAlias hermes-workstation
+    UserKnownHostsFile ~/.talos/hermes-known-hosts
+    StrictHostKeyChecking yes
+```
+
+Add `Include ~/.talos/hermes-ssh.conf` before wildcard settings in
+`~/.ssh/config` or pass `-F ~/.talos/hermes-ssh.conf` to SSH and export
+`ANSIBLE_SSH_COMMON_ARGS="-F $HOME/.talos/hermes-ssh.conf"` in the
+provisioning shell. Check the effective host, port and key with `ssh -G hermes`
+using the same options. Use `debian` for provisioning only.
+Keep the projects filesystem UUID from disk
 admission and set `PUBLIC_KEY_FILE` to an absolute path to the operator's
 OpenSSH `.pub` file. Run from the repository root after `task deps`.
 
@@ -183,6 +230,26 @@ Use **Capabilities → Plugins** to browse or install plugins. Review the
 [plugin source and requested capabilities](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/desktop.md#L888-L923)
 before installation. Plugin code can use the workstation account's files
 and credentials. Keep the profile and plugin directories owned by `hermes`.
+
+After changing approvals or plugins, refresh a private checklist on the
+Mac. This records names and a preference only. Keep plugin credentials
+separate. Use the verified SSH alias or add the `-F` option above.
+
+```sh
+umask 077
+ssh hermes python3 -B - > ~/.talos/hermes-owner.new <<'PY' &&
+import json, yaml
+from pathlib import Path
+c = yaml.safe_load((Path.home() / ".hermes/config.yaml").read_text())
+print(json.dumps({"approval_mode": c["approvals"]["mode"], "enabled_plugins": c.get("plugins", {}).get("enabled", [])}, indent=2))
+PY
+  mv ~/.talos/hermes-owner.new ~/.talos/hermes-owner.json
+```
+
+After a fresh restore, compare the checklist with the Webapp, reinstall
+missing trusted plugins and review each plugin's access. Reapply the
+preferred approval mode explicitly only after review. A prior `off`
+setting should never disable prompts automatically on a new installation.
 
 ### Independent model sessions
 
@@ -400,6 +467,7 @@ If unreachable, record the last verified snapshot and mirror instead of
 claiming a final capture. Disable the guest's tailnet device and credentials
 as needed. Keep shared backups, other workstation alerts and Dot running.
 
+For either disk loss, first [replace only the failed disk](../../operations/hermes-launch.md#replace-one-lost-disk).
 After SSD loss rebuild Debian, restore a [checked export](../backup-system/backup-checks.md#hermes-ssd-export)
 with services stopped, repeat the [model sign-ins](#independent-model-sessions)
 and configure the [Webapp client](#one-gateway-for-mac-and-phone). After projects loss keep the SSD,

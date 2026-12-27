@@ -1,7 +1,7 @@
 # Hermes launch checks
 
 Purpose: keep a missing or misidentified disk from being created or used on a VM start.
-Status: current. Reviewed against: `1e93e73c` and this revision.
+Status: current. Reviewed against: `7cf299c2` and this revision.
 
 ## What protects a start
 
@@ -63,18 +63,93 @@ Verify zero launchers and no other writers before inspecting storage.
 Reconcile the mount source against the enrolled physical disk and dataset.
 Never replace expected IDs with the values from an unexplained mount.
 
-Before admitting real disks, exercise Manual and Always starts on disposable
-bound claims. Check missing, truncated, swapped and incorrectly mounted
-images. Record the rejection, unstarted compute container and unchanged
-file metadata and sampled content. Confirm a valid pair boots and shuts
-down. Clean up only the disposable resources.
+## Replace one lost disk
 
-Use the same VM and claim names in `hermes-smoke` with
-`hermes-smoke-root` and `hermes-smoke-projects` as the PV names. Keep the
-test VM disconnected and use empty cloud-init data. Copy the immutable
-check script to that namespace. The storage playbook's `hermes-smoke`
-selection uses a `smoke` subdirectory on each filesystem. Use only these
-fixtures to test faults. Never change a real guest image to exercise a failure.
+Use this only for confirmed loss. A missing mount, changed device name or
+failed check alone is insufficient. If both images survive, use their
+recorded UUIDs for [disk admission](../apps/workstations/hermes.md#admit-the-disks).
+
+1. Follow the [stop procedure](../apps/workstations/hermes.md#stop-or-recover).
+   Verify Git and Argo agree on `Halted`, all VMIs and launchers are gone
+   and no other writer or upgrade is active. Verify both PVs use `Retain`.
+   Save claim and PV UIDs, paths and the identity map privately. Compare the
+   physical mounts, dataset GUID and surviving UUID with off-node records.
+2. Take the [storage lock](velero-recovery.md#coordinate-cold-storage-operations)
+   for manual changes. If the lost disk is still bound, delete only its
+   verified `workstations` PVC. Wait for its PV to be `Released` with the
+   old claim UID. Delete only that PV object. Never clear `claimRef` or
+   remove finalizers. Let Argo recreate the claim. Require a new UID,
+   `Pending` and no matching PV. If already pending without a PV, skip
+   deletion. Stop on any unexpected binding.
+3. Preserve any remnants separately. The [disk helper](../../../ansible/roles/platform/files/hermes-disk.sh)
+   requires the lost disk's child directory to be absent on verified storage.
+   Leave its parent mount and the surviving image, claim and PV intact.
+   Remove only the saved, now stale `workstations/hermes-disk-identity`
+   ConfigMap after rechecking its UID. Release only your lock UID before
+   running the playbook, which acquires its own lock.
+4. If the projects dataset itself was lost, verify the pool and absence
+   of that dataset before repeating `layout` with `hermes_dataset=new`.
+   Record its new GUID. Run [admission](../apps/workstations/hermes.md#admit-the-disks)
+   with `new` only for the lost disk.
+   For example, after projects loss use `hermes_root=$ROOT_UUID` and
+   `hermes_projects=new` for `prepare`. Record the replacement UUID, then
+   `bind` with both UUIDs. Verify the [new immutable map and bindings](../../../ansible/roles/platform/files/hermes.py)
+   and unchanged surviving UIDs before starting.
+5. With a retained OS follow [isolated recovery](velero-recovery.md#keep-workstation-storage-separate).
+   Update the [projects mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
+   with the new ext4 UUID before resuming work and re-clone repositories.
+   With a new SSD, provision Debian and restore the verified SSD export.
+
+## Rehearse on disposable disks
+
+Run before binding production storage. The [admission helper](../../../ansible/roles/platform/files/hermes.py)
+rejects overlapping PVs. Keep production `Halted` and both real claims
+unbound. Use a new `hermes-smoke` namespace and temporary manifests outside
+the checkout. Stop if smoke resources or directories already exist.
+
+1. Copy the [root](../../../apps/workstations/hermes/manifests/hermes-root.pvc.yaml)
+   and [projects](../../../apps/workstations/hermes/manifests/hermes-projects.pvc.yaml)
+   claims and the [check ConfigMap](../../../apps/workstations/hermes/manifests/guard-script.yaml)
+   into that namespace. Keep their names. Set the claims' `spec.volumeName`
+   to `hermes-smoke-root` and `hermes-smoke-projects` respectively.
+2. Copy the [VM](../../../apps/workstations/hermes/values.yaml) from
+   `rawResources.hermes.manifest`. Set `metadata.name: hermes`, namespace
+   `hermes-smoke` and `spec.runStrategy: Halted`. Under `spec.template.spec`
+   remove `networks` and `domain.devices.interfaces`, set `domain.devices.autoattachPodInterface`
+   to false and replace the cloud-init secret reference with inline
+   `userData: "#cloud-config\n{}"`. Create only these smoke objects.
+3. Run [prepare and bind](../apps/workstations/hermes.md#admit-the-disks)
+   with `hermes_namespace=hermes-smoke` both times. Use two new images,
+   then their recorded UUIDs. Save the claim and PV UIDs. Verify the paths are exactly
+   `/var/mnt/hermes/smoke` and `/var/mnt/dpool/hermes-projects/smoke`.
+4. Hold the [storage lock](velero-recovery.md#coordinate-cold-storage-operations)
+   during the drill and cleanup. Change one fixture at a time while stopped. Use a
+   temporary helper with only those two host directories mounted, running
+   as UID 107. Move each affected `disk.img` aside in its own directory
+   first. Keep originals intact. Remove the helper before starting.
+
+| Fault | Disposable fixture |
+| --- | --- |
+| Missing root | Leave the root image name absent. |
+| Truncated projects | Create a 4 KiB file under the projects image name. |
+| Swapped disks | Put a sparse copy of each original under the opposite image name. |
+| Wrong identity | Create a same-size sparse ext4 projects image with a different UUID. |
+| Wrong mount | Save the smoke identity data and recreate only that immutable smoke map with an incorrect `projectsPath`. This tests the path comparison without remounting the host. |
+
+For each fault record file absence or size, owner, modification time and
+sampled content hashes. Try `Manual` with `virtctl -n hermes-smoke start hermes`,
+then `Always` without a start command. Capture the failed check and verify
+`compute` never started. Return to `Halted` and wait for zero VMIs and
+launchers between attempts. Check the files remain unchanged. Restore the
+originals or map before the next fault. Confirm a valid pair boots and stops.
+
+For cleanup verify the smoke VM is stopped, helpers are gone and both PVs
+still reference the recorded smoke claims. In `hermes-smoke` delete the VM,
+claims and two guard maps. Verify both smoke PVs are `Released` with the old UIDs before
+deleting those PV objects. Remove only the two verified smoke images and
+their empty child directories. Remove the empty test namespace. Recheck
+that neither smoke PV remains and production storage is unchanged. Release
+only your lock UID.
 
 ## Sources
 

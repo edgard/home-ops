@@ -1,5 +1,7 @@
 ---
 - name: Require the expected guest and explicit storage and access inputs
+  tags:
+    - hermes_projects
   ansible.builtin.assert:
     that:
       - ansible_facts.distribution == "Debian"
@@ -16,6 +18,8 @@
 
 - name: Verify the two disks before provisioning
   ansible.builtin.import_tasks: projects.yml
+  tags:
+    - hermes_projects
 
 - name: Keep the DHCP resolver for internet and cluster DNS
   vars:
@@ -82,6 +86,8 @@
   changed_when: false
 
 - name: Grant access to the verified projects filesystem
+  tags:
+    - hermes_projects
   ansible.builtin.file:
     path: /srv/projects
     state: directory

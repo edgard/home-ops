@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `691df7b4` and this revision.
+Status: current. Reviewed against: `7cf299c2` and this revision.
 
 ## Keep workstation storage separate
 
@@ -13,20 +13,95 @@ For existing bindings, verify the VM is stopped and the committed desired
 state is `Halted`. Check the physical disks and claim UIDs independently
 before a deliberate start. Do not use Velero to create replacement images.
 
-For a retained OS, first rule out any previous instance. While stopped,
-use an offline rescue environment to block the Hermes user manager,
-including the gateway, `hermes-screen.service`, user timers and rootless
-Docker. Mask Tailscale, cron and the export timer on the
-retained system. Inspect enabled user services and schedules. Disconnect
-the VM interface in Git and set `autoattachPodInterface: false` for the
-first isolated boot. Require a working rescue console before proceeding.
-Confirm only loopback is present and no jobs are running. With lingering
-enabled, systemd can create `/run/user/<uid>` even when the user manager
-is masked. Check `systemctl show "user@$(id -u hermes).service" -p LoadState -p ActiveState`
-and `ps -u hermes` to verify the manager is inactive and no user processes
-are running. Restore the network and SSH access first, verify the host key and projects UUID, then
-enable one gateway. Resume schedules only after checking for duplicate
-work. Verify a new [capture and mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export).
+### Rescue a retained Hermes OS
+
+Follow the [stop procedure](../apps/workstations/hermes.md#stop-or-recover).
+Rule out a previous instance and suspend only the Hermes capture. With
+the [VM](../../../apps/workstations/hermes/values.yaml) `Halted` in Git,
+remove `interfaces` and `networks` and set `domain.devices.autoattachPodInterface: false`.
+Wait for sync and zero VMIs and launchers. [Admit both disks](../apps/workstations/hermes.md#admit-the-disks)
+with their recorded identities. Keep both [launcher guards](hermes-launch.md)
+and both claims intact. Switch only to `Manual` in Git and verify the
+disconnected template after sync.
+
+The [guest](../../../ansible/roles/hermes_guest/tasks/main.yml) uses SSH keys.
+Its console login prompt cannot accept one. Restrict console access to the
+operator. Rehearse interrupting GRUB on a disposable guest first. If you
+cannot do that reliably, keep Hermes halted and use trusted offline rescue
+media. Even without a NIC, normal boot can run local jobs.
+
+1. Run `virtctl -n workstations start hermes --paused`. Once paused, open
+   `virtctl -n workstations vnc hermes` and, for serial GRUB, `virtctl -n workstations console hermes`.
+   In another terminal run `virtctl -n workstations unpause vmi hermes`.
+   Interrupt GRUB, press **e**, append `init=/bin/bash systemd.debug-shell=1`
+   to the `linux` line and boot with **Ctrl+X**. These [Debian init](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html)
+   and [debug shell](https://www.debian.org/releases/trixie/release-notes/upgrading.en.html#debug-shell-during-boot-using-systemd)
+   options give root access for this boot only. Never save them or enable
+   `debug-shell.service` persistently.
+2. Verify Bash is PID 1 with `echo "$$"`. Review enabled services and schedules.
+   Record existing masks and enablement. Stop on any unexpected state or
+   command failure. The [export timer](../../../ansible/roles/hermes_backup/tasks/main.yml)
+   is a local file where [systemctl mask](https://manpages.debian.org/trixie/systemd/systemctl.1.en.html)
+   needs a symlink. Verify the hold path is unused and preserve that file.
+
+   ```sh
+   mount -o remount,rw /
+   cd /etc/systemd/system
+   mv -nT hermes-export.timer hermes-export.timer.hold
+   manager="user@$(id -u hermes).service"
+   systemctl --root=/ mask "$manager" tailscaled.service cron.service hermes-export.timer
+   ls -l "$manager" tailscaled.service cron.service hermes-export.timer
+   ```
+
+   Require all four links to point to `/dev/null`. Masking the manager blocks
+   the gateway, desktop, user timers and rootless Docker. Leave SSH enabled.
+   Run `cd /`, `sync`, `mount -o remount,ro /` and `exec /sbin/init`.
+3. On the VNC console send **Ctrl+Alt+F9**. Once boot settles, check
+
+   ```sh
+   ip -br link
+   systemctl show -p Id -p LoadState -p ActiveState "user@$(id -u hermes).service" \
+     tailscaled.service cron.service hermes-export.timer
+   ps -u hermes
+   lsblk -o NAME,SERIAL,FSTYPE,UUID,MOUNTPOINTS
+   /usr/local/bin/hermes-check-projects
+   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+   ssh-keygen -lf /home/debian/.ssh/authorized_keys
+   ```
+
+   Require only loopback, all four units masked and inactive, no Hermes
+   processes, both disk serials, the admitted projects UUID and expected
+   host and operator fingerprints. Lingering can still create `/run/user/<uid>`.
+   Require a passing mount check unless projects was deliberately replaced.
+   For a new UUID expect the old check to fail and require an empty, unmounted
+   `/srv/projects`. Use `systemctl poweroff` and wait for the VMI and launcher
+   to disappear. Keep the NIC disconnected on any unexpected result.
+4. Restore the original network, fixed MAC and ports in Git, remove
+   `autoattachPodInterface: false` and keep `Manual`. After sync start
+   normally. Use [forwarded SSH](../apps/workstations/hermes.md#provision-the-guest)
+   as `debian`, matching the host fingerprint before connecting. Confirm
+   `debug-shell.service` is inactive. Keep all four masks in place.
+
+   For a new projects UUID, repeat the guest provisioning command with the
+   new UUID and append `--tags hermes_projects`. This [restricted run](../../../ansible/roles/hermes_guest/tasks/main.yml)
+   checks both disks, [updates the mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
+   and grants access without starting the user manager. Require
+   `hermes-check-projects` to pass before proceeding. Return to disconnected
+   rescue on failure.
+5. In `sudo -i`, undo only this recovery's masks. Run
+   `systemctl unmask tailscaled.service` and `systemctl enable --now tailscaled.service`.
+   Verify private access as `debian`. Check for duplicate
+   work and review Hermes routines, container restart policies and user
+   timers **before** releasing the manager. Run
+   `systemctl unmask "user@$(id -u hermes).service"` then
+   `systemctl start "user@$(id -u hermes).service"`. Verify
+   [one gateway and desktop](../apps/workstations/hermes.md#upgrade-and-recover).
+   Unmask `cron.service` and start it only if previously enabled.
+   In `/etc/systemd/system`, run
+   `systemctl unmask hermes-export.timer`, `mv -nT hermes-export.timer.hold hermes-export.timer`,
+   `systemctl daemon-reload` and `systemctl enable --now hermes-export.timer`.
+   Require a fresh [capture and verified mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export)
+   before restoring `Always`.
 
 ## Select a recovery point
 
@@ -380,6 +455,8 @@ interruption, start again with another new destination.
 
 ## Sources
 
+- [KubeVirt paused start](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/virtctl/vm/start.go) and [unpause commands](https://kubevirt.io/user-guide/user_workloads/lifecycle/#pausing-and-unpausing-a-virtual-machine) for controlling early boot
+- [Hermes disconnected boot drill](https://github.com/edgard/home-ops/pull/685) for the isolation and SSH checks
 - [Forgejo recovery verifier](../../../apps/selfhosted/forgejo/recovery/verifier.pod.yaml)
 - [Platform foundation](../../../ansible/roles/platform/tasks/bootstrap.yml) and [handoff storage checks](../../../ansible/roles/platform/tasks/verify_storage.yml)
 - [Production chart values](../../../apps/backup-system/velero/values.yaml) and [recovery overlay](../../../apps/backup-system/velero/recovery-values.yaml)
