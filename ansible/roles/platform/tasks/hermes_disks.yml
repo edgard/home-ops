@@ -8,6 +8,11 @@
       - hermes_root is match(platform_uuid) or (hermes_operation == 'prepare' and hermes_root == 'new')
       - hermes_projects is match(platform_uuid) or (hermes_operation == 'prepare' and hermes_projects == 'new')
 
+# mounts <ssd count> <ssd device> <source> <pool device> <projects device> <host IDs> <kubelet IDs>
+- name: Save the original host and kubelet mount identities
+  ansible.builtin.set_fact:
+    platform_views: "{{ (platform_helper_log.stdout_lines | last).split() }}"
+
 - name: Check both images and reserve them only for the current claims
   vars:
     platform_root_dir: "{{ 'smoke' if hermes_namespace == 'hermes-smoke' else 'root' }}"
@@ -15,15 +20,21 @@
     platform_disk_client:
       - "{{ ansible_python_interpreter }}"
       - "{{ role_path }}/files/hermes.py"
+    platform_disk_kubectl:
+      - kubectl
+      - --kubeconfig
+      - "{{ kubeconfig_path }}"
+      - --context
+      - "{{ kube_context }}"
+      - -n
+      - kube-system
+    platform_disk_meta: "{{ (platform_disk_pod.stdout | from_json).metadata }}"
+    platform_disk_plan: "{{ platform_admission.stdout | from_json }}"
   environment:
-    KUBECONFIG: "{{ kubeconfig_path }}"
-    KUBE_CONTEXT: "{{ kube_context }}"
-    HERMES_NAMESPACE: "{{ hermes_namespace }}"
     ROOT_ID: "{{ hermes_root }}"
     PROJECTS_ID: "{{ hermes_projects }}"
     DATASET_GUID: "{{ hermes_dataset }}"
-    BOOT: "{{ platform_target_nodes.resources[0].status.nodeInfo.bootID }}"
-    LOCK_UID: "{{ (platform_recovery_lock.stdout | from_json).metadata.uid }}"
+    RESCUE: "{{ hermes_rescue | default(false) | bool | lower }}"
   block:
     - name: Verify the guest, current claims, lock, other writers and capacity commitments
       ansible.builtin.command:
@@ -32,63 +43,85 @@
       register: platform_admission
       changed_when: false
 
-    - name: Prepare or verify offline images independently
-      ansible.builtin.include_tasks: hermes_helper.yml
+    - name: Keep the same disk mounts between inspection and publication
+      ansible.builtin.command:
+        argv: "{{ platform_disk_kubectl + ['create', '-f', '-', '-o', 'json'] }}"
+        stdin: "{{ lookup('template', 'hermes-disks.yml.j2') }}"
+      register: platform_disk_pod
+      changed_when: true
+
+    - name: Wait for the disk helper
+      ansible.builtin.command:
+        argv: "{{ platform_disk_kubectl + ['wait', 'pod/' + platform_disk_meta.name, '--for=condition=Ready', '--timeout=120s'] }}"
+      changed_when: false
+
+    - name: Verify both disks and stage only requested images
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_disk_kubectl + ['exec', platform_disk_meta.name, '--', 'bash', '/tmp/hermes-disk.sh',
+             hermes_operation, platform_disk_plan.ephemeral | string, platform_disk_plan.thin | string] }}
+      register: platform_disk_receipt
+      changed_when: hermes_root == 'new' or hermes_projects == 'new'
+
+    - name: Show only the verified disk identities
+      ansible.builtin.debug:
+        msg: "{{ platform_disk_receipt.stdout_lines | select('match', '^disk ') | list }}"
+
+    - name: Install only the public SSH key for first boot
+      when: hermes_operation == 'bind' and hermes_namespace == 'workstations'
       vars:
-        platform_helper: hermes-disks.yml.j2
-        platform_disk_plan: "{{ platform_admission.stdout | from_json }}"
-
-    - name: Repair neither files nor existing PVs during binding
-      when: hermes_operation == 'bind'
+        platform_ssh_key: "{{ lookup('file', hermes_guest_public_key_file) }}"
+      no_log: true
       block:
-        - name: Install only the public SSH key for first boot
-          when: hermes_namespace == 'workstations'
+        - name: Check the operator public key
+          ansible.builtin.assert:
+            that:
+              - hermes_guest_public_key_file is match('^/.+[.]pub$')
+              - platform_ssh_key is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256) [A-Za-z0-9+/=]+( [^\n]*)?$')
+
+        - name: Supply a fixed NoCloud document for Debian
           vars:
-            platform_ssh_key: "{{ lookup('file', hermes_guest_public_key_file) }}"
-          no_log: true
-          block:
-            - name: Check the operator public key
-              ansible.builtin.assert:
-                that:
-                  - hermes_guest_public_key_file is match('^/.+[.]pub$')
-                  - platform_ssh_key is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256) [A-Za-z0-9+/=]+( [^\n]*)?$')
+            platform_userdata: |
+              #cloud-config
+              ssh_pwauth: false
+              disable_root: true
+              ssh_authorized_keys:
+                - {{ platform_ssh_key.split()[:2] | join(' ') }}
+              runcmd:
+                - ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub > /dev/ttyS0
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig_path }}"
+            context: "{{ kube_context }}"
+            state: present
+            definition:
+              apiVersion: v1
+              kind: Secret
+              metadata:
+                name: hermes-cloud-init
+                namespace: workstations
+              immutable: true
+              data:
+                userdata: "{{ platform_userdata | b64encode }}"
 
-            - name: Supply a fixed NoCloud document for Debian
-              vars:
-                platform_userdata: |
-                  #cloud-config
-                  ssh_pwauth: false
-                  disable_root: true
-                  ssh_authorized_keys:
-                    - {{ platform_ssh_key.split()[:2] | join(' ') }}
-                  runcmd:
-                    - ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub > /dev/ttyS0
-              kubernetes.core.k8s:
-                kubeconfig: "{{ kubeconfig_path }}"
-                context: "{{ kube_context }}"
-                state: present
-                definition:
-                  apiVersion: v1
-                  kind: Secret
-                  metadata:
-                    name: hermes-cloud-init
-                    namespace: workstations
-                  immutable: true
-                  data:
-                    userdata: "{{ platform_userdata | b64encode }}"
+    - name: Recheck the hold before each publication or binding
+      ansible.builtin.include_tasks: hermes_publish.yml
+      loop: >-
+        {{ ['bind'] if hermes_operation == 'bind' else
+           (['root'] if hermes_root == 'new' else []) + (['projects'] if hermes_projects == 'new' else []) }}
+      loop_control:
+        loop_var: platform_disk_action
 
-        - name: Recheck the lock and current VM state
-          ansible.builtin.include_tasks: workstation_idle.yml
-
-        - name: Reserve and verify both bindings and prepare the recovery record
-          ansible.builtin.command:
-            argv: "{{ platform_disk_client + [platform_helper_log.stdout_lines | last | split(' ') | last] }}"
-            chdir: "{{ repo_root }}"
-            stdin: "{{ platform_admission.stdout }}"
-          register: platform_binding
-          changed_when: true
-
-        - name: Show the private record path for the operator's 1Password update
-          ansible.builtin.debug:
-            msg: "Review and save the storage record from {{ platform_binding.stdout_lines | last }} in Homelab/hermes_recovery."
-          when: hermes_namespace == 'workstations'
+  always:
+    - name: Remove only the original disk helper
+      when: platform_disk_pod is defined and platform_disk_pod is succeeded and platform_disk_pod.stdout is defined
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        context: "{{ kube_context }}"
+        kind: Pod
+        namespace: kube-system
+        name: "{{ platform_disk_meta.name }}"
+        state: absent
+        wait: true
+        delete_options:
+          preconditions:
+            uid: "{{ platform_disk_meta.uid }}"

@@ -14,6 +14,12 @@
          | selectattr('name', 'equalto', 'hermes') | first }}
     platform_patch_args: "{{ talos_target_client + ['patch', 'mc', '--mode=no-reboot', '--patch', platform_directory_patch | to_nice_yaml] }}"
   block:
+    - name: Reject occupied targets in both views before changing Talos
+      ansible.builtin.include_tasks: hermes_helper.yml
+      vars:
+        platform_helper: hermes-layout.yml.j2
+        platform_before_patch: true
+
     - name: Require a no-reboot Talos preview
       ansible.builtin.command:
         argv: "{{ platform_patch_args + ['--dry-run'] }}"

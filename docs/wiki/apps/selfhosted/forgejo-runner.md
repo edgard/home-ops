@@ -1,7 +1,7 @@
 # Forgejo Runner
 
 Purpose: execute one trusted personal Linux job at a time with Docker and Buildx.
-Status: current. Reviewed against: `f8f30bde` and this revision.
+Status: current. Reviewed against: `39b5ae71` and this revision.
 
 ## Commission the runner
 
@@ -70,22 +70,39 @@ a cold cache. There is no runner PVC to restore.
   the new pod UID with the one recorded before the hold. Expect a cold
   cache even for previously saved keys. Require a disposable job and a
   second job that restores the new cache entry.
-- **Rotation and recovery.** Hold before rotation or server maintenance.
-  Revoke compromised or retired registrations. After production database
-  replacement, keep the server on loopback with routes and Service withdrawn.
-  Inventory eligible registrations by port forward. Remove restored managed
-  identities and stop on unknown ones or uncertain history. For an intended
-  runner create one fresh pair and verify delivery as above. Confirm superseded
-  registrations are rejected without polling. A retired or never commissioned
-  service must have no eligible runner. Keep access closed on partial delivery
-  or any mismatch. Reopen Git first, review pending work, resume polling last
-  and run a disposable job. An isolated drill never uses production runner
-  credentials.
+- **Rotation.** Hold before rotation or server maintenance. Revoke compromised
+  or retired registrations. Follow the [credential procedure](../../operations/secrets-maintenance.md#forgejo-runner-credentials)
+  to verify the replacement pair without polling. An isolated drill never
+  uses production runner credentials.
 - **Scaling.** Measure peak node usage and Git latency under builds. The
   sidecar budget covers nested jobs with separate Docker and containerd
   limits. Workspace and cache have independent limits. For future concurrency
   add a separate registration, pod, daemon and scratch space per slot. Never
   scale replicas against one token.
+
+### Recover after database replacement
+
+1. For a live restore, cold restore or rollback, keep polling disabled. Before
+   [cold handoff](../../architecture/gitops-delivery.md#forgejo-during-cold-recovery)
+   merge both holds and confirm every poller, including any outside the cluster,
+   is stopped. A runner needs no claim. Preserve the commissioned mapping and
+   the independent registration history.
+2. Before starting restored code, prove outbound traffic is blocked. Keep the
+   Service, both routes and mail off. Verify [server data and identity](../../operations/velero-recovery.md#resume-forgejo)
+   on loopback. Compare accounts, sessions, tokens, SSH and deploy keys,
+   integrations, hooks and all eligible runner registrations with independent
+   pre-loss records and subsequent revocations. Stop on unknown access, missing
+   records or an uncertain fence.
+3. Revoke obsolete access again and verify rejection. Remove restored managed
+   registrations. For a commissioned runner, create one fresh owner registration,
+   verify the delivered UUID and token together and confirm that only the fresh
+   pair succeeds without polling. A retired or never commissioned runner
+   must have no eligible registration. Keep access closed on any mismatch.
+4. Review hooks, pending deliveries and queued or interrupted jobs. Cancel or
+   quarantine unsafe work before allowing outbound effects or reopening routes.
+   Restore Git first and verify HTTPS and SSH. Keep mail off through initial
+   release. Recheck the queue, then **resume the commissioned runner last**
+   in a separate PR. Confirm one online runner and one completed disposable job.
 
 ## Local compatibility results
 

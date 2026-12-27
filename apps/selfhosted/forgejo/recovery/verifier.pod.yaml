@@ -3,6 +3,8 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: forgejo-verifier
+  annotations:
+    k8tz.io/inject: "false"
 spec:
   restartPolicy: Never
   automountServiceAccountToken: false
@@ -16,6 +18,11 @@ spec:
         - "python3"
         - "/recovery/isolate.py"
       env:
+        - name: CONTROL_IPV4
+          valueFrom:
+            configMapKeyRef:
+              name: forgejo-evidence
+              key: CONTROL_IPV4
         - name: DRILL_NAMESPACE
           valueFrom:
             fieldRef:
@@ -77,12 +84,25 @@ spec:
       command:
         - "php"
         - "/recovery/check.php"
+      resources:
+        requests:
+          ephemeral-storage: 4Gi
       securityContext: *unprivileged
-      envFrom:
-        - configMapRef:
-            name: forgejo-evidence
+      env:
+        - name: PROBE_REPO_ID
+          valueFrom:
+            configMapKeyRef:
+              name: forgejo-evidence
+              key: PROBE_REPO_ID
+        - name: PROBE_SHA256
+          valueFrom:
+            configMapKeyRef:
+              name: forgejo-evidence
+              key: PROBE_SHA256
       volumeMounts:
         - *snapshot
+        - name: scratch
+          mountPath: /scratch
         - name: keys
           mountPath: /keys/SECRET_KEY
           subPath: SECRET_KEY
@@ -120,6 +140,9 @@ spec:
         - *keys
         - *runtime
   volumes:
+    - name: scratch
+      emptyDir:
+        sizeLimit: 4Gi
     - name: recovery
       configMap:
         name: forgejo-recovery

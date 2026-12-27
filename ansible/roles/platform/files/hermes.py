@@ -2,6 +2,7 @@
 
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -14,7 +15,10 @@ from kubernetes.utils.quantity import parse_quantity
 
 namespace = os.environ["HERMES_NAMESPACE"]
 smoke = namespace == "hermes-smoke"
-roots = ["/var/mnt/hermes", "/var/mnt/dpool/hermes-projects"]
+roots = [str(Path(directory).parent) for _, directory in WORKSTATION.values()]
+overlaps_pool = runpy.run_path(
+    str(Path(__file__).resolve().parents[1] / "filter_plugins/storage.py")
+)["overlaps_pool"]
 kubectl = ["kubectl", "--context", os.environ["KUBE_CONTEXT"], "--request-timeout=15s"]
 
 
@@ -33,15 +37,13 @@ def namespaced(kind, name):
 
 def install(obj):
     # A timeout may mean the object exists. Never apply or replace it on retry.
-    subprocess.run(
-        [*kubectl, "create", "-f", "-"],
+    return subprocess.check_output(
+        [*kubectl, "create", "-f", "-", "-o", "jsonpath={.metadata.uid}"],
         input=json.dumps(obj).encode(),
-        check=True,
-        stdout=subprocess.DEVNULL,
-    )
+    ).decode()
 
 
-def protect():
+def check_lock():
     lock = get("configmap", "platform-storage-lock", "-n", "kube-system")["metadata"]
     require(
         lock["uid"] == os.environ["LOCK_UID"] and not lock.get("deletionTimestamp"),
@@ -51,14 +53,69 @@ def protect():
         get("node", "homelab")["status"]["nodeInfo"]["bootID"] == os.environ["BOOT"],
         "Node rebooted",
     )
+
+
+def disconnected(spec):
+    template = spec["template"]["spec"]
+    devices = template["domain"]["devices"]
+    require(
+        devices.get("autoattachPodInterface") is False
+        and not devices.get("interfaces")
+        and not template.get("networks"),
+        "Disconnect the retained guest before binding",
+    )
+    require(
+        devices.get("autoattachSerialConsole") is True
+        and devices.get("logSerialConsole") is False,
+        "Attach the rescue serial console without logging",
+    )
+
+
+def check_rescue_guard():
+    source = subprocess.check_output(
+        ["git", "show", "HEAD:ansible/roles/platform/files/hermes-rescue.yaml"]
+    )
+    policy, binding = yaml.safe_load_all(source)
+    for expected in (policy, binding):
+        kind = expected["kind"]
+        live = get(kind.lower(), expected["metadata"]["name"])
+        meta = live["metadata"]
+        require(
+            meta.get("uid")
+            and not meta.get("deletionTimestamp")
+            and not meta.get("ownerReferences")
+            and "argocd.argoproj.io/tracking-id" not in meta.get("annotations", {})
+            and live["spec"] == expected["spec"],
+            f"Missing or changed independent Hermes rescue {kind}",
+        )
+        if expected is policy:
+            status = live.get("status", {})
+            require(
+                meta.get("generation")
+                and status.get("observedGeneration") == meta["generation"]
+                and status.get("typeChecking") in ({}, {"expressionWarnings": []})
+                and not status.get("conditions"),
+                "Unverified Hermes rescue policy status",
+            )
+
+
+def protect():
+    check_lock()
     vm = namespaced("vm", "hermes")
     require(
         vm["spec"]["runStrategy"] == "Halted"
+        and not vm["metadata"].get("deletionTimestamp")
+        and not vm["spec"].get("running")
         and vm["status"]["printableStatus"] == "Stopped"
+        and not vm["status"].get("created")
+        and not vm["status"].get("ready")
         and not vm["status"].get("stateChangeRequests")
         and not get("vmi", "-A")["items"],
         "Stop the guest",
     )
+    rescue = os.environ.get("RESCUE") == "true"
+    if rescue:
+        disconnected(vm["spec"])
     if not smoke:
         revision = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], text=True
@@ -80,13 +137,12 @@ def protect():
         source = subprocess.check_output(
             ["git", "show", "HEAD:apps/workstations/hermes/values.yaml"]
         )
-        require(
-            yaml.safe_load(source)["rawResources"]["hermes"]["manifest"]["spec"][
-                "runStrategy"
-            ]
-            == "Halted",
-            "Git must be Halted",
-        )
+        desired = yaml.safe_load(source)["rawResources"]["hermes"]["manifest"]["spec"]
+        require(desired["runStrategy"] == "Halted", "Git must be Halted")
+        if rescue:
+            disconnected(desired)
+    if rescue:
+        check_rescue_guard()
     for kind in ("mutatingadmissionpolicy", "validatingadmissionpolicy"):
         require(
             get(kind + "binding", "hermes-launch-check")["spec"]["policyName"]
@@ -108,50 +164,64 @@ def protect():
     return vm["metadata"]["uid"]
 
 
-def overlaps(path):
-    return any(
-        os.path.commonpath([os.path.normpath(path), r]) in (r, os.path.normpath(path))
-        for r in roots
-    )
-
-
-def usage():
+def usage(helper_uid=None):
     ephemeral = 0
-    for pod in get("pods", "-A")["items"]:
-        if pod["status"]["phase"] in ("Succeeded", "Failed"):
+    kinds = (
+        "pods,replicationcontrollers,deployments.apps,replicasets.apps,"
+        "statefulsets.apps,daemonsets.apps,jobs.batch,cronjobs.batch"
+    )
+    for obj in get(kinds, "-A")["items"]:
+        kind, meta, spec = obj["kind"], obj["metadata"], obj["spec"]
+        status = obj.get("status", {})
+        if kind == "Pod" and status.get("phase") in ("Succeeded", "Failed"):
             continue
-        spec = pod["spec"]
+        if kind == "Job" and any(
+            c["type"] in ("Complete", "Failed") and c["status"] == "True"
+            for c in status.get("conditions", [])
+        ):
+            continue
+        if kind == "CronJob":
+            spec = spec["jobTemplate"]["spec"]
+        if kind != "Pod":
+            spec = spec["template"]["spec"]
         containers = (
             spec["containers"]
             + spec.get("initContainers", [])
             + spec.get("ephemeralContainers", [])
         )
-        for container in containers:
-            ephemeral += parse_quantity(
-                container.get("resources", {})
-                .get("requests", {})
-                .get("ephemeral-storage", "0")
-            )
+        if kind == "Pod":
+            if helper_uid and meta["uid"] == helper_uid:
+                require(
+                    len(containers) == 1 and containers[0]["name"] == "prepare",
+                    "Unexpected disk helper consumer",
+                )
+                continue
+            for container in containers:
+                ephemeral += parse_quantity(
+                    container.get("resources", {})
+                    .get("requests", {})
+                    .get("ephemeral-storage", "0")
+                )
         for volume in spec.get("volumes", []):
             if (
-                pod["metadata"]["namespace"] == namespace
+                meta["namespace"] in ("workstations", "hermes-smoke")
                 and volume.get("persistentVolumeClaim", {}).get("claimName")
                 in WORKSTATION
             ):
                 raise SystemExit("Active claim consumer")
-            if "hostPath" in volume and overlaps(volume["hostPath"]["path"]):
-                for c in containers:
-                    for m in c.get("volumeMounts", []):
-                        if m["name"] == volume["name"]:
-                            require(
-                                m.get("readOnly")
-                                and not m.get("mountPropagation") == "Bidirectional",
-                                "Host writer: " + pod["metadata"]["name"],
-                            )
+            if "hostPath" in volume and any(
+                overlaps_pool(volume["hostPath"]["path"], m, roots)
+                for c in containers
+                for m in c.get("volumeMounts", [])
+                if m["name"] == volume["name"]
+            ):
+                raise SystemExit(
+                    f"Host writer: {kind} {meta['namespace']}/{meta['name']}"
+                )
     return int(ephemeral)
 
 
-def plan():
+def plan(helper_uid=None):
     require(namespace in ("workstations", "hermes-smoke"), "Unexpected namespace")
     vm = protect()
     pvcs = get("pvc", "-A")["items"]
@@ -163,7 +233,7 @@ def plan():
     )
     result = {
         "vm": vm,
-        "ephemeral": usage(),
+        "ephemeral": usage(helper_uid),
         "thin": int(thin),
         "volumes": [],
         "bindings": {},
@@ -238,12 +308,74 @@ def plan():
     for name, pv in pvs.items():
         for key in ("local", "hostPath"):
             path = pv["spec"].get(key, {}).get("path")
-            if path and overlaps(path):
+            if path and overlaps_pool(path, {}, roots):
                 require(
                     name in [v["metadata"]["name"] for v in result["volumes"]],
                     "Overlapping PV " + name,
                 )
     return result
+
+
+def check_helper(name, uid, *, host_pid=False):
+    pod = get("pod", name, "-n", "kube-system")
+    require(
+        pod["metadata"]["uid"] == uid
+        and not pod["metadata"].get("deletionTimestamp")
+        and pod["status"]["phase"] == "Running"
+        and pod["spec"]["nodeName"] == "homelab"
+        and pod["spec"].get("hostPID", False) is host_pid
+        and pod["spec"]["automountServiceAccountToken"] is False,
+        f"Storage helper changed: {name}",
+    )
+
+
+def recheck(before, action="check"):
+    current = plan(os.environ["HELPER_UID"])
+    require(
+        all(current[k] == before[k] for k in ("vm", "volumes", "bindings")),
+        "Claim, binding or guest changed",
+    )
+    # The disk helper's bind mounts can outlive a host or kubelet remount.
+    observer = os.environ["OBSERVER"]
+    check_helper(observer, os.environ["OBSERVER_UID"], host_pid=True)
+    receipt = subprocess.check_output(
+        [
+            *kubectl,
+            "exec",
+            "-n",
+            "kube-system",
+            observer,
+            "--",
+            "sh",
+            "-e",
+            "/tmp/hermes-layout.sh",
+        ],
+        text=True,
+    )
+    require(
+        receipt.splitlines()
+        == [f"hermes_dataset={os.environ['DATASET_GUID']}", os.environ["MOUNT_VIEWS"]],
+        "Dataset or host/kubelet mounts changed",
+    )
+    helper = os.environ["HELPER"]
+    check_helper(helper, os.environ["HELPER_UID"])
+    check_lock()
+    subprocess.run(
+        [
+            *kubectl,
+            "exec",
+            "-n",
+            "kube-system",
+            helper,
+            "--",
+            "bash",
+            "/tmp/hermes-disk.sh",
+            action,
+            str(current["ephemeral"]),
+            str(current["thin"]),
+        ],
+        check=True,
+    )
 
 
 def bind(before, source):
@@ -264,10 +396,13 @@ def bind(before, source):
     ]
     if known:
         require(
-            known[0]["immutable"] and known[0]["data"] == data,
+            known[0]["immutable"]
+            and not known[0]["metadata"].get("deletionTimestamp")
+            and known[0]["data"] == data,
             "Inspect conflicting disk identities",
         )
     else:
+        recheck(before)
         install(
             {
                 "apiVersion": "v1",
@@ -278,16 +413,12 @@ def bind(before, source):
             }
         )
     for volume in before["volumes"]:
-        current = plan()
-        require(
-            current["volumes"] == before["volumes"] and current["vm"] == before["vm"],
-            "Claim or guest changed",
-        )
-        if (
-            namespaced("pvc", volume["spec"]["claimRef"]["name"])["status"]["phase"]
-            == "Pending"
-        ):
-            install(volume)
+        claim = volume["spec"]["claimRef"]
+        disk = claim["name"].removeprefix("hermes-")
+        if disk + "PVUID" not in before["bindings"]:
+            recheck(before)
+            before["bindings"][disk + "PVUID"] = install(volume)
+            before["bindings"][disk + "ClaimUID"] = claim["uid"]
             # The PV can report Bound several seconds before the claim does.
             subprocess.run(
                 [
@@ -303,17 +434,11 @@ def bind(before, source):
                 check=True,
             )
 
-    after = plan()
-    require(
-        after["vm"] == before["vm"]
-        and after["volumes"] == before["volumes"]
-        and before["bindings"].items() <= after["bindings"].items()
-        and len(after["bindings"]) == 4,
-        "Expected two verified bindings on the original claims",
-    )
+    recheck(before)
+    require(len(before["bindings"]) == 4, "Expected two verified bindings")
     if not smoke:
         record = dict(
-            after["bindings"],
+            before["bindings"],
             dataset=data["projectsSource"],
             datasetGUID=os.environ["DATASET_GUID"],
             rootUUID=data["rootUUID"],
@@ -329,5 +454,10 @@ def bind(before, source):
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         print(json.dumps(plan()))
+    elif sys.argv[1] == "layout":
+        usage()
+        check_lock()
+    elif sys.argv[1] in ("root", "projects"):
+        recheck(json.load(sys.stdin), sys.argv[1])
     else:
         bind(json.load(sys.stdin), sys.argv[1])

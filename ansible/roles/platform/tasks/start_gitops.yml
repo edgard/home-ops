@@ -16,14 +16,33 @@
 
 - name: Require idle data before checking recovery evidence
   when: not platform_existing_root.resources
-  ansible.builtin.import_tasks: writers_absent.yml
+  ansible.builtin.import_tasks: first_release_idle.yml
 
 - name: Verify the physical pool, current storage owners and repository
   ansible.builtin.import_tasks: verify_storage.yml
 
+- name: Require the operator's master writer freeze for this restored revision
+  when: platform_verify_recovery
+  ansible.builtin.assert:
+    that: platform_recovery_document.frozen_master_sha | default('') == platform_bootstrap_revision
+    fail_msg: >-
+      Freeze all writers to master through handoff and record the full reviewed
+      commit as frozen_master_sha in the recovery evidence before release.
+
+- name: Verify committed Forgejo holds before releasing restored data
+  when: platform_verify_recovery
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_python_interpreter }}"
+      - "{{ role_path }}/files/forgejo_hold.py"
+      - "{{ platform_source_dir }}"
+  environment:
+    PYTHONPATH: "{{ repo_root }}"
+  changed_when: false
+
 - name: Require a writer-free target before first release
   when: not platform_existing_root.resources
-  ansible.builtin.import_tasks: writers_absent.yml
+  ansible.builtin.import_tasks: first_release_idle.yml
 
 - name: Recheck remote master immediately before first release
   when: not platform_existing_root.resources
@@ -39,3 +58,37 @@
 
 - name: Verify committed GitOps handoff and fresh application secrets
   ansible.builtin.include_tasks: handoff.yml
+
+# The ApplicationSet can fetch master independently after the root syncs.
+- name: Check the restored revision after child reconciliation
+  when: platform_verify_recovery
+  block:
+    - name: Read current root and child revisions together
+      kubernetes.core.k8s_info:
+        kubeconfig: "{{ kubeconfig_path }}"
+        context: "{{ kube_context }}"
+        api_version: argoproj.io/v1alpha1
+        kind: Application
+        namespace: argocd
+      register: platform_released_apps
+      timeout: 15
+      no_log: true
+
+    - name: Require the captured root and both Git inputs of every selfhosted child
+      vars:
+        platform_selfhosted: >-
+          {{ platform_source.paths | select('match', '^apps/selfhosted/[^/]+/app[.]yaml$')
+             | map('dirname') | map('basename') | list }}
+        platform_released_root: "{{ platform_released_apps.resources | selectattr('metadata.name', 'equalto', 'root') | list }}"
+      ansible.builtin.assert:
+        that:
+          - platform_released_root | length == 1
+          - platform_released_root[0] | platform_root_ready(platform_bootstrap_revision)
+          - >-
+            platform_released_apps.resources | platform_forgejo_revisions(
+              platform_selfhosted, platform_handoff_final_appset.resources[0].metadata.uid,
+              platform_repository_url, platform_bootstrap_revision)
+        fail_msg: Root is live. Keep master frozen and investigate missing or mismatched selfhosted revisions before resuming.
+
+    - name: Confirm master still names the frozen commit before accepting recovery
+      ansible.builtin.import_tasks: verify_remote_revision.yml

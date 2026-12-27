@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `6d3bdefb` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 ## Keep workstation storage separate
 
@@ -16,92 +16,56 @@ before a deliberate start. Do not use Velero to create replacement images.
 ### Rescue a retained Hermes OS
 
 Follow the [stop procedure](../apps/workstations/hermes.md#stop-or-recover).
-Rule out a previous instance and suspend only the Hermes capture. With
-the [VM](../../../apps/workstations/hermes/values.yaml) `Halted` in Git,
-remove `interfaces` and `networks` and set `domain.devices.autoattachPodInterface: false`.
-Wait for sync and zero VMIs and launchers. [Admit both disks](../apps/workstations/hermes.md#admit-the-disks)
-with their recorded identities. Keep both [launcher guards](hermes-launch.md)
-and both claims intact. Switch only to `Manual` in Git and verify the
-disconnected template after sync.
+Withdraw the route and admin grant, suspend the dedicated capture, confirm
+`Halted` in Git and wait for zero VMIs and launchers. Remove both `interfaces`
+and `networks` and set `domain.devices.autoattachPodInterface: false` in
+[the VM](../../../apps/workstations/hermes/values.yaml). Attach the unlogged
+serial console and install and test the [independent rescue guard](../architecture/storage.md#quarantine-a-retained-system)
+before disk work. Verify the synced spec. A disconnected NIC alone does not
+stop local work. **Never rely on
+interrupting GRUB to install the hold.**
 
-The [guest](../../../ansible/roles/hermes_guest/tasks/main.yml) uses SSH keys.
-Its console login prompt cannot accept one. Restrict console access to the
-operator. Rehearse interrupting GRUB on a disposable guest first. If you
-cannot do that reliably, keep Hermes halted and use trusted offline rescue
-media. Even without a NIC, normal boot can run local jobs.
-
-1. Run `virtctl -n workstations start hermes --paused`. Once paused, open
-   `virtctl -n workstations vnc hermes` and, for serial GRUB, `virtctl -n workstations console hermes`.
-   In another terminal run `virtctl -n workstations unpause vmi hermes`.
-   Interrupt GRUB, press **e**, append `init=/bin/bash systemd.debug-shell=1`
-   to the `linux` line and boot with **Ctrl+X**. These [Debian init](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html)
-   and [debug shell](https://www.debian.org/releases/trixie/release-notes/upgrading.en.html#debug-shell-during-boot-using-systemd)
-   options give root access for this boot only. Never save them or enable
-   `debug-shell.service` persistently.
-2. Verify Bash is PID 1 with `echo "$$"`. Review enabled services and schedules.
-   Record existing masks and enablement. Stop on any unexpected state or
-   command failure. The [export timer](../../../ansible/roles/hermes_backup/tasks/main.yml)
-   is a local file where [systemctl mask](https://manpages.debian.org/trixie/systemd/systemctl.1.en.html)
-   needs a symlink. Verify the hold path is unused and preserve that file.
-
-   ```sh
-   mount -o remount,rw /
-   cd /etc/systemd/system
-   mv -nT hermes-export.timer hermes-export.timer.hold
-   manager="user@$(id -u hermes).service"
-   systemctl --root=/ mask "$manager" tailscaled.service cron.service hermes-export.timer
-   ls -l "$manager" tailscaled.service cron.service hermes-export.timer
-   ```
-
-   Require all four links to point to `/dev/null`. Masking the manager blocks
-   the gateway, desktop, user timers and rootless Docker. Leave SSH enabled.
-   Run `cd /`, `sync`, `mount -o remount,ro /` and `exec /sbin/init`.
-3. On the VNC console send **Ctrl+Alt+F9**. Once boot settles, check
-
-   ```sh
-   ip -br link
-   systemctl show -p Id -p LoadState -p ActiveState "user@$(id -u hermes).service" \
-     tailscaled.service cron.service hermes-export.timer
-   ps -u hermes
-   lsblk -o NAME,SERIAL,FSTYPE,UUID,MOUNTPOINTS
-   /usr/local/bin/hermes-check-projects
-   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-   ssh-keygen -lf /home/debian/.ssh/authorized_keys
-   ```
-
-   Require only loopback, all four units masked and inactive, no Hermes
-   processes, both disk serials, the admitted projects UUID and expected
-   host and operator fingerprints. Lingering can still create `/run/user/<uid>`.
-   Require a passing mount check unless projects was deliberately replaced.
-   For a new UUID expect the old check to fail and require an empty, unmounted
-   `/srv/projects`. Use `systemctl poweroff` and wait for the VMI and launcher
-   to disappear. Keep the NIC disconnected on any unexpected result.
-4. Restore the original network, fixed MAC and ports in Git, remove
-   `autoattachPodInterface: false` and keep `Manual`. After sync start
-   normally. Use [forwarded SSH](../apps/workstations/hermes.md#provision-the-guest)
-   as `debian`, matching the host fingerprint before connecting. Confirm
-   `debug-shell.service` is inactive. Keep all four masks in place.
-
-   For a new projects UUID, repeat the guest provisioning command with the
-   new UUID and append `--tags hermes_projects`. This [restricted run](../../../ansible/roles/hermes_guest/tasks/main.yml)
-   checks both disks, [updates the mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
-   and grants access without starting the user manager. Require
-   `hermes-check-projects` to pass before proceeding. Return to disconnected
-   rescue on failure.
-5. In `sudo -i`, undo only this recovery's masks. Run
-   `systemctl unmask tailscaled.service` and `systemctl enable --now tailscaled.service`.
-   Verify private access as `debian`. Check for duplicate
-   work and review Hermes routines, container restart policies and user
-   timers **before** releasing the manager. Run
-   `systemctl unmask "user@$(id -u hermes).service"` then
-   `systemctl start "user@$(id -u hermes).service"`. Verify
-   [one gateway and desktop](../apps/workstations/hermes.md#upgrade-and-recover).
-   Unmask `cron.service` and start it only if previously enabled.
-   In `/etc/systemd/system`, run
-   `systemctl unmask hermes-export.timer`, `mv -nT hermes-export.timer.hold hermes-export.timer`,
-   `systemctl daemon-reload` and `systemctl enable --now hermes-export.timer`.
-   Require a fresh [capture and verified mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export)
-   before restoring `Always`.
+1. [Hold workstation writers](../architecture/storage.md#hold-workstation-writers).
+   Keep the original and a verified rollback copy. Before any boot or bind,
+   [quarantine the retained OS offline](../architecture/storage.md#quarantine-a-retained-system),
+   including after projects loss. Record every changed unit and its original
+   state. Check both manager masks (`user@.service` and the actual instance),
+   system and per-user timers, gateway, screen, Docker, export, cron and
+   network agents. Audit local overrides and other schedulers. Stop on
+   missing evidence. Never give a live guest or another helper the same disk.
+2. After clean detach, [admit both disks](../apps/workstations/hermes.md#admit-the-disks)
+   with the verified UUIDs and `-e hermes_rescue=true` on **bind**. Keep
+   both claims and launcher guards. Switch only to `Manual` after sync.
+   Rehearse a trusted, operator-only console on disposable media first.
+   SSH keys cannot unlock a console login. If no such console is available,
+   stay offline and use trusted rescue media instead of enabling a debug shell.
+3. On the disconnected boot verify only loopback, the masks and inactive
+   units, no Hermes processes or running jobs, and the expected host and
+   operator fingerprints. Check `lsblk -o NAME,SERIAL,FSTYPE,UUID,MOUNTPOINTS`
+   and `/usr/local/bin/hermes-check-projects`. After deliberate projects loss
+   expect the old UUID check to fail and require an empty, unmounted
+   `/srv/projects`. Power off. Wait for the VMI and launcher to disappear.
+   Keep the NIC disconnected on any unexpected result.
+4. Return to disconnected `Halted`. Under the storage lock remove the
+   temporary console access offline. [Release the rescue guard](../architecture/storage.md#quarantine-a-retained-system)
+   only after verifying cleanup and the retained SSH access and network
+   policy. Restore the original network, fixed MAC, ports and console
+   settings in Git with `Manual`. After sync start
+   with the masks still in place. Use [forwarded SSH](../apps/workstations/hermes.md#provision-the-guest)
+   as `debian` after matching the host fingerprint. For a new projects UUID
+   repeat guest provisioning with that UUID and `--tags hermes_projects`.
+   This [restricted run](../../../ansible/roles/hermes_guest/tasks/main.yml)
+   [updates the mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
+   without starting the user manager. Require `hermes-check-projects` to pass.
+5. Reverse **only** this hold's changes using the saved unit files, links,
+   owners and enablement. Keep prior masks, including root Docker. Reload
+   systemd. Restore management access first. Review restored jobs, user
+   timers, container restart policies, duplicate gateways and access records
+   before releasing the user manager and [one gateway and desktop](../apps/workstations/hermes.md#upgrade-and-recover).
+   Resume reviewed timers and export last. Recheck the private route and
+   require a fresh [capture and verified mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export)
+   before restoring `Always`. On failure return to the disconnected hold,
+   preserve both copies and investigate offline.
 
 ## Select a recovery point
 
@@ -187,6 +151,11 @@ Require a completed restore, exactly one completed DataDownload matching the sna
 
 Use the server image and bootstrap files from the recorded revision. Check the [verifier](../../../apps/selfhosted/forgejo/recovery/verifier.pod.yaml) image against that release and adjust the image anchor on a private copy if needed. Set `IDENTITY` to the independently preserved, byte-exact identity record. Set `PROBE_REPO_ID` and `PROBE_SHA256` from the saved evidence. Only for ordinary recovery of a snapshot without fixtures, explicitly set **both** to `absent`. Never skip a failed probe.
 
+Provide a disposable, unprivileged TCP control reachable over the Pod network.
+Set `CONTROL_IPV4` to its non-loopback IPv4 address, listening on port 443.
+Do not use the live Forgejo endpoint or a credentialed service. Remove the
+control after the test.
+
 Place only the six [server fields](../../../apps/selfhosted/forgejo/manifests/forgejo-credentials.externalsecret.yaml) from the matching 1Password versions in a new private `$PRIVATE/keys` directory, named by Secret key. Preserve exact bytes including the signing key's final newline. Do not copy a live Kubernetes Secret or grant access to the [vault store](../../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml). Keep credentials out of output and command arguments.
 
 ```sh
@@ -203,8 +172,9 @@ forgejo_drill create secret generic forgejo-credentials \
   --from-file="$keys/JWT_SECRET" --from-file="$keys/LFS_JWT_SECRET" \
   --from-file="$keys/ACTIONS_ID_TOKEN_KEY" --from-file="$keys/INSTALLATION_ID"
 forgejo_drill create configmap forgejo-bootstrap --from-file="$app/scripts/start.sh" --from-file="$app/config/app.ini"
-forgejo_drill create configmap forgejo-recovery --from-file="$app/recovery/isolate.py" --from-file="$app/recovery/check.php"
+forgejo_drill create configmap forgejo-recovery --from-file="$app/recovery/isolate.py" --from-file="$app/scripts/check.php"
 forgejo_drill create configmap forgejo-evidence \
+  --from-literal=CONTROL_IPV4="${CONTROL_IPV4:?Disposable listener on port 443}" \
   --from-literal=IDENTITY_SHA256="$(shasum -a 256 < "${IDENTITY:?}" | cut -d ' ' -f1)" \
   --from-literal=PROBE_REPO_ID="${PROBE_REPO_ID:?}" --from-literal=PROBE_SHA256="${PROBE_SHA256:?}"
 forgejo_drill create -f "$app/recovery/verifier.pod.yaml"
@@ -214,14 +184,14 @@ forgejo_drill logs forgejo-verifier -c database
 forgejo_drill port-forward --address 127.0.0.1 pod/forgejo-verifier 3000:3000 2222:2222
 ```
 
-1. The [first init container](../../../apps/selfhosted/forgejo/recovery/isolate.py) has only `NET_ADMIN` and its scripts. It checks cluster, LAN, public IP and DNS reachability, installs IPv4 and IPv6 drop policies in the pod network namespace and verifies both loopbacks and blocked traffic. An isolated temporary virtual link exercises IPv6 even on a single-stack cluster. If baseline probes or isolation fail, leave the server stopped. Rehearse a failure on a fresh copy by omitting `NET_ADMIN` and confirm no later container starts.
-2. The [identity check](../../../apps/selfhosted/forgejo/scripts/start.sh) verifies the independent record, restored data and keys before writes. The [database check](../../../apps/selfhosted/forgejo/recovery/check.php) runs SQLite integrity checks on a scratch copy with its WAL and compares the decrypted probe by checksum, without dispatching a workflow. Test an older snapshot with a newer, wrong key and require refusal, then repeat with the retained matching version. Retest a later snapshot after fixture removal.
+1. The [first init container](../../../apps/selfhosted/forgejo/recovery/isolate.py) has only `NET_ADMIN` and its scripts. It first requires working IPv4 and IPv6 TCP controls and the expected Kubernetes DNS answer. It installs default drops in the Pod network namespace and requires both working loopbacks, blocked controls and separate IPv4, IPv6 and DNS drop counters. An isolated temporary virtual link exercises IPv6 even on a single-stack cluster. If baseline probes or isolation fail, leave the server stopped. Rehearse a failure on a fresh copy by omitting `NET_ADMIN` and confirm no later container starts.
+2. The [identity check](../../../apps/selfhosted/forgejo/scripts/start.sh) verifies the independent record, restored data and keys before writes. The [database check](../../../apps/selfhosted/forgejo/scripts/check.php) checks SQLite integrity, both pinned migration versions and required tables on a scratch copy with its WAL even without fixtures and compares the decrypted probe by checksum, without dispatching a workflow. Test an older snapshot with a newer, wrong key and require refusal, then repeat with the retained matching version. Retest a later snapshot after fixture removal.
 3. In a separate clean client, verify the SSH fingerprint on loopback port 2222 against the independent record. Sign in at `http://127.0.0.1:3000/`. For a drill, verify the issue and download the attachment. For an ordinary restore use independently recorded data from that snapshot. Clone over loopback HTTP using an interactive credential prompt, run `git fsck --full` and compare `git ls-remote --refs origin`. Fetch LFS data with an empty object cache and compare the actual file and attachment checksums. Confirm Actions, cron and deliveries stay inactive. Never point a production runner at the copy.
 4. Stop the forward. Confirm the drill namespace UID and binding, delete only its verifier pod and temporary Secret, then remove its ConfigMaps, claim and namespace. Verify the retained PV and dataset GUID against the drill record before reclaiming those exact resources. Remove temporary key files and client data. Keep the independent records, original storage and backups.
 
 ### Hold and replace production data
 
-1. Save the active revision, storage and registration history. Stop new jobs and drain or cancel pending work. In a PR disable the [runner controller](../../../apps/selfhosted/forgejo-runner/values.yaml). Verify no poller returns and Git still works. In a second PR remove both client routes and disable the [server controller and Service](../../../apps/selfhosted/forgejo/values.yaml). Keep both app descriptors, configuration, secret references and the PVC. After two reconciliations verify the held revision, absence of writers including controller templates, and unchanged PVC UID, PV and handle. The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) can undo live edits.
+1. Save the active revision, storage and registration history. Stop new jobs and drain or cancel pending work. In a PR disable the [runner controller](../../../apps/selfhosted/forgejo-runner/values.yaml). Verify no poller returns and Git still works. In a second PR remove both client routes and disable the [server controller and Service](../../../apps/selfhosted/forgejo/values.yaml). Preserve `enabled: &running false`, select `private` mode and turn off both mail switches. Keep both app descriptors, configuration, secret references and the PVC. After two reconciliations verify the held revision, absence of writers including controller templates, and unchanged PVC UID, PV and handle. The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) can undo live edits.
 2. Before a major upgrade, large import or relying on this sole remote, create a stopped backup with `v backup create "forgejo-held-$(date -u +%Y%m%d%H%M%S)" --from-schedule velero-daily --wait`. [Inspect the archive](#select-a-recovery-point). Require a completed backup and completed DataUpload with a snapshot from this hold and the recorded source binding, previous release and keys. A stale, failed, missing or mismatched backup blocks promotion. Stay held or return to the unchanged release. Promote a reviewed major only from the held revision on `master`, with sanitized backup evidence. Never bypass a schema refusal. Use a compatible release or restore matching data and keys.
 3. For live replacement first verify a separate restore as above. Preserve the old PV, dataset and rollback snapshot. Before releasing the old claim, use a temporary Git-managed [deny sync window](https://argo-cd.readthedocs.io/en/stable/user-guide/sync_windows/) in the [selfhosted project](../../../argocd/projects/selfhosted.appproject.yaml) matching only application `forgejo`. Verify sync is blocked throughout the transfer and no sync is in progress. Otherwise Argo can recreate an empty PVC. Restore into the confirmed absent destination with the same selector and no namespace mapping. Require exactly one matching completed DataDownload and verify the actual binding and content independently. Remove the window only after verification, still under hold.
 4. For a cold restore put the held revision on remote `master` before [handoff](#rehydrate-the-primary-and-hand-off). Follow the [cold lock and writer checks](#bootstrap-a-fresh-control-plane), destination checkpoints and [remote commit check](../../../ansible/roles/platform/tasks/verify_remote_revision.yml).
@@ -229,16 +199,17 @@ forgejo_drill port-forward --address 127.0.0.1 pod/forgejo-verifier 3000:3000 22
 The [handoff](../../../ansible/roles/platform/tasks/release_root.yml)
 acquires the [storage lock](../../../ansible/roles/platform/tasks/with_storage_lock.yml).
 For first release, [start_gitops](../../../ansible/roles/platform/tasks/start_gitops.yml)
-checks writers before and after storage verification, then checks the remote
-revision before applying the root. A missing or replaced lock, an Argo owner,
-a claim consumer or a moved remote must stop first release. The runner has
-no claim, so check its hold separately in the captured revision and confirm
-no runner pod exists. Verify the commissioned ExternalSecret is still in
-the held revision. Keep both applications held if any check is inconclusive.
+checks writers and claimless runner templates before and after storage
+verification. On cold recovery the [committed-source check](../../../ansible/roles/platform/files/forgejo_hold.py)
+checks the pinned renders, routes, modes, mail, PVC and credential mappings
+from the captured Git revision. A moved remote, lost lock, Argo owner,
+writer or missing hold stops release. Independently rule out off-cluster
+pollers. A fresh site and an existing root are not cold handoffs. Keep both
+applications held if any check is inconclusive.
 
 ### Resume Forgejo
 
-On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Restore only the compatible server controller in private mode. Keep the Service, routes and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, reconcile registrations **before** reopening routes.
+On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Before any server start, enforce and test inbound and outbound isolation independently of the restored application. Withdrawing routes or declaring an unenforced NetworkPolicy is insufficient. If isolation is unavailable, stay stopped. Restore only the compatible server controller in private mode. Keep the Service, routes and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, [reconcile restored access](secrets-maintenance.md#restored-forgejo-access), hooks and queues **before** permitting egress or reopening routes. Keep mail disabled and the runner last.
 
 - The disposable K3s rehearsal restored both pre-enrollment and pre-rotation
   databases. The latter made a revoked registration valid again. Verify on
@@ -289,12 +260,14 @@ Use the verified scratch copy of `workstations/` from the selected B2 generation
 ```sh
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 export KOPIA_PASSWORD="$(op read 'op://Homelab/backup_workstations/repository_password')"
-export KOPIA_CONFIG_PATH="$PRIVATE/workstation.config"
+reader=$(mktemp -d "${PRIVATE:?}/reader.XXXXXXXX") || exit 1
+export KOPIA_CONFIG_PATH="$reader/workstation.config" KOPIA_CACHE_DIRECTORY="$reader/cache"
+export KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=false
 kopia repository connect s3 --readonly --endpoint="$S3_HOST" --region="$S3_REGION" \
   --bucket="$S3_BUCKET" --prefix="$WORKSTATION_PREFIX"
 kopia snapshot list --all
-kopia snapshot restore "$ROOT_OBJECT_ID/$DOCUMENT_RELATIVE_PATH" "$PRIVATE/recovered-file"
-shasum -a 256 "$PRIVATE/recovered-file"
+kopia snapshot restore "$ROOT_OBJECT_ID/$DOCUMENT_RELATIVE_PATH" "$reader/recovered-file"
+shasum -a 256 "$reader/recovered-file"
 ```
 
 Use `--disable-tls` only for an explicitly local HTTP scratch endpoint. Select the root object ID for the correct host, path and snapshot time. Compare the digest and open the file. The separate configuration leaves the enrolled workstation’s writer configuration intact. [Kopia file restore](https://kopia.io/docs/reference/command-line/common/snapshot-restore/)
@@ -382,6 +355,13 @@ interruption, start again with another new destination.
 4. Confirm there are no schedules and that the selected backup has synchronized from scratch. [Inspect the archive](#select-a-recovery-point) to identify the expected claims. Immediately before submitting the restore, confirm the recorded lock UID is still current, the root and writers are absent, and every destination claim from the archive is still absent. Run `v restore create "$RESTORE" --from-backup "$BACKUP"` into the original four namespaces on this empty target. Wait for `Completed`, read `v restore describe "$RESTORE" --details`, and inspect every `DataDownload` selected by `velero.io/restore-name=$RESTORE`. Require exactly the expected claim set, each transfer completed and each target binding ready. A retry against partly restored claims can skip them. Preserve the failed attempt and retry only into independently verified empty targets. [Velero data movement](https://velero.io/docs/v1.19/csi-snapshot-data-movement/)
 
 ## Verify and release writers
+
+Before a cold first release, [freeze all writers to master](../architecture/gitops-delivery.md#forgejo-during-cold-recovery)
+and verify the full held commit ID. Include it as a top-level string
+`frozen_master_sha` alongside `pool_guid` and `claims` in the private
+recovery file. Keep the freeze until the root and every selfhosted child
+report that revision and both Forgejo holds are confirmed. If it breaks,
+stop release and inspect for writes even if the root already exists.
 
 - For every restored claim, walk the destination PVC UID and `.spec.volumeName` to the PV `claimRef` UID, `zfs.csi.openebs.io` `volumeHandle`, Ready OpenEBS `ZFSVolume`, and native `dpool/k8s/<handle>`. Record the current dataset GUID. The mover can bind a volume whose handle differs from `pvc-<destination UID>`. Confirm `Retain`, pool, node, ownership and mount permissions. Verify file checksums against an independent known-good manifest or a separately restored read-only reference of the same snapshot. Record one proof for each destination.
 - Test Atuin as above; open a scratch copy of the Paperless database, check SQLite integrity and read a known document plus its original file under `media`; start an isolated VictoriaMetrics instance against a writable clone of its data directory and query a known series across the backup timestamp’s preceding time window. Use application versions from Git, isolate external integrations and keep checks off production endpoints. Stop all verifiers before checkpointing. [Paperless mounts](../../../apps/selfhosted/paperless/values.yaml) · [VictoriaMetrics storage](../../../apps/platform-system/victoria-metrics/values.yaml)

@@ -358,16 +358,17 @@ def storage_bindings(desired, inventory, dataset_log, recovery, mode, halted=Fal
     return {"bound": bound, "missing": missing}
 
 
-def overlaps_pool(path, mount):
-    if mount.get("readOnly") and mount.get("recursiveReadOnly") == "Enabled":
+def overlaps_pool(path, mount, roots=("/var/mnt/dpool", "/var/mnt/hermes")):
+    if (
+        mount.get("readOnly") is True
+        and mount.get("recursiveReadOnly") == "Enabled"
+        and mount.get("mountPropagation", "None") == "None"
+    ):
         return False
     # Dynamic subpaths cannot narrow the possible host paths at inspection time.
     subpath = "" if mount.get("subPathExpr") else mount.get("subPath", "")
     target = posixpath.normpath("/" + (path + "/" + subpath).lstrip("/"))
-    return any(
-        posixpath.commonpath([target, root]) in (target, root)
-        for root in ("/var/mnt/dpool", "/var/mnt/hermes")
-    )
+    return any(posixpath.commonpath([target, r]) in (target, r) for r in roots)
 
 
 def recovery_consumers(results, namespaces):

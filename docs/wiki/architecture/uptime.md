@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `9f9d77ed` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 Grafana sends notifications through [Telegram](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -9,11 +9,12 @@ node and working internet access.
 ## Inspect monitoring
 
 VictoriaMetrics asks Blackbox Exporter to probe configured targets every
-minute. It discovers application probes from opted-in Services. Storage
-readiness, external DNS and IPv4 ICMP checks use explicit targets.
+minute. It discovers application probes from opted-in Services. The private
+Hermes route, storage readiness, external DNS and IPv4 ICMP checks use explicit targets.
 Inspect `probe_success{job="uptime"}` by instance for target health and
-`up` for scrape health. The rules count consecutive probe results and
-separately detect a loss of samples.
+`up` for scrape health. Most probes count consecutive failures and
+alert separately on missing samples. The [Hermes route](#hermes-workstation)
+has one alert for both conditions.
 
 Grafana also watches GitOps and backup delivery. An application that stays
 out of sync, unhealthy, or in a failed or errored sync operation for 15 minutes
@@ -55,13 +56,53 @@ The free-space ratio measures allocated bytes only. Recalculate outstanding
 sparse allocations and peak scratch before heavy work. A healthy sample
 alone does not establish sufficient headroom.
 
+Select `apps / hermes-route` on [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime?var-target=hermes-route).
+The [anonymous probe](../apps/platform-system/blackbox-exporter.md) must
+receive a direct 401 even when the guest reports a healthy loopback check.
+Check private DNS, TLS and the [Gateway route](../../../apps/workstations/hermes/manifests/hermes.httproute.yaml)
+for a failure. For Unknown, inspect the [static target](../../../apps/platform-system/victoria-metrics/config/scrape.yaml)
+and exporter. The route alert fires after two minutes of failure or missing
+evidence, including a target that has never reported. A fresh success clears it.
+
 Suspend only `backup-system/hermes-capture` for a planned hold and verify
-fresh suspension data before stopping the guest. The host checks, B2 mirror
-and other workstation coverage remain active. Missing guest metrics alone
-never establish a hold. On return, resume the CronJob, check for a new
-guest export and verify the CronJob reports a success after the latest
-guest boot. A manual standalone Job does not update the CronJob's status.
-Verify both the timestamp and the exact recovery point in the backup store.
+that kube-state-metrics reports both a successful scrape and suspension
+within 90 seconds before stopping the guest. The dashboard keeps showing
+raw probes. The hold pauses Hermes guest, route, export and capture Job
+alerts. Host checks, B2 and other workstation coverage stay active.
+Resuming the job or losing hold evidence reactivates guest, route and export
+checks. A missing suspension metric with a healthy scrape makes the Job
+overdue. A shared exporter outage goes to the scrape rule.
+
+After restart, verify the [capture proof](../apps/backup-system/backup-checks.md#hermes-ssd-export)
+and compare `home_ops_hermes_verified_export_timestamp_seconds` with
+`home_ops_hermes_boot_time_seconds{instance="hermes"}`. Recovery requires a
+boot report within 150 seconds and verified source UTC strictly after boot,
+no more than 30 hours old and no later than now. The first deployment
+reports missing evidence until a verified capture publishes this metric.
+Do not backfill it from Job completion. Freshness does not prove a V2 source
+inventory or an offsite restore. Check the format pin and mirror separately.
+
+The [workstation rule](../../../apps/platform-system/grafana/alerting/rules.yaml)
+uses value 1 for `hermes-export` while waiting for the first eligible
+[daily capture](../../../apps/backup-system/backup-checks/values.yaml).
+This preserves the previous alert state. Only a still-fresh export verified
+and reported before boot qualifies. When kube-state-metrics is available,
+the last successful capture must also fall between source time and boot.
+A late Job or a new report with pre-boot data ends the wait without
+establishing recovery.
+
+Allow 30 minutes from boot for the [export timer](../../../ansible/roles/hermes_backup/files/hermes-export.timer)
+and [publisher](../../../ansible/roles/hermes_backup/files/hermes-export.service)
+before counting a scheduled start. The wait ends 90 minutes after that
+Warsaw start to allow for scheduling delay and runtime, or sooner if the
+source exceeds 30 hours. Keep the rule's local start time and allowances
+in sync with those files.
+
+Missing or invalid boot or source evidence outside that wait raises
+`hermes-export` after five minutes at value 2. A verified post-boot source
+returns it to 0. While this check owns a gap, `hermes-capture` still reports
+missing suspension data. Once the source qualifies, check the CronJob's
+own post-boot success separately. A standalone Job cannot update that status.
 
 ### Application probes
 
@@ -129,7 +170,7 @@ five days.
 
 ## Verify changes and recover
 
-Verify a controlled target fires after five failed checks, stays firing through
+Verify a standard target fires after five failed checks, stays firing through
 an isolated success and resolves after two consecutive successes. Test missing
 scrapes separately. With the pinned VictoriaMetrics release's `vmalert-tool`
 available locally, run `VMALERT_TOOL=/absolute/path/to/vmalert-tool task test -- validation/test_alert_coverage.py`

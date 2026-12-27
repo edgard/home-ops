@@ -37,19 +37,32 @@ rm -f "$stage/app.ini.new" "$stage/smtp.curl"
 MAIL_ENABLED=false envsubst < /bootstrap/app.ini > "$stage/app.ini.new"
 mv "$stage/app.ini.new" "$GITEA_APP_INI"
 
+if [ "$mode" = enroll ]; then
+    version=$(forgejo --version) || fail version
+    version=${version#forgejo version }
+    read -r release || fail version
+    [ "$release" = "VERSION ${version%%+*}" ] || fail version
+fi
+
 # Copy before checking so a projected Secret refresh cannot change verified bytes.
 for key in $fields; do
     cat "/keys/$key" > "$stage/$key" || fail "$key"
     [ -s "$stage/$key" ] || fail "$key"
-done
+    digest=$(sha256sum "$stage/$key") || fail "$key"
+    if [ "$mode" = enroll ]; then
+        read -r name expected || fail metadata
+        [ "$name" = "$key" ] && [ "$expected" = "${digest%% *}" ] || fail "$key"
+    fi
+    printf '%s %s\n' "$key" "${digest%% *}"
+done > "$stage/checks"
 
 if [ "$mode" = enroll ]; then
-    # The operator supplies only the vault identifiers and versions via stdin.
+    # Keep the original identity format, including item IDs and versions.
     for key in $fields; do
         read -r name item version || fail metadata
         [ "$name" = "$key" ] || fail metadata
         case "$item" in ''|*[!a-zA-Z0-9]*) fail metadata ;; esac
-        case "$version" in ''|*[!0-9]*) fail metadata ;; esac
+        case "$version" in ''|0*|*[!0-9]*) fail metadata ;; esac
         echo "ITEM $key $item $version"
     done > "$stage/items"
     contents=$(ls -A "$root") || fail claim
@@ -71,16 +84,10 @@ ssh-keygen -y -P '' -f "$stage/host" > "$stage/host.pub" || fail SSH
 fingerprint=$(ssh-keygen -lf "$stage/host.pub" -E sha256) || fail SSH
 fingerprint=${fingerprint#* }
 fingerprint=${fingerprint%% *}
-for key in $fields; do
-    digest=$(sha256sum "$stage/$key") || fail "$key"
-    printf '%s %s\n' "$key" "${digest%% *}"
-done > "$stage/checks"
 printf 'SSH %s\n' "$fingerprint" >> "$stage/checks"
 
 if [ "$mode" = enroll ]; then
-    version=$(forgejo --version) || fail version
-    version=${version#forgejo version }
-    printf 'VERSION %s\n' "${version%%+*}" > "$identity.new"
+    printf '%s\n' "$release" > "$identity.new"
     cat "$stage/checks" "$stage/items" >> "$identity.new"
     mv "$identity.new" "$identity"
     exit 0

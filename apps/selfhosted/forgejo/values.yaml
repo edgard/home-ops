@@ -13,15 +13,36 @@ defaultPodOptions:
 
 controllers:
   main:
-    enabled: true
+    enabled: &running true
     type: deployment
     replicas: 1
     strategy: Recreate
     annotations:
       configmap.reloader.stakater.com/reload: "forgejo-bootstrap,forgejo-mode"
       secret.reloader.stakater.com/reload: "forgejo-credentials"
+    initContainers:
+      database:
+        image:
+          repository: docker.io/library/php
+          tag: 8.5.14-cli-alpine3.24
+        command:
+          - "php"
+          - "/bootstrap/check.php"
+        env:
+          PROBE_REPO_ID: absent
+          PROBE_SHA256: absent
+        resources:
+          requests:
+            ephemeral-storage: 4Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
     containers:
       app:
+        # Replace the Pod after exit so every start runs database admission.
+        restartPolicy: Never
         image:
           repository: codeberg.org/forgejo/forgejo
           tag: 17.0.5-rootless
@@ -130,10 +151,24 @@ route:
 
 persistence:
   data:
+    enabled: *running
     type: persistentVolumeClaim
     existingClaim: forgejo
-    globalMounts:
-      - path: /var/lib/gitea
+    advancedMounts:
+      main:
+        app:
+          - path: /var/lib/gitea
+        database:
+          - path: /var/lib/gitea
+            readOnly: true
+  scratch:
+    enabled: *running
+    type: emptyDir
+    sizeLimit: 4Gi
+    advancedMounts:
+      main:
+        database:
+          - path: /scratch
   bootstrap:
     type: configMap
     name: forgejo-bootstrap
@@ -142,11 +177,14 @@ persistence:
       - path: /bootstrap
         readOnly: true
   keys:
+    enabled: *running
     type: secret
     name: forgejo-credentials
-    globalMounts:
-      - path: /keys
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /keys
+            readOnly: true
   mail:
     enabled: true
     type: custom
@@ -154,15 +192,20 @@ persistence:
       secret:
         secretName: forgejo-mail-credentials
         optional: true
-    globalMounts:
-      - path: /mail
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /mail
+            readOnly: true
   runtime:
+    enabled: *running
     type: emptyDir
     medium: Memory
     sizeLimit: 4Mi
-    globalMounts:
-      - path: /run/forgejo
+    advancedMounts:
+      main:
+        app:
+          - path: /run/forgejo
 
 serviceAccount:
   main:

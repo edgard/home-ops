@@ -12,6 +12,7 @@
     - {api: apps/v1, kind: StatefulSet}
     - {api: apps/v1, kind: DaemonSet}
     - {api: apps/v1, kind: ReplicaSet}
+    - {api: v1, kind: ReplicationController}
     - {api: batch/v1, kind: CronJob}
     - {api: batch/v1, kind: Job}
     - {api: v1, kind: Pod}

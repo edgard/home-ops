@@ -1,0 +1,10 @@
+---
+- name: Check GitOps owners, storage consumers and the acquired lock UID
+  ansible.builtin.import_tasks: writers_absent.yml
+
+# The runner can poll without mounting a claim. Use the same live inventory.
+- name: Require Forgejo polling to be withdrawn during cold recovery
+  when: not platform_new_appdata | bool
+  ansible.builtin.assert:
+    that: platform_writer_inventory.results | platform_forgejo_idle
+    fail_msg: Withdraw Forgejo consumers and resolve any incomplete pod templates before releasing restored data.

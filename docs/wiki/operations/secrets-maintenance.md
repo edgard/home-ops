@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `6d3bdefb` and this revision.
+Status: current. Reviewed against: `f0700333` and this revision.
 
 ## Setup without cluster access
 
@@ -73,14 +73,15 @@ privately. Never regenerate keys to repair a failed start.
 
 Follow the [Forgejo procedure](../apps/selfhosted/forgejo.md) to verify the
 held revision, no writers, fresh claim binding and delivered credentials.
-Create only the idle enrollment pod. Set `CLAIM_UID` to that independently
+Create only the idle enrollment pod. Save `POD_UID` from the create response,
+not a later lookup by name. Set `CLAIM_UID` to that independently
 checked PVC UID and `EVIDENCE` to an absolute, unused file path in a private,
 backed-up directory outside Git and the cluster. Suspend credential edits
 until enrollment finishes.
 
 ```sh
 .venv/bin/python apps/selfhosted/forgejo/operator/enroll.py enroll \
-  --claim-uid "$CLAIM_UID" --evidence "$EVIDENCE"
+  --claim-uid "$CLAIM_UID" --pod-uid "${POD_UID:?}" --evidence "$EVIDENCE"
 ```
 
 The helper compares all six mounted inputs and the Kubernetes Secret with
@@ -129,6 +130,23 @@ delivery checks and verify unchanged identity before revoking the old password
 at Apple. For immediate withdrawal revoke at Apple first. For planned retirement
 roll back both switches, return the mapping to `stages/` by PR, confirm pruning,
 then revoke and retire the item.
+
+## Restored Forgejo access
+
+Keep access and egress fenced and runners stopped. A restored database can
+revive previously removed identities. Compare owners, administrators,
+accounts, teams and repository grants, sessions, tokens, SSH and deploy
+keys, OAuth applications, integrations and runner registrations with an
+independent record of intended access and revocations. Invalidate stale
+sessions and revoke or rotate anything superseded or uncertain. Prove denial
+with controlled obsolete credentials and verify the intended owner still
+has access. Record only outcomes, never the values.
+
+Review webhook URLs, secrets, queued deliveries, pending jobs and mail.
+Cancel obsolete work before releasing the fence. If the records cannot
+be reconciled, stay isolated. Follow [the release order](velero-recovery.md#resume-forgejo)
+including re-registration after data replacement. Keep mail a separate
+activation and test the single intended runner last.
 
 ## Forgejo runner credentials
 

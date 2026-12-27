@@ -46,6 +46,8 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter.platform-system.svc:9115
     static_configs:
+      - targets: ["https://hermes.edgard.org/api/sessions"]
+        labels: {instance: hermes-route, group: apps, __param_module: hermes_401}
       - targets: ["http://storage-maintenance.kube-system.svc.cluster.local:8080/"]
         labels: {instance: storage, group: infrastructure, __param_module: storage_200}
       - targets: ["8.8.8.8:53"]
