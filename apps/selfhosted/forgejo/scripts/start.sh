@@ -1,5 +1,6 @@
 #!/bin/sh
 # Run as the rootless image user, bypassing its auto-configuration entrypoint.
+set +x
 set -eu
 umask 077
 root=/var/lib/gitea
@@ -24,7 +25,7 @@ case "$mode" in
     serve) LISTEN=0.0.0.0; ONLINE=true; HOOKS=external ;;
     *) fail mode ;;
 esac
-if [ "${FORGEJO_DRILL:-false}" = true ]; then
+if [ "${FORGEJO_DRILL:-false}" != false ]; then
     case "$mode" in private|verify) ;; *) fail drill ;; esac
     ORIGIN=http://127.0.0.1:3000/
     ACTIONS=false
@@ -32,7 +33,9 @@ fi
 export LISTEN ORIGIN ONLINE HOOKS ACTIONS
 export GITEA_APP_INI=$stage/app.ini
 mkdir -p /tmp/gitea
-envsubst < /bootstrap/app.ini > "$GITEA_APP_INI"
+rm -f "$stage/app.ini.new" "$stage/smtp.curl"
+MAIL_ENABLED=false envsubst < /bootstrap/app.ini > "$stage/app.ini.new"
+mv "$stage/app.ini.new" "$GITEA_APP_INI"
 
 # Copy before checking so a projected Secret refresh cannot change verified bytes.
 for key in $fields; do
@@ -59,7 +62,8 @@ fi
 
 [ -d "$root/git/repositories" ] || fail repositories
 db=$root/data/forgejo.db
-[ -f "$db" ] && [ -s "$db" ] || fail database
+[ -f "$db" ] || fail database
+[ -s "$db" ] || fail database
 [ "$(head -c 15 "$db")" = 'SQLite format 3' ] || fail database
 [ -s "$host" ] || fail SSH
 cat "$host" > "$stage/host"
@@ -95,4 +99,38 @@ while read -r name digest; do
     grep -Fxq "$name $digest" "$identity" || fail "$name"
 done < "$stage/checks"
 [ "$mode" != verify ] || exit 0
+
+mail_address() {
+    # Replace even NUL and trailing newlines before shell substitution.
+    address=$(tr -c 'A-Za-z0-9._+@-' '?' < "$1") || return 1
+    [ "${#address}" -le 254 ] || return 1
+    localpart='[A-Za-z0-9_+-]+'
+    label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+    printf '%s\n' "$address" | grep -Eq "^$localpart([.]$localpart)*@$label([.]$label)+$" || return 1
+    printf '%s' "$address"
+}
+
+enable_mail() (
+    # Pin one Kubernetes projection across all reads, even during rotation.
+    cd -P /mail/..data || exit 1
+    export LC_ALL=C
+    login=$(mail_address login) || exit 1
+    sender=$(mail_address from) || exit 1
+    password=$(tr -c 'A-Za-z0-9-' '?' < password) || exit 1
+    case "$password" in ''|*'?'*) exit 1 ;; esac
+
+    # Only the fixed switch reaches envsubst. Append literal values with the
+    # shell builtin in the final [mailer] section of the in-memory file.
+    MAIL_ENABLED=true envsubst < /bootstrap/app.ini || exit 1
+    printf 'user = "%s:%s"\n' "$login" "$password" > "$stage/smtp.curl" || exit 1
+    printf 'FROM = %s\n' "$sender"
+)
+
+if [ "$mode" = serve ] && [ "${FORGEJO_MAIL_ENABLED:-false}" = true ]; then
+    if ! enable_mail 2>/dev/null > "$stage/app.ini.new" ||
+        ! mv "$stage/app.ini.new" "$GITEA_APP_INI"; then
+        rm -f "$stage/app.ini.new" "$stage/smtp.curl"
+        echo "Forgejo mail disabled: check mail credentials" >&2
+    fi
+fi
 exec forgejo -c "$GITEA_APP_INI" web

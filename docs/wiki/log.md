@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Stage optional Forgejo mail
+
+Documented [activation and delivery checks](apps/selfhosted/forgejo.md#outbound-mail),
+[independent credential rotation](operations/secrets-maintenance.md#forgejo-mail)
+and [mail-free recovery](operations/velero-recovery.md#recover-forgejo).
+
 ## [2026-12-27] revision | Align Hermes and guest Codex defaults
 
 Documented [model inheritance and separate effort settings](apps/workstations/hermes.md#independent-model-sessions)
