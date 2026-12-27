@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `64cd667f` and this revision.
+Status: current. Reviewed against: `900bf662` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -168,13 +168,29 @@ log in. Test LAN and cluster reachability from the guest with an approved,
 non-sensitive endpoint on each network. Treat reachable services as exposed
 to the agent.
 
+### Owner settings and plugins
+
+The [guest role](../../../../ansible/roles/hermes_guest/tasks/user.yml)
+creates `~/.hermes/config.yaml` once as `hermes` with mode `0600`. Later
+runs leave the profile alone. The signed-in owner can change approvals
+and other profile settings in the Webapp. Manual approval is the initial
+choice. If a change says “managed by your administrator”, check for a
+[managed setting](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/managed-scope.md)
+in `/etc/hermes/config.yaml`. A key there overrides the profile regardless
+of file ownership.
+
+Use **Capabilities → Plugins** to browse or install plugins. Review the
+[plugin source and requested capabilities](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/desktop.md#L888-L923)
+before installation. Plugin code can use the workstation account's files
+and credentials. Keep the profile and plugin directories owned by `hermes`.
+
 ### Independent model sessions
 
 Use a private, interactive SSH session as `hermes`. Confirm the
-[managed settings](../../../../ansible/roles/hermes_guest/files/hermes.yml)
-are in `/etc/hermes/config.yaml` before either sign-in. They fix the provider,
+[initial settings](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+in the profile before either sign-in. They select the provider,
 [disable borrowing](https://hermesagent.com/docs/user-guide/security#borrowed-cli-logins-codex-cli-claude-code)
-and clear fallback chains without replacing per-user settings. Keep API keys
+and clear fallback chains. Keep API keys
 and paid tools out of the guest. The two ChatGPT logins can share plan limits.
 
 1. Run `hermes model`, choose [ChatGPT or Codex Subscription](https://hermesagent.com/docs/integrations/providers)
@@ -218,7 +234,7 @@ hermes webapp --status
 ```
 
 Require a single active `hermes-gateway.service` in `systemctl --user`.
-Verify the [managed bind address](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+Verify the [Webapp bind address](../../../../ansible/roles/hermes_guest/files/hermes.yml)
 matches the guest's masquerade interface. Hermes also opens a
 [loopback socket](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/gateway/webapp_listener.py#L3-L13)
 for the CLI and health reporter. Check `ss -lnt` for unexpected listeners,
@@ -233,8 +249,9 @@ Verify the Nous redirect uses `$ORIGIN/auth/callback` and the session
 cookie is secure. Separately check denial with a different Nous account.
 Repeat the two model status checks after restart.
 
-To move an existing installation, sync the VM template and apply the
-guest policy. A forwarding change requires a new VM instance. Hold capture,
+To move an existing installation, sync the VM template and check the bind
+address, port and trusted proxies in the existing profile. A forwarding
+change requires a new VM instance. Hold capture,
 drain work and power off cleanly with `Always` enabled. Verify the new
 instance's ports and SSH host key. As `hermes`, run only the registration
 and restart steps for the new origin. Retire the previous Serve mapping

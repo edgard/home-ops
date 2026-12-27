@@ -47,20 +47,11 @@
 - name: Install system software
   ansible.builtin.import_tasks: packages.yml
 
-- name: Create system policy directories
+- name: Create the Codex system policy directory
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: /etc/codex
     state: directory
     mode: "0755"
-  loop:
-    - /etc/hermes
-    - /etc/codex
-
-- name: Enforce guest Hermes settings independently of user customizations
-  ansible.builtin.copy:
-    src: hermes.yml
-    dest: /etc/hermes/config.yaml
-    mode: "0644"
 
 - name: Restrict Codex to read-only and workspace sandboxes
   ansible.builtin.copy:

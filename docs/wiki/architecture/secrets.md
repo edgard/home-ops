@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `64cd667f` and this revision.
+Status: current. Reviewed against: `900bf662` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
 the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. OpenTofu and the
@@ -30,8 +30,10 @@ Keep the private key on the operator's machine. The guest does not need
 router OAuth credentials, cluster credentials or forwarded SSH agents.
 Webapp access uses the operator's Nous Portal identity. Hermes and Codex
 CLI each use a fresh ChatGPT sign-in under the unprivileged user. The
-[managed policy](../../../ansible/roles/hermes_guest/files/hermes.yml)
-disables automatic credential borrowing and model fallback chains.
+[initial settings](../../../ansible/roles/hermes_guest/files/hermes.yml)
+disable automatic credential borrowing and model fallback chains.
+The [owner can edit these settings](../apps/workstations/hermes.md#owner-settings-and-plugins).
+Recheck them before signing in again after a provider change.
 Both tools run as the same Linux user and can read that user's files.
 Decline imports and keep API keys out of the guest.
 
