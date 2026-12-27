@@ -117,6 +117,14 @@
           raise SystemExit("Check Codex login, approvals and workspace access before continuing")
   changed_when: false
 
+- name: Seed editable Hermes defaults before the installer creates a profile
+  ansible.builtin.copy:
+    src: hermes.yml
+    dest: /home/hermes/.hermes/config.yaml
+    mode: "0600"
+    force: false
+  diff: false
+
 - name: Download the verified native installer as the daily user
   ansible.builtin.get_url:
     url: "https://raw.githubusercontent.com/NousResearch/hermes-agent/{{ hermes_guest_commit }}/scripts/install.sh"

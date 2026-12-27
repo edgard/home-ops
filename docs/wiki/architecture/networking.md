@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `eefc2329` and this revision.
+Status: current. Reviewed against: `900bf662` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -26,9 +26,10 @@ SSH on the guest's own name and require a key even inside the cluster.
 The [Hermes route](../../../apps/workstations/hermes/manifests/hermes.httproute.yaml)
 uses the shared Gateway for LAN and routed tailnet HTTPS. Those clients
 can reach sign-in. Only the registering Nous account can access the desktop.
-The [guest policy](../../../ansible/roles/hermes_guest/files/hermes.yml)
-trusts forwarded headers from the node's Pod range. Recheck that range
-and the private guest address after network changes.
+The [initial guest settings](../../../ansible/roles/hermes_guest/files/hermes.yml)
+trust forwarded headers from the node's Pod range. After network changes,
+check that range and the private guest address in the
+[owner's profile](../apps/workstations/hermes.md#owner-settings-and-plugins).
 
 The guest uses KubeVirt
 masquerade, so outbound traffic can reach destinations available to the

@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Give the Hermes owner editable settings
+
+Documented [first-run defaults and plugin management](apps/workstations/hermes.md#owner-settings-and-plugins),
+[sign-in checks](architecture/secrets.md#workstation-sign-ins),
+[network settings](architecture/networking.md) and
+[profile recovery](apps/backup-system/backup-checks.md#confirm-the-offsite-generation).
+
 ## [2026-12-27] revision | Verify Forgejo SSH on the LAN
 
 Recorded the [LAN and Tailscale access paths](architecture/networking.md#private-git-access)
