@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `64cd667f` and this revision.
+Status: current. Reviewed against: `eefc2329` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -37,7 +37,20 @@ the guest before enrolling accounts. Tailnet rules do not isolate this egress.
 
 ## Private Git access
 
-Forgejo uses the shared HTTPS listener for its web UI and Git over HTTPS.
+Use `git.edgard.org` on both networks. The standard [HTTPS route](../../../apps/selfhosted/forgejo/values.yaml)
+serves the web UI and Git over HTTPS. Git over SSH uses port 22 on the same
+[LAN address](../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.envoyproxy.yaml).
+
+| Client network | Web and Git over HTTPS (443) | Git over SSH (22) |
+| --- | --- | --- |
+| LAN | Direct to the shared Gateway | Direct to the shared Gateway |
+| Tailscale | Shared web grant | Tailnet owner only |
+
+The [subnet router](../../../apps/platform-system/tailscale-router/values.yaml)
+advertises `192.168.1.241/32` to Tailscale. The [tailnet ACL](terraform.md#forgejo-ssh)
+applies to that path. LAN clients connect directly without Tailscale.
+Forgejo enforces repository permissions and SSH key checks on both paths.
+
 The [Gateway](../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.gateway.yaml)
 reserves TCP port 22 for a TCPRoute in `selfhosted`. Envoy routes raw TCP
 by port. Every name pointing to the Gateway address
