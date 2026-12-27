@@ -308,6 +308,7 @@ def enrollment_pod():
             for name in ("controllers", "service", "route")
         )
         and values["configMaps"]["mode"]["data"]["mode"] == "private"
+        and values["persistence"]["mail"]["enabled"] is False
         and not (app / "manifests/forgejo.tcproute.yaml").exists(),
         "Render only from a held server revision.",
     )

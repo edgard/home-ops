@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `7cf299c2` and this revision.
+Status: current. Reviewed against: `6d3bdefb` and this revision.
 
 ## Keep workstation storage separate
 
@@ -156,6 +156,13 @@ For an actual replacement of live application data, first restore into isolation
 ## Recover Forgejo
 
 Use the [Forgejo procedure](../apps/selfhosted/forgejo.md) and the [recovery shell](#select-a-recovery-point). A routine drill restores **only a copy**. Leave the live server, vault access, runner and registrations alone.
+
+Keep mail out of recovery. Disable both [mail settings](../apps/selfhosted/forgejo.md#outbound-mail)
+in the server hold and through private checks and initial release. Never add
+mail credentials to the six-key verifier or grant it ESO access. If the item
+is unavailable, [withdraw the mapping](secrets-maintenance.md#forgejo-mail)
+before cold bootstrap. After recovery review queued messages and recipients
+before a separate production activation and delivery test.
 
 ### Select and verify Forgejo data
 

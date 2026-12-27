@@ -18,7 +18,8 @@ controllers:
     replicas: 1
     strategy: Recreate
     annotations:
-      reloader.stakater.com/auto: "true"
+      configmap.reloader.stakater.com/reload: "forgejo-bootstrap,forgejo-mode"
+      secret.reloader.stakater.com/reload: "forgejo-credentials"
     containers:
       app:
         image:
@@ -32,6 +33,7 @@ controllers:
         args:
           - "$(MODE)"
         env:
+          FORGEJO_MAIL_ENABLED: "false"
           MODE:
             valueFrom:
               configMapKeyRef:
@@ -135,6 +137,7 @@ persistence:
   bootstrap:
     type: configMap
     name: forgejo-bootstrap
+    defaultMode: 365 # 0555: Forgejo executes the sendmail adapter directly
     globalMounts:
       - path: /bootstrap
         readOnly: true
@@ -143,6 +146,16 @@ persistence:
     name: forgejo-credentials
     globalMounts:
       - path: /keys
+        readOnly: true
+  mail:
+    enabled: false
+    type: custom
+    volumeSpec:
+      secret:
+        secretName: forgejo-mail-credentials
+        optional: true
+    globalMounts:
+      - path: /mail
         readOnly: true
   runtime:
     type: emptyDir

@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `9f9d77ed` and this revision.
+Status: current. Reviewed against: `6d3bdefb` and this revision.
 
 ## Setup without cluster access
 
@@ -97,6 +97,37 @@ On any failure keep access and polling withdrawn. An interrupted enrollment
 can leave partial data and an empty evidence file. Inspect privately and
 preserve both. Never re-enroll or adopt an existing claim. Resolve identity
 mismatches against independent evidence before proceeding.
+
+## Forgejo mail
+
+Confirm iCloud Mail, two-factor authentication and permission to send from
+the created custom-domain address. DNS records alone cannot prove authorization.
+In `Homelab/forgejo_mail` save three concealed, single-line fields together.
+Use the full iCloud login address for `login`, the authorized bare address for
+`from` and a dedicated Apple app-specific password for `password`. Never use
+the account password. Keep these out of enrollment and recovery evidence.
+
+The [mail mapping](../../../apps/selfhosted/forgejo/manifests/forgejo-mail-credentials.externalsecret.yaml)
+is in `manifests/`. Provision the item before syncing this revision.
+Keep mail and its mount off. The [platform inventory](../../../ansible/roles/platform/tasks/secret_inventory.yml)
+then includes these fields in [access checks](../../../ansible/roles/platform/tasks/application_access.yml),
+refresh and handoff even if the pod can run without them. Before cold recovery
+with unavailable fields, return the mapping to `stages/` through Git. Preserve
+all platform checks.
+
+Confirm Argo applied that revision. From the same committed revision run
+`task secrets:refresh` and require fresh Ready status and three populated
+keys in `selfhosted/forgejo-mail-credentials` without printing values.
+Then follow [mail activation and delivery checks](../apps/selfhosted/forgejo.md#outbound-mail).
+
+For rotation, overlap passwords, update the item, refresh and verify again.
+Reloader watches only the bootstrap and mode ConfigMaps and server Secret.
+Mail replacement or deletion leaves the running process using its old copy.
+Change a nonsecret pod-template annotation by reviewed PR to restart, repeat
+delivery checks and verify unchanged identity before revoking the old password
+at Apple. For immediate withdrawal revoke at Apple first. For planned retirement
+roll back both switches, return the mapping to `stages/` by PR, confirm pruning,
+then revoke and retire the item.
 
 ## Forgejo runner credentials
 

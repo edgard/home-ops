@@ -1,7 +1,7 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `eefc2329` and this revision.
+Status: current. Reviewed against: `6d3bdefb` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
 serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
@@ -93,7 +93,8 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   before applying it. Confirm the shared Gateway continues to serve unrelated
   routes. Verify private DNS, TLS and exactly one [uptime target](../../architecture/uptime.md).
 - **Hold.** [Withdraw the runner](forgejo-runner.md#operation-and-recovery)
-  first. Reverse the table changes, moving the TCPRoute back and preserving
+  first. Disable both [mail settings](#outbound-mail) before private checks
+  or enrollment. Reverse the table changes, moving the TCPRoute back and preserving
   the app descriptor, claim, key references and configuration. Verify two
   reconciliations with no writer or pod and the same UID, PV and CSI handle.
   Keep a commissioned runner's ExternalSecret and independent registration
@@ -104,6 +105,51 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   pass.
   Use the [recovery sequence](../../operations/velero-recovery.md#hold-and-replace-production-data)
   for backups and data replacement.
+
+## Outbound mail
+
+Mail starts disabled. The pinned [native SMTP transport](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.5/services/mailer/mailer.go)
+can fall back to plaintext when STARTTLS is absent. Instead, the
+[template](../../../../apps/selfhosted/forgejo/config/app.ini) selects `sendmail`
+with CRLF preserved. The [adapter](../../../../apps/selfhosted/forgejo/scripts/sendmail.sh)
+uses the rootless image's curl with `--ssl-reqd` and normal certificate checks
+against `smtp.mail.me.com:587`. Only the sender goes in the runtime INI.
+The login and app password stay in a private curl config on the memory volume.
+Keep the adapter executable and retest after image changes: use an isolated
+SMTP sink to check delivery, then require no AUTH, envelope or content when
+STARTTLS is missing, rejected or the certificate is invalid.
+
+The [mailer settings](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.5/modules/setting/mailer.go)
+gate notifications with `ENABLE_NOTIFY_MAIL`. The [account settings handler](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.5/routers/web/user/setting/account.go)
+requires `REGISTER_EMAIL_CONFIRM` to send confirmation links for additional
+addresses. Both follow mail enablement. `DISABLE_REGISTRATION` stays true.
+
+1. [Provision and verify delivery](../../operations/secrets-maintenance.md#forgejo-mail)
+   while both switches are off. Review recipients and queued work, especially
+   after a restore. Private issue text and addresses can leave through iCloud.
+2. Only in released `serve` mode, set `persistence.mail.enabled: true` and
+   `controllers.main.containers.app.env.FORGEJO_MAIL_ENABLED: "true"` together
+   by PR. Check the render for an optional read-only Secret at `/mail` and
+   its absence in held, enrollment, private and verifier pods. Allow a brief
+   Recreate outage. Repeat [acceptance](#acceptance) including authenticated
+   HTTPS and SSH, anonymous denial, installer lock and disabled registration.
+3. Check actual receipt of an admin test, another user's watched issue event
+   and a controlled secondary address verification. Inspect From and sender
+   authentication headers. Follow the verification link and confirm the address
+   becomes verified. Require links on `https://git.edgard.org/` with private
+   content protected. Remove fixtures. Keep addresses, tokens, links and raw
+   diagnostics out of evidence.
+4. To roll back, set both switches to false by PR even if the Secret remains.
+   Check the replacement pod, health, Git, unchanged identity and absence of
+   submission on a fresh event. Follow the [withdrawal steps](../../operations/secrets-maintenance.md#forgejo-mail)
+   to retire credentials. Preserve the claim, six keys and runner.
+
+The [startup script](../../../../apps/selfhosted/forgejo/scripts/start.sh)
+reads one projected mail version only after identity checks. Missing or
+unsafe values leave mail off with a generic warning. Inspect ESO freshness
+and the warning privately. If configuration succeeded but mail fails,
+check provider rejection and receipt separately. Health probes cover Git
+service availability and never test SMTP.
 
 ## Acceptance
 
@@ -159,7 +205,7 @@ and image pushes. Artifact expiration does not remove package versions.
 The [startup check](../../../../apps/selfhosted/forgejo/scripts/start.sh)
 stages credentials in memory, verifies the existing database, repository
 store, identity and SSH key and only then launches Forgejo. A missing or
-incorrect input stops startup. Investigate the named field, binding, key
+incorrect server identity input stops startup. Investigate the named field, binding, key
 versions and independent record. Never delete or regenerate the record to
 clear a failure. Coordinate [rotation](../../operations/secrets-maintenance.md#forgejo-server-enrollment)
 on stopped data and preserve previous versions.

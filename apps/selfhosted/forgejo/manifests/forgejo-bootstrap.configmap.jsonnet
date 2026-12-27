@@ -7,6 +7,7 @@
   },
   "data": {
     "app.ini": importstr "../config/app.ini",
-    "start.sh": importstr "../scripts/start.sh"
+    "start.sh": importstr "../scripts/start.sh",
+    "sendmail.sh": importstr "../scripts/sendmail.sh"
   }
 }
