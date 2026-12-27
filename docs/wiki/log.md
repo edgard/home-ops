@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Verify Forgejo recovery and scheduled backup coverage
+
+Recorded the [live rehearsal](apps/selfhosted/forgejo.md#recovery-rehearsal),
+isolated copy checks and how to associate the daily upload with a later
+verified B2 generation. The offsite check and SSH client tests remain open.
+
 ## [2026-12-27] revision | Resume Forgejo Actions after the staged return
 
 Restored the original [runner registration](apps/selfhosted/forgejo-runner.md#operation-and-recovery)

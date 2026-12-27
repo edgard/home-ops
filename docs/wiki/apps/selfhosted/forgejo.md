@@ -167,6 +167,33 @@ Check data and health before reopening access. An automated rollback may
 fail if the database is newer. Never override the schema check. Restore a
 compatible release or [the matching data and keys](../../operations/velero-recovery.md#resume-forgejo).
 
+## Recovery rehearsal
+
+On 27 December 2026 the [runner hold](https://github.com/edgard/home-ops/pull/691)
+preceded the [server hold](https://github.com/edgard/home-ops/pull/693).
+Two reconciliations at each stage confirmed the workloads stayed stopped.
+The claim, PV and CSI handle were unchanged. The stopped backup contained
+one matching archived PVC and completed CSI upload. We restarted 17.0.5
+[on loopback](https://github.com/edgard/home-ops/pull/694) with the original
+keys and checked the owner registration before restoring
+[client access and monitoring](https://github.com/edgard/home-ops/pull/695).
+The [runner](https://github.com/edgard/home-ops/pull/696) resumed last.
+An HTTPS push tested secret decryption, Docker and a cache handoff between
+two jobs.
+
+Two [isolated restores](../../operations/velero-recovery.md#recover-forgejo)
+of earlier backups passed identity, SQLite, private clone, Git integrity,
+ref and LFS checks. The older copy refused a mismatched key before startup.
+With the recorded keys it recovered the issue, attachment and encrypted
+secret. The later copy passed after the fixture was removed. These tests
+used separate volumes. Production retained its original data.
+
+For each scheduled backup compare the archived claim UID and DataUpload
+snapshot ID with the live records. Confirm the [verified B2 generation](../../operations/velero-recovery.md#select-a-verified-b2-generation)
+was captured after the backup finished. A successful mirror can reuse an
+older frozen snapshot. Record the selected generation with the recovery
+point and independent key record outside Git.
+
 ## Upgrade rehearsal
 
 A disposable rootless installation upgraded from 16.0.7 to 17.0.4 and
