@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Verify the Hermes coding and sign-in workflows
+
+Documented [private browser access](apps/workstations/hermes.md#one-gateway-for-mac-and-phone),
+[login recovery](architecture/secrets.md#workstation-sign-ins), shared worktrees
+and how to stop and check both the gateway and desktop during upgrades.
+
 ## [2026-12-27] revision | Verify Forgejo recovery and scheduled backup coverage
 
 Recorded the [live rehearsal](apps/selfhosted/forgejo.md#recovery-rehearsal),
