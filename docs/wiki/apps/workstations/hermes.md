@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `c9ca20eb` and this revision.
+Status: current. Reviewed against: `0782d0a9` and this revision.
 
 The gateway, browser profile, desktop tools and documents live on the SSD.
 Keep repositories and worktrees on the separate projects disk. Push changes
@@ -196,6 +196,14 @@ and paid tools out of the guest. The two ChatGPT logins can share plan limits.
 
 ### One gateway for Mac and phone
 
+For browser access, connect the Mac or phone to Tailscale as the owner.
+Open the HTTPS address from `sudo tailscale serve status` in the browser
+and sign in with the Nous Portal account that registered the workstation.
+Home Wi-Fi alone does not provide this route. The [VM](../../../../apps/workstations/hermes/values.yaml)
+forwards SSH only. The Webapp uses [Tailscale Serve](../../architecture/networking.md)
+and has no LAN Gateway route. If the name fails to resolve, check Tailscale
+and MagicDNS on the client before changing the guest.
+
 Follow the [private Webapp setup](https://hermesagent.com/docs/user-guide/mobile)
 as `hermes`. Use the operator's Nous Portal account for Webapp OAuth. Keep
 the model on `openai-codex`. Set `ORIGIN` to the Serve HTTPS origin above.
@@ -215,8 +223,14 @@ hermes webapp --status
 
 Require a single active `hermes-gateway.service` in `systemctl --user`.
 Verify the Webapp listens only on loopback. Check `ss -lnt` for any exposed
-VNC, browser debugging or application ports. Confirm anonymous clients and
-a different Nous account cannot operate the gateway. Repeat the two model
+VNC, browser debugging or application ports. From a connected client, check
+that a cookie-free request to a protected endpoint returns HTTP 401.
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' "$ORIGIN/api/sessions"
+```
+
+Separately check denial with a different Nous account. Repeat the two model
 status checks after restart. If the origin changes, re-register it and
 restart. Use SSH for repair.
 
@@ -229,8 +243,10 @@ harmless job. Verify the result in that conversation after reconnecting.
 
 ## Share the screen
 
-Check `hermes computer-use status` and `hermes tools --summary`. Ensure
-Computer Use and the local browser are enabled for the active agent. Use
+Check `hermes computer-use status` and `hermes tools list`. The latter
+also works over noninteractive SSH. Use `hermes tools --summary` in an
+interactive terminal to check other platforms. Ensure Computer Use and
+the local browser are enabled for the active agent. Use
 `hermes tools` to enable either if needed. Open
 [Agent Screen](https://hermesagent.com/docs/user-guide/features/bot-screen)
 in Desktop. The [screen service](../../../../ansible/roles/hermes_guest/files/hermes-screen.service)
@@ -271,9 +287,18 @@ time git status
 codex exec --sandbox workspace-write 'Review this checkout and report one small test improvement.'
 ```
 
-Repeat through the [Codex skill](https://hermesagent.com/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-codex)
-from the gateway. Give it the absolute worktree path. Confirm independent
-diffs in the two branches. Keep approvals enabled. On sandbox failure stop,
+From the first worktree, use the [Codex skill](https://hermesagent.com/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-codex)
+through the running gateway.
+
+```sh
+systemctl --user is-active --quiet hermes-gateway.service && \
+  hermes chat --cli --skills codex --in "$PWD"
+```
+
+Ask Hermes to run `codex exec --sandbox workspace-write` in that absolute
+directory for one small edit. For a foreground terminal call set `pty=false`.
+Leave a different edit in the second worktree and confirm it is unchanged.
+Keep approvals enabled. On sandbox failure stop,
 report the error and repair the sandbox. Never retry with unrestricted
 access. Have Hermes run approved builds separately. Time a representative
 build and use an isolated Compose project with loopback-only published
@@ -281,20 +306,44 @@ ports. Test the app in guest Chromium, then remove the pilot containers
 with `docker compose -p hermes-pilot down` from the directory where you ran
 `docker compose -p hermes-pilot up -d`. Request approval before publishing.
 
-Check `ssh hermes 'codex --version'` from the Mac, then choose the alias
-under [Connections](https://learn.chatgpt.com/docs/remote-connections) and open
-the exact guest worktree. Compare `git diff` and `git status` on both sides.
-This shares files. Agent transcripts and sessions remain independent.
+On the Mac, use the verified SSH alias for the daily account. Compare the
+branch, status and diff with what Hermes sees in the same directory.
+
+```sh
+ssh hermes 'codex --version && hermes-check-projects &&
+  cd /srv/projects/worktrees/pilot-a && git status --short --branch && git diff'
+```
+
+For Codex on the Mac, choose the alias under
+[Connections](https://learn.chatgpt.com/docs/remote-connections) and open
+that guest worktree. Files are shared. Agent transcripts and sessions
+remain independent.
 
 ## Upgrade and recover
 
-Schedule a hold, verify a recent export, finish running work and stop the
-gateway. Review [version pins](../../../../ansible/roles/hermes_guest/defaults/main.yml)
+Schedule a hold, verify a recent export and save any open documents.
+Finish running work. As `hermes`, run
+`systemctl --user stop hermes-gateway.service hermes-screen.service`.
+Stopping the gateway alone leaves the screen running.
+Review [version pins](../../../../ansible/roles/hermes_guest/defaults/main.yml)
 and [package sources](../../../../ansible/roles/hermes_guest/tasks/packages.yml).
 Update the release commit and installer SHA-256 together. Verify Node.js and
 mise hashes against their upstream artifacts. Rerun provisioning to patch
-in place. Reboot for kernel changes and repeat service, login, screen,
-storage, backup and sandbox checks before ending the hold. A fresh SSD
+in place. Reboot for kernel changes. Otherwise run
+`systemctl --user start hermes-screen.service hermes-gateway.service`.
+Check the result as `hermes` after either path.
+
+```sh
+hermes-check-projects
+systemctl --user is-active docker.service hermes-screen.service hermes-gateway.service
+hermes computer-use screen status
+hermes webapp --status
+hermes auth list openai-codex
+codex login status
+```
+
+Require three active units, a running screen, a loopback Webapp and both
+logins. Repeat backup and sandbox checks before ending the hold. A fresh SSD
 requires fresh logins. Re-clone projects if their disk was lost.
 
 ## Stop or recover
