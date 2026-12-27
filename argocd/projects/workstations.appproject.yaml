@@ -21,6 +21,8 @@ spec:
       kind: ValidatingAdmissionPolicy
     - group: admissionregistration.k8s.io
       kind: ValidatingAdmissionPolicyBinding
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
   orphanedResources:
     warn: true
     ignore:

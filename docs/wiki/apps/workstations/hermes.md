@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `15c2cf97` and this revision.
+Status: current. Reviewed against: `33e59f4d` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -200,17 +200,52 @@ any interactive guest login.
 
 ## Cluster operations
 
-The operator may provision a dedicated kubeconfig or Kubernetes service
-account in the guest for recurring cluster operations. This is optional and
-separate from workstation enrollment. Do not reuse the operator's admin
-kubeconfig. Grant only the resources, namespaces and verbs needed for the
-approved tasks. Review changes to RBAC through a pull request.
+Enrolled Hermes gets **cluster-admin by default**. The [GitOps binding](../../../../apps/workstations/hermes/manifests/hermes.clusterrolebinding.yaml)
+grants that role only to User `hermes-workstation`. No pod or ServiceAccount
+receives it. Review the [trust implications](../../architecture/secrets.md#hermes-cluster-access)
+before enrollment. Keep repository changes on the PR path.
 
-Keep credentials outside checkouts and backups. Restrict the kubeconfig to
-the `hermes` user (mode `0600`) and prefer short-lived credentials. Before
-use, confirm the target with `kubectl config current-context` and check each
-required permission with `kubectl auth can-i`. Revoke access when retiring
-or replacing the guest. This procedure does not itself grant permissions.
+The [workstations project](../../../../argocd/projects/workstations.appproject.yaml)
+allows ClusterRoleBinding resources by kind, not by subject. Treat changes to
+this project and its applications as privileged. Confirm the parent synced
+the project before checking the binding in the Hermes application.
+
+The [guest role](../../../../ansible/roles/hermes_guest/tasks/user.yml) installs
+`kubectl` without credentials. After merge and Argo sync, on the operator Mac,
+verify `kubectl config current-context` returns `admin@homelab`, check
+`openssl` is available and confirm [pinned SSH access](#provision-the-guest)
+with `ssh hermes`. From the repository root run the
+[enrollment helper](../../../../apps/workstations/hermes/operator/enroll_cluster.py).
+
+```sh
+python3 apps/workstations/hermes/operator/enroll_cluster.py
+```
+
+The helper requests a fresh 90-day client certificate. Record the issuer's
+actual expiry. Only the dedicated kubeconfig with embedded CA, key and
+certificate crosses SSH stdin. Leave unrelated configs intact and resolve
+conflicts manually. Check the installed file and API access as `hermes`.
+
+```sh
+stat -c '%U %a' ~/.kube/config
+kubectl config current-context
+getent hosts kubernetes.default.svc.cluster.local
+kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
+kubectl auth whoami
+kubectl auth can-i '*' '*' --all-namespaces
+```
+
+Expect `hermes 600`, context `hermes@homelab`, successful DNS resolution,
+`https://kubernetes.default.svc.cluster.local:443`, username `hermes-workstation` and
+`yes`. Investigate DNS or TLS failures without disabling verification.
+Repeat the same Mac command before expiry and after a fresh SSD restore.
+
+For retirement or compromise, remove `hermes-workstation-admin` in Git.
+After sync verify the binding is gone and the permission check returns
+`no` with a still-valid certificate. Investigate any remaining grants.
+**Renewal leaves old certificates valid.** Rebinding the username restores
+access to every unexpired copy. After suspected theft, investigate persistence
+and wait for exposed certificates to expire before regranting that name.
 
 ## Enroll private access
 

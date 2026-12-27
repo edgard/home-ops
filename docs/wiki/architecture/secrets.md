@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `070bc9ae` and this revision.
+Status: current. Reviewed against: `33e59f4d` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
 the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. OpenTofu and the
@@ -26,8 +26,10 @@ covers service account access, token replacement and recovery.
 
 [Hermes enrollment and recovery](../apps/workstations/hermes.md) use the
 operator's SSH public key and interactive guest Tailscale enrollment.
-Keep the private key on the operator's machine. The guest does not need
-router OAuth credentials, cluster credentials or forwarded SSH agents.
+Keep the private key on the operator's machine. Keep router OAuth
+credentials and SSH agent forwarding off the guest. Guest provisioning
+requires no cluster credentials. [Cluster enrollment](#hermes-cluster-access)
+is a separate operator step.
 Webapp access uses the operator's Nous Portal identity and a dashboard
 client ID. The VM needs no Nous provider login, inference key or cloud
 agent permission. Hermes and Codex CLI each use a fresh ChatGPT sign-in
@@ -82,6 +84,24 @@ If a plan limit is exhausted, wait for the reset. Keep the existing provider.
 Exclude reusable credentials and browser data
 from recovery archives. After a rebuild verify the SSH host key before
 re-enrolling the guest and each client.
+
+## Hermes cluster access
+
+[Enrollment and renewal](../apps/workstations/hermes.md#cluster-operations)
+use a fresh key and a `kubernetes.io/kube-apiserver-client` CSR with
+`CN=hermes-workstation` and no organization groups. The [signer](https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/)
+controls lifetime. Never copy the Mac admin kubeconfig or issue a
+ServiceAccount token. Exclude `~/.kube` and key material from Git, logs,
+chat and [SSD exports](../apps/backup-system/backup-checks.md#hermes-ssd-export).
+
+Treat every process running as `hermes`, including plugins and builds, as
+a potential cluster administrator. Mode `0600` cannot isolate same-user code.
+The [grant](../../../apps/workstations/hermes/manifests/hermes.clusterrolebinding.yaml)
+allows reading Secrets including the ESO token, changing workloads and
+creating other grants. A compromise can expose the whole Homelab vault.
+Keep [scoped tasks](../../../ansible/roles/cli_secrets/files/scoped.py)
+requiring a signed-in `op` session or `admin@homelab` on the Mac.
+Do not import those credentials to satisfy task prerequisites.
 
 ## Sources
 

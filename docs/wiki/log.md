@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Plan default cluster administration for enrolled Hermes
+
+Replaced the scoped access guidance with [Mac enrollment, renewal and withdrawal](apps/workstations/hermes.md#cluster-operations).
+Documented [same-user access, backup exclusions and operator-only tasks](architecture/secrets.md#hermes-cluster-access).
+
 ## [2026-12-27] revision | Permit scoped cluster operations from Hermes
 
 Updated the [workstation runbook](apps/workstations/hermes.md#cluster-operations)

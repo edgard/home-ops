@@ -13,6 +13,13 @@
     - .config/systemd/user/hermes-gateway.service.d
     - Documents
 
+- name: Install the pinned Kubernetes client without enrolling the guest
+  ansible.builtin.get_url:
+    url: https://dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl
+    checksum: sha256:dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
+    dest: /home/hermes/.local/bin/kubectl
+    mode: "0755"
+
 - name: Authorize the operator for the separate workstation account
   ansible.builtin.lineinfile:
     path: /home/hermes/.ssh/authorized_keys
