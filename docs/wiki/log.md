@@ -5,7 +5,8 @@ revisions. Ordinary questions and dependency bumps do not need entries.
 
 ## [2026-12-27] revision | Stage optional Forgejo mail
 
-Documented [activation and delivery checks](apps/selfhosted/forgejo.md#outbound-mail),
+Added the mail ExternalSecret to the deployment manifests without enabling
+SMTP or mounting its credentials. Documented [activation and delivery checks](apps/selfhosted/forgejo.md#outbound-mail),
 [independent credential rotation](operations/secrets-maintenance.md#forgejo-mail)
 and [mail-free recovery](operations/velero-recovery.md#recover-forgejo).
 
