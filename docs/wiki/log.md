@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-27] revision | Route Hermes through the private Gateway
+
+Documented the shared [LAN and Tailscale address](architecture/networking.md),
+[Nous callback change](apps/workstations/hermes.md#one-gateway-for-mac-and-phone)
+and [browser sign-in recovery](architecture/secrets.md#workstation-sign-ins).
+SSH continues to use the guest's own name.
+
 ## [2026-12-27] revision | Verify the Hermes coding and sign-in workflows
 
 Documented [private browser access](apps/workstations/hermes.md#one-gateway-for-mac-and-phone),

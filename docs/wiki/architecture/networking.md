@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `292b4c5d` and this revision.
+Status: current. Reviewed against: `64cd667f` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -21,9 +21,16 @@ The [Hermes guest](../apps/workstations/hermes.md) uses a fixed virtual MAC
 to match Debian's generated network profile. Route `cluster.local` and
 ordinary DNS through the DHCP resolver. Leave Tailscale DNS acceptance
 disabled on the guest. The workstation joins Tailscale directly after enrollment.
-Only the verified owner's clients receive tailnet access to SSH and HTTPS.
-Tailscale Serve forwards the private origin to the loopback Webapp. The
-in-cluster SSH Service still requires a public key. The guest uses KubeVirt
+Only the owner's clients have direct tailnet access to the guest. Keep
+SSH on the guest's own name and require a key even inside the cluster.
+The [Hermes route](../../../apps/workstations/hermes/manifests/hermes.httproute.yaml)
+uses the shared Gateway for LAN and routed tailnet HTTPS. Those clients
+can reach sign-in. Only the registering Nous account can access the desktop.
+The [guest policy](../../../ansible/roles/hermes_guest/files/hermes.yml)
+trusts forwarded headers from the node's Pod range. Recheck that range
+and the private guest address after network changes.
+
+The guest uses KubeVirt
 masquerade, so outbound traffic can reach destinations available to the
 launcher Pod, including LAN and cluster services. Verify actual reach from
 the guest before enrolling accounts. Tailnet rules do not isolate this egress.
