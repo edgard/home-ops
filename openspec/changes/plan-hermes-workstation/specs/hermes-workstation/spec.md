@@ -34,6 +34,13 @@ The homelab SHALL host one hardware-accelerated Debian 13 amd64 workstation with
 
 The workstation SHALL support authenticated desktop, mobile and shell access from authorized private clients without public listeners for the workstation.
 
+#### Scenario: Private Webapp origin
+
+- **WHEN** a LAN or routed Tailscale client opens `https://hermes.edgard.org`
+- **THEN** the private Gateway terminates TLS and Hermes uses the same hostname for the Nous sign-in callback
+- **AND** anonymous clients cannot read conversations and only the registering account can operate the Webapp
+- **AND** SSH stays on the guest's private connection and the old Serve mapping is retired after verification
+
 #### Scenario: Switch clients
 
 - **WHEN** the operator starts a conversation on the Mac and connects from the phone

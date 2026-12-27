@@ -25,5 +25,9 @@ bot_desktop:
   auto_start: true
   idle_stop_minutes: 0
 webapp:
-  host: "127.0.0.1"
+  # KubeVirt masquerade guest address. Hermes also opens a loopback socket.
+  host: "10.0.2.2"
   port: 9120
+dashboard:
+  trusted_proxies:
+    - "10.244.0.0/24"

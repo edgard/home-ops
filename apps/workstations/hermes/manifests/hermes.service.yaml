@@ -11,3 +11,6 @@ spec:
     - name: ssh
       port: 22
       targetPort: 22
+    - name: http
+      port: 9120
+      targetPort: 9120

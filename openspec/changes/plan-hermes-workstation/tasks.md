@@ -29,6 +29,7 @@ These are future implementation tasks. Use reviewed PRs. In each PR update affec
 - [ ] 3.7 Test one Mac and phone conversation, client disconnect during a job, browser takeover and handback, persistent test cookie after restart and a saved graphical document edit. Confirm the operator can reconnect and see the result.
 - [x] 3.8 Delegate from the gateway with workspace-write. Check two HDD worktrees, sandbox failure handling, a local Compose test in Chromium and the same diff over Mac SSH. Measure clone, status and build latency on a representative repository. Remove the pilot stack.
 - [x] 3.9 Document setup, sign-in recovery, checkout sharing and upgrade procedures in `apps/workstations/hermes.md` and `architecture/secrets.md`. Verify the instructions under the service account.
+- [ ] 3.10 Publish `https://hermes.edgard.org` through the private Gateway. Update `apps/workstations/hermes.md`, `architecture/networking.md` and `architecture/secrets.md`. Verify private DNS, TLS, the Nous callback and anonymous denial, preserve SSH and loopback health, retire the old Serve mapping and resume capture after the VM restart.
 
 ## 4. SSD backup and commissioning
 

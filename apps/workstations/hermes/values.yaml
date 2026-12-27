@@ -57,6 +57,8 @@ rawResources:
                     ports:
                       - port: 22
                         protocol: TCP
+                      - port: 9120
+                        protocol: TCP
             networks:
               - name: default
                 pod: {}

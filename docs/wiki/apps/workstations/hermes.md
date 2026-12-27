@@ -1,7 +1,11 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `0782d0a9` and this revision.
+Status: current. Reviewed against: `64cd667f` and this revision.
+
+Open [Hermes](https://hermes.edgard.org) on the home network or through
+Tailscale when away. Sign in with the Nous Portal account that registered
+the workstation. Keep the guest's own MagicDNS name for SSH.
 
 The gateway, browser profile, desktop tools and documents live on the SSD.
 Keep repositories and worktrees on the separate projects disk. Push changes
@@ -143,14 +147,10 @@ verify in the Tailscale admin console that the operator is the tailnet
 owner and that both clients belong to that account and are untagged.
 If the owner differs, stop and narrow the policy to the verified operator
 identity before rollout. After applying, enroll interactively as `debian`.
-Confirm the correct machine and
-tag in Tailscale. Check existing Serve routes before allocating HTTPS.
+Confirm the correct machine and tag in Tailscale.
 
 ```sh
 sudo tailscale up --hostname=hermes --advertise-tags=tag:hermes --accept-dns=false
-sudo tailscale serve status
-sudo tailscale serve --bg http://127.0.0.1:9120
-sudo tailscale serve status
 ```
 
 Keep the guest's cluster DNS resolver for the private metrics Service.
@@ -159,9 +159,8 @@ address fixed in the VM. The guest role sets `Domains=~cluster.local` and
 `DNSDefaultRoute=yes` on that link. Verify both
 `getent hosts victoria-metrics.platform-system.svc.cluster.local` and
 `getent hosts deb.debian.org` after a restart.
-Use the exact HTTPS origin printed by Serve, without a port or trailing
-slash. Enable tailnet HTTPS when prompted. Keep Funnel and Tailscale SSH
-off. Update the Mac alias to the guest's MagicDNS name, port 22, user
+Keep Serve, Funnel and Tailscale SSH off. Set the Mac SSH alias to the
+guest's MagicDNS name, port 22, user
 `hermes`. Check the host key again. Confirm the operator can reconnect before
 closing the forwarded connection. Test denial from another tailnet identity.
 Check that a client inside the cluster without an authorized SSH key cannot
@@ -196,45 +195,55 @@ and paid tools out of the guest. The two ChatGPT logins can share plan limits.
 
 ### One gateway for Mac and phone
 
-For browser access, connect the Mac or phone to Tailscale as the owner.
-Open the HTTPS address from `sudo tailscale serve status` in the browser
-and sign in with the Nous Portal account that registered the workstation.
-Home Wi-Fi alone does not provide this route. The [VM](../../../../apps/workstations/hermes/values.yaml)
-forwards SSH only. The Webapp uses [Tailscale Serve](../../architecture/networking.md)
-and has no LAN Gateway route. If the name fails to resolve, check Tailscale
-and MagicDNS on the client before changing the guest.
+Use the [private HTTPS route](../../../../apps/workstations/hermes/manifests/hermes.httproute.yaml)
+for browsers, Desktop and Mobile. The [Service](../../../../apps/workstations/hermes/manifests/hermes.service.yaml)
+and [VM](../../../../apps/workstations/hermes/values.yaml) forward SSH and
+the Webapp separately. The shared Gateway's SSH listener belongs to Forgejo.
 
 Follow the [private Webapp setup](https://hermesagent.com/docs/user-guide/mobile)
 as `hermes`. Use the operator's Nous Portal account for Webapp OAuth. Keep
-the model on `openai-codex`. Set `ORIGIN` to the Serve HTTPS origin above.
+the model on `openai-codex`. Use the exact origin without a trailing slash.
 Install the default user service once. On recovery check for an existing
 service before starting it.
 
 ```sh
+ORIGIN=https://hermes.edgard.org
 hermes gateway install
 hermes gateway start
 hermes auth add nous
 hermes webapp register --public-url "$ORIGIN"
-hermes webapp --host 127.0.0.1 --port 9120 --no-open
 hermes gateway restart --detach
 hermes gateway status
 hermes webapp --status
 ```
 
 Require a single active `hermes-gateway.service` in `systemctl --user`.
-Verify the Webapp listens only on loopback. Check `ss -lnt` for any exposed
-VNC, browser debugging or application ports. From a connected client, check
+Verify the [managed bind address](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+matches the guest's masquerade interface. Hermes also opens a
+[loopback socket](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/gateway/webapp_listener.py#L3-L13)
+for the CLI and health reporter. Check `ss -lnt` for unexpected listeners,
+including VNC and browser debugging. From a connected client, check
 that a cookie-free request to a protected endpoint returns HTTP 401.
 
 ```sh
 curl -sS -o /dev/null -w '%{http_code}\n' "$ORIGIN/api/sessions"
 ```
 
-Separately check denial with a different Nous account. Repeat the two model
-status checks after restart. If the origin changes, re-register it and
-restart. Use SSH for repair.
+Verify the Nous redirect uses `$ORIGIN/auth/callback` and the session
+cookie is secure. Separately check denial with a different Nous account.
+Repeat the two model status checks after restart.
 
-On both devices connect Tailscale and sign in to the same origin. On
+To move an existing installation, sync the VM template and apply the
+guest policy. A forwarding change requires a new VM instance. Hold capture,
+drain work and power off cleanly with `Always` enabled. Verify the new
+instance's ports and SSH host key. As `hermes`, run only the registration
+and restart steps for the new origin. Retire the previous Serve mapping
+after verifying the new route. For rollback restore the previous mapping,
+register its exact HTTPS origin again and restart the gateway. Confirm
+a fresh [post-boot capture](../backup-system/backup-checks.md#hermes-ssd-export)
+and resume the normal schedule.
+
+On both devices sign in to the same origin. On
 [Hermes Desktop](https://hermesagent.com/docs/user-guide/desktop), choose
 Settings → Machines → Saved connections → Add connection → Remote machine.
 In Hermes Mobile choose Connect to a Self-Hosted Server → Direct. Start a
@@ -342,7 +351,7 @@ hermes auth list openai-codex
 codex login status
 ```
 
-Require three active units, a running screen, a loopback Webapp and both
+Require three active units, a running screen, a reachable Webapp and both
 logins. Repeat backup and sandbox checks before ending the hold. A fresh SSD
 requires fresh logins. Re-clone projects if their disk was lost.
 
