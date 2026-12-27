@@ -1,11 +1,13 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `cabb73f0` and this revision.
+Status: current. Reviewed against: `eefc2329` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
 serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
-on the private Gateway. Use HTTPS for Git. The [owner runner](forgejo-runner.md)
+on the private Gateway. Use the same hostname for HTTPS or SSH on the
+[LAN and tailnet](../../architecture/networking.md#private-git-access).
+The [owner runner](forgejo-runner.md)
 serves trusted repositories with Actions explicitly enabled.
 Keep existing remotes until a stopped backup and an
 [isolated restore](../../operations/velero-recovery.md#recover-forgejo)
@@ -128,12 +130,18 @@ Use HTTPS for initial Git and Actions checks. Verify a private push, tag,
 fresh clone, matching refs and an LFS download by checksum. Confirm those
 refs and bytes on an isolated restore before commissioning the runner.
 
-For later SSH acceptance, add the owner's public key and verify the host
-fingerprint independently.
-Push commits and a tag over SSH from the LAN, clone and push over HTTPS on
-the tailnet, then fetch over SSH and compare IDs. Check a large transfer,
-LFS checksums and rejection of an unknown key. Verify an unauthorized
-tailnet client cannot connect on port 22. Repeat after a pod replacement.
+The owner enrolled an Ed25519 key. On the LAN, the server fingerprint
+matched the independent record, an unregistered key was rejected and a
+16 MiB push with an annotated tag passed a clean SSH clone, Git integrity,
+object ID and checksum checks. The disposable refs were removed.
+
+For the remaining [tailnet checks](../../architecture/terraform.md#forgejo-ssh),
+use a device away from the LAN with Tailscale connected. Direct LAN traffic
+bypasses the subnet router. Push a fresh commit and tag over SSH on the LAN,
+clone and push a second commit over HTTPS on the tailnet, then fetch over
+SSH and compare IDs. Verify an owner device can connect and a non-owner
+device cannot reach port 22. Recheck the host fingerprint and access after
+a pod replacement.
 
 The [configuration](../../../../apps/selfhosted/forgejo/config/app.ini)
 defaults new repositories to private and leaves Actions out of the default
