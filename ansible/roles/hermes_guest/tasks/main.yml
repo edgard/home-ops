@@ -64,7 +64,7 @@
     content: |
       allowed_sandbox_modes = ["read-only", "workspace-write"]
 
-- name: Create the unprivileged workstation account
+- name: Create the workstation account with a locked password
   ansible.builtin.user:
     name: hermes
     shell: /bin/bash
@@ -84,6 +84,33 @@
   args:
     executable: /bin/bash
   changed_when: false
+
+- name: Validate the existing sudo policy
+  ansible.builtin.command: /usr/sbin/visudo -c
+  changed_when: false
+
+- name: Grant Hermes passwordless guest administration
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/hermes
+    owner: root
+    group: root
+    mode: "0440"
+    content: |
+      hermes ALL=(ALL:ALL) NOPASSWD: ALL
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Validate the combined sudo policy
+  ansible.builtin.command: /usr/sbin/visudo -c
+  changed_when: false
+
+- name: Verify passwordless root access as Hermes without cached authorization
+  become: true
+  become_user: hermes
+  ansible.builtin.command: sudo -n -k id -u
+  register: hermes_guest_sudo_uid
+  changed_when: false
+  failed_when: hermes_guest_sudo_uid.rc != 0 or hermes_guest_sudo_uid.stdout != "0"
+  when: not ansible_check_mode
 
 - name: Grant access to the verified projects filesystem
   tags:

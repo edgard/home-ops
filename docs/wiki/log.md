@@ -3,6 +3,15 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-28] revision | Hermes guest administration
+
+Documented [passwordless sudo and withdrawal](apps/workstations/hermes.md#provision-the-guest),
+[credential exposure](architecture/secrets.md) and
+[source trust during restore](apps/backup-system/backup-checks.md#hermes-ssd-export).
+The locked password still requires independent console access for
+[offline rescue](architecture/storage.md#workstation-disks) and
+[launcher rehearsals](operations/hermes-launch.md#rehearse-on-disposable-disks).
+
 ## [2026-12-27] revision | Verify Forgejo and Hermes recovery before release
 
 Updated [Forgejo recovery](operations/velero-recovery.md#recover-forgejo)

@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `33e59f4d` and this revision.
+Status: current. Reviewed against: `f86c8171` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
 the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. OpenTofu and the
@@ -30,10 +30,18 @@ Keep the private key on the operator's machine. Keep router OAuth
 credentials and SSH agent forwarding off the guest. Guest provisioning
 requires no cluster credentials. [Cluster enrollment](#hermes-cluster-access)
 is a separate operator step.
+
+The [guest role](../../../ansible/roles/hermes_guest/tasks/main.yml) grants
+`hermes` unrestricted passwordless sudo despite the locked login password.
+Code running unconfined as `hermes` can change local safeguards, read guest
+credentials and use any enrolled cluster access. Keep Codex sandbox
+restrictions in place. Follow the [commissioning checks](../apps/workstations/hermes.md#provision-the-guest)
+and [explicit removal procedure](../apps/workstations/hermes.md#withdraw-guest-administration).
+
 Webapp access uses the operator's Nous Portal identity and a dashboard
 client ID. The VM needs no Nous provider login, inference key or cloud
 agent permission. Hermes and Codex CLI each use a fresh ChatGPT sign-in
-under the unprivileged user. The
+as `hermes`. The
 [initial settings](../../../ansible/roles/hermes_guest/files/hermes.yml)
 disable automatic credential borrowing and model fallback chains.
 The [owner can edit these settings](../apps/workstations/hermes.md#owner-settings-and-plugins).
