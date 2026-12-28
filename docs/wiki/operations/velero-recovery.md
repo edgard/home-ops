@@ -117,6 +117,34 @@ Require one completed DataDownload with the expected destination and one bound P
 
 For an actual replacement of live application data, first restore into isolation and verify it. Coordinate the owning Argo application and all writers before a cutover. Inspect the live binding and hold a rollback snapshot. Keep the original PVC/PV and retained dataset until the replacement passes the application check. An existing PVC can cause Velero to skip volume restoration. Inspect `DataDownload` completion on the actual destination before restarting writers.
 
+## Recover Hindsight
+
+Use the single-claim drill above with source namespace `selfhosted`, selector
+`app.kubernetes.io/instance=hindsight` and a fresh isolated namespace.
+Verify the [claim](../../../apps/selfhosted/hindsight/manifests/hindsight-db.persistentvolumeclaim.yaml)
+and its completed DataUpload by UID. Require one completed DataDownload and
+a bound destination with a separate dataset. Leave production bindings alone.
+
+Start only the matching PG16 and pgvector image on the copy, with data and
+WAL intact. Verify existing PGDATA before startup to prevent empty bootstrap.
+Wait for crash recovery, inspect database integrity with `pg_amcheck`, check
+extension versions, migration revision, vector dimensions and valid indexes.
+Check the restricted role can authenticate. Align its password locally with
+the isolated Secret if the backup predates rotation. Keep production secrets,
+routes and writers out of the drill.
+
+Inspect queued work before starting the matching API and embedded worker.
+Keep external processing fenced unless approved. Rebuild the model cache,
+verify authenticated recall of the pre-backup marker and test a synthetic
+write on the copy. Record recovery point, elapsed time and results.
+For replacement, withdraw routing, stop the API and DB through GitOps and
+verify no writers before switching storage. Preserve failed data. Never
+downgrade across incompatible schema or vector changes. Restore a compatible
+pre-upgrade point and obtain approval for any lost interval. Recheck
+[credentials](secrets-maintenance.md#hindsight) and
+[service acceptance](../apps/selfhosted/hindsight.md#access-and-verification)
+before releasing clients.
+
 ## Recover Forgejo
 
 Use the [Forgejo procedure](../apps/selfhosted/forgejo.md) and the [recovery shell](#select-a-recovery-point). A routine drill restores **only a copy**. Leave the live server, vault access, runner and registrations alone.

@@ -1,0 +1,99 @@
+---
+existingSecret: hindsight-credentials
+api:
+  replicaCount: 1
+  strategy:
+    type: Recreate
+  automountServiceAccountToken: false
+  # Validate the actual process environment on every start, including restarts.
+  command:
+    - /bin/sh
+    - -ec
+    - |
+      test -n "$HINDSIGHT_API_TENANT_EXTENSION"
+      case "$HINDSIGHT_API_TENANT_API_KEY" in ''|*[[:space:]]*) exit 1 ;; esac
+      case "$HINDSIGHT_API_LLM_API_KEY" in ''|*[[:space:]]*) exit 1 ;; esac
+      case "$POSTGRES_PASSWORD" in ''|*[!A-Za-z0-9._~-]*) exit 1 ;; esac
+      exec /app/start-all.sh
+  env:
+    HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+    HINDSIGHT_API_WORKER_ENABLED: "true"
+    HINDSIGHT_API_LLM_PROVIDER: openai
+    HINDSIGHT_API_LLM_MODEL: gpt-4o-mini
+    HINDSIGHT_API_LLM_MAX_CONCURRENT: "2"
+    HINDSIGHT_API_EMBEDDINGS_PROVIDER: local
+    HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL: BAAI/bge-m3
+    HINDSIGHT_API_RERANKER_PROVIDER: local
+    CUDA_VISIBLE_DEVICES: ""
+    OMP_NUM_THREADS: "2"
+    HF_HOME: /home/hindsight/.cache/huggingface
+  # envFrom alone does not require either individual key.
+  extraEnv:
+    - name: HINDSIGHT_API_TENANT_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hindsight-credentials
+          key: HINDSIGHT_API_TENANT_API_KEY
+    - name: HINDSIGHT_API_LLM_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hindsight-credentials
+          key: HINDSIGHT_API_LLM_API_KEY
+  startupProbe:
+    # Keep the Service unready if the tenant extension ever defaults to anonymous.
+    exec:
+      command:
+        - python
+        - -c
+        - |
+          import http.client, os, sys
+          key = os.environ["HINDSIGHT_API_TENANT_API_KEY"]
+          for token in ("", "invalid", key):
+              conn = http.client.HTTPConnection("127.0.0.1", 8888, timeout=2)
+              headers = {"Authorization": "Bearer " + token} if token else {}
+              conn.request("GET", "/v1/default/banks", headers=headers)
+              status = conn.getresponse().status
+              conn.close()
+              expected = (200,) if token == key else (401, 403)
+              if status not in expected:
+                  sys.exit(1)
+    periodSeconds: 10
+    timeoutSeconds: 8
+    failureThreshold: 120
+  resources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+    limits:
+      cpu: "4"
+      memory: 12Gi
+      ephemeral-storage: 18Gi
+  extraVolumes:
+    - name: model-cache
+      emptyDir:
+        sizeLimit: 16Gi
+  extraVolumeMounts:
+    - name: model-cache
+      mountPath: /home/hindsight/.cache
+
+postgresql:
+  enabled: false
+  external:
+    host: hindsight-db
+    database: hindsight
+    username: hindsight
+    existingSecret: hindsight-db-credentials
+    existingSecretPasswordKey: password
+worker:
+  enabled: false
+controlPlane:
+  enabled: false
+ingress:
+  enabled: false
+gatewayApi:
+  enabled: false
+tei:
+  embedding:
+    enabled: false
+  reranker:
+    enabled: false
