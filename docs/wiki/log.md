@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-28] revision | Hindsight database access
+
+Removed the API-only ingress policy and updated the
+[PostgreSQL access checks](apps/selfhosted/hindsight.md#access-and-verification)
+to verify internal ClusterIP exposure and password authentication.
+
 ## [2026-12-28] revision | Hindsight personal memory
 
 Added [private API access and acceptance](apps/selfhosted/hindsight.md),

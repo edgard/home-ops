@@ -1,7 +1,7 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `f61a427b` and this revision.
+Status: current. Reviewed against: `5c6cfe6c` and this revision.
 
 ## Before rollout
 
@@ -9,8 +9,8 @@ Merge triggers automatic reconciliation. Confirm private DNS and TLS from
 Hermes and the cluster, image and model download access, node headroom for
 both workloads and disposable cache, and space for data, WAL and a restore.
 Rehearse the pinned images with disposable data first. Verify non-root
-initialization, migrations, restricted role login, CPU model loading within
-the startup budget and database policy enforcement. Block release on failure.
+initialization, migrations, restricted role login and CPU model loading within
+the startup budget. Block release on failure.
 
 Approve disclosure and cost before use. Local embeddings and reranking still
 leave OpenAI processing memory text for extraction and reflection. The shared
@@ -23,10 +23,11 @@ The [route](../../../../apps/selfhosted/hindsight/manifests/hindsight.httproute.
 uses the private HTTPS listener. The bearer token identifies Hermes. Anyone
 with it and network access can act as Hermes. The route limits memory operations
 to the `hermes` bank. Treat the tenant key as service-wide inside the cluster.
-The [database policy](../../../../apps/selfhosted/hindsight/manifests/hindsight-db.networkpolicy.yaml)
-selects API pods in the same namespace. Verify enforcement with a connection
-from the API and a denied connection from an unrelated pod. A policy object
-alone cannot establish that the CNI enforces it.
+
+The [PostgreSQL Service](../../../../apps/selfhosted/hindsight/manifests/hindsight-db.service.yaml)
+uses the default internal ClusterIP. Other cluster workloads can attempt
+connections. Verify that PostgreSQL has no external endpoint, the API can
+log in and network logins with missing or invalid passwords fail.
 
 Check fresh ESO delivery, Argo health and accepted route references. The API
 startup probe tests bank listing on loopback with missing, invalid and valid

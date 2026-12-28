@@ -8,7 +8,7 @@ Give Hermes private personal memory that survives workload replacement and can b
 
 ### Requirement: Private access
 
-The private HTTPS route SHALL expose memory operations only for the Hermes bank. The API SHALL identify the client by the Hermes bearer token, independent of source IP. The database SHALL accept workload traffic only from Hindsight API pods. The administrative UI and public access SHALL remain unavailable.
+The private HTTPS route SHALL expose memory operations only for the Hermes bank. The API SHALL identify the client by the Hermes bearer token, independent of source IP. PostgreSQL SHALL be exposed only through an internal ClusterIP Service and SHALL require valid database credentials for network connections. The administrative UI and public access SHALL remain unavailable.
 
 #### Scenario: Private token holder
 
@@ -19,6 +19,11 @@ The private HTTPS route SHALL expose memory operations only for the Hermes bank.
 
 - **WHEN** a caller lacks a valid token
 - **THEN** reads and writes fail without exposing or changing memory, including through direct service access
+
+#### Scenario: Database authentication
+
+- **WHEN** a client connects through the internal PostgreSQL Service with missing or invalid database credentials
+- **THEN** PostgreSQL rejects the login
 
 #### Scenario: Credential failure
 

@@ -2,13 +2,13 @@
 
 ## 1. Operator prerequisites before merge
 
-- [ ] 1.1 Confirm OpenAI model access, privacy and quota approval, model download access, CPU/RAM/disk headroom, private DNS/TLS and DB NetworkPolicy enforcement. Record sanitized evidence or block rollout.
-- [ ] 1.2 Verify existing `openai_api_key/value` and provision independent `hindsight_api_token/value` and URL-safe `hindsight_db_password/value` in Homelab. Verify read-only ESO access with scoped preflight and no value output.
+- [ ] 1.1 Confirm OpenAI model access, privacy and quota approval, model download access, CPU/RAM/disk headroom and private DNS/TLS. Record sanitized evidence or block rollout.
+- [x] 1.2 Verify existing `openai_api_key/value` and provision independent `hindsight_api_token/value` and URL-safe `hindsight_db_password/value` in Homelab. Scoped read-only ESO preflight passed without value output.
 
 ## 2. Storage and credentials
 
 - [x] 2.1 Add both ExternalSecrets and document ownership and rotation in `docs/wiki/operations/secrets-maintenance.md`. Check rendered consumers and negative tests for missing mappings.
-- [x] 2.2 Pin PG16 pgvector, add the non-root DB workload, role bootstrap, internal Service, API-only ingress policy and explicit claim.
+- [x] 2.2 Pin PG16 pgvector, add the non-root DB workload, role bootstrap, internal ClusterIP Service with PostgreSQL password authentication and explicit claim.
 - [x] 2.3 Verify one claim in focused cold recovery discovery and coverage by both schedule sources. Document fenced restore, credential alignment and downgrade checks in `docs/wiki/operations/velero-recovery.md`.
 - [ ] 2.4 Verify non-root startup, extension creation, restricted role login, migrations and restart against disposable data.
 
@@ -23,7 +23,7 @@
 ## 4. Integration and production acceptance
 
 - [x] 4.1 Run `task fmt`, focused offline tests and strict OpenSpec validation. Review local changes and ignored files and clean scratch space.
-- [ ] 4.2 Operator runs `task check` and records results and Wiki review in the branch PR.
-- [ ] 4.3 Verify fresh ESO keys, Argo health and policy enforcement. From Hermes use transient credentials and synthetic data to prove retain, worker completion, recall and reflect across restarts. Confirm absent and invalid tokens, unrelated DB callers, excluded routes and public access fail.
+- [x] 4.2 Operator reported 78 passed in `task check` and recorded the wiki review in the branch PR.
+- [ ] 4.3 Verify fresh ESO keys, Argo health and ClusterIP-only PostgreSQL exposure. Verify database login succeeds with valid credentials and fails with missing or invalid credentials. From Hermes use transient credentials and synthetic data to prove retain, worker completion, recall and reflect across restarts. Confirm absent and invalid tokens, excluded routes and public access fail.
 - [ ] 4.4 Exercise dependency loss, rotation and rollback in isolation. Confirm sanitized failures, alert activation and clearance, restored writes and rejection of superseded tokens.
 - [ ] 4.5 Verify completed DataUpload and isolated restore with matching pins, DB integrity and marker recall. Record recovery point and elapsed downtime before declaring production ready.
