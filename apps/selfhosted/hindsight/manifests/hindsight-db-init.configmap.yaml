@@ -1,0 +1,19 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hindsight-db-init
+  namespace: selfhosted
+data:
+  init.sql: |-
+    -- The entrypoint runs this once over a local socket in the hindsight DB.
+    BEGIN;
+    ALTER ROLE postgres PASSWORD NULL;
+    CREATE EXTENSION vector;
+    CREATE EXTENSION pg_trgm;
+    CREATE EXTENSION pgcrypto;
+    CREATE EXTENSION "uuid-ossp";
+    \getenv password HINDSIGHT_DB_PASSWORD
+    CREATE ROLE hindsight LOGIN PASSWORD :'password';
+    ALTER DATABASE hindsight OWNER TO hindsight;
+    COMMIT;

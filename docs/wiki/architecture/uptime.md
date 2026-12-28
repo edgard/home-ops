@@ -119,6 +119,12 @@ Use a unique, stable release label. Confirm that the rendered URL matches
 the HTTPRoute and that the application appears once in the collector's
 `/api/v1/targets` under the `uptime-apps` scrape pool, with `job="uptime"`.
 
+The Hindsight chart lacks frontend metadata hooks. Its
+[standalone Service](../../../apps/selfhosted/hindsight/manifests/hindsight-uptime.service.yaml)
+selects the same API pods and declares the private health URL. For this pattern
+use a `*.service.yaml` manifest so the inventory generator includes the target.
+Check worker completion separately from HTTP health.
+
 [Forgejo](../apps/selfhosted/forgejo.md) and its [runner](../apps/selfhosted/forgejo-runner.md)
 remain in the Argo inventory during a hold. Only the enabled Forgejo Service
 opts into Blackbox, at the routed `/api/healthz` endpoint. Run `task generate`

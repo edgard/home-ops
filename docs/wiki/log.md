@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-28] revision | Hindsight personal memory
+
+Added [private API access and acceptance](apps/selfhosted/hindsight.md),
+[credential rotation](operations/secrets-maintenance.md#hindsight) and
+[isolated database recovery](operations/velero-recovery.md#recover-hindsight).
+The [alert inventory](../../validation/alert_inventory.py) now includes
+opted-in standalone Services for charts without Service metadata settings.
+
 ## [2026-12-28] revision | Hermes guest administration
 
 Documented [passwordless sudo and withdrawal](apps/workstations/hermes.md#provision-the-guest),

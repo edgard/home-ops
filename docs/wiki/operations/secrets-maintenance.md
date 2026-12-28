@@ -51,6 +51,30 @@ Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
 For OpenTofu credentials, run `task tf:plan` to verify backend and provider access.
 
+## Hindsight
+
+The operator owns two independent high-entropy concealed fields in Homelab.
+[API delivery](../../../apps/selfhosted/hindsight/manifests/hindsight-credentials.externalsecret.yaml)
+combines `hindsight_api_token/value` (a single bearer token without whitespace)
+with Karakeep's existing `openai_api_key/value`.
+[Database delivery](../../../apps/selfhosted/hindsight/manifests/hindsight-db-credentials.externalsecret.yaml)
+uses `hindsight_db_password/value` for the application role. Use only ASCII
+letters, digits and `-._~` because the chart inserts it into a URL verbatim.
+Verify read access without printing values. Never distribute the provider or
+database credential to Hermes.
+
+Drain writes and stop the API and embedded worker before rotation. For a DB
+change use local socket administration in the database pod and interactive
+psql `\password hindsight` to align the stored role with the new field.
+Bootstrap SQL runs only on empty storage. Refresh ESO and verify fresh keys.
+Restart the DB pod after a password change so its login probe picks up the
+new value. Recreate the API for any change because it reads the environment
+at startup. Verify [authenticated operations](../apps/selfhosted/hindsight.md#access-and-verification)
+and rejection of retired tokens before resuming. For shared-key changes
+restart and verify Karakeep too before revoking the old provider key.
+If verification fails, keep writes fenced and reconcile the role, vault and
+consumers to a known good set. Never reactivate compromised credentials.
+
 ## Forgejo server enrollment
 
 Only provision a confirmed new installation. For existing data or a missing

@@ -1,0 +1,30 @@
+# Design
+
+## Context
+
+The single-node ApplicationSet auto-syncs and prunes on merge. Chart 1.4.1 defaults include a UI and a floating pgvector image with literal credentials. Its API Service lacks uptime metadata hooks.
+
+## Goals / Non-Goals
+
+Run one production bank (`hermes`) with bounded downtime and independently restorable data. Exclude HA, profile edits, client enrollment, history import and workstation credential changes.
+
+## Decisions
+
+- Use `oci://images.hindsight.ai/charts/hindsight` version `1.4.1`, path `.`, release `hindsight`. Use one Recreate API with embedded worker to avoid duplicate CPU model loads. Disable dedicated workers, controlPlane, postgresql, ingress, gatewayApi and TEI.
+- Run a separate single-writer Recreate PostgreSQL workload using a verified digest of `pgvector/pgvector` for PG16, internal `hindsight-db:5432`, readiness and one standalone RWO `zfs-appdata` PVC for data and WAL. Bootstrap vector and required extensions before migrations, then use a restricted database owner for the API. Keep bootstrap administration local to the DB pod.
+- Follow Karakeep’s six-hour ESO pattern in selfhosted with Homelab via `onepassword-store`. Map `openai_api_key/value` and `hindsight_api_token/value` to `HINDSIGHT_API_LLM_API_KEY` and `HINDSIGHT_API_TENANT_API_KEY` in top-level `existingSecret: hindsight-credentials`. This suppresses the chart Secret. Map `hindsight_db_password/value` separately to `hindsight-db-credentials/password` for role initialization and `postgresql.external.existingSecret` plus `existingSecretPasswordKey`. Use high-entropy URL-unreserved characters because the helper interpolates raw `$(POSTGRES_PASSWORD)`. Never supply literal URLs with credentials.
+- Use the existing private HTTPS listener at `hindsight.edgard.org` targeting `hindsight-api:8888`. Route retain, recall, reflect and operation status only for `hermes`. Keep UI, docs, metrics and admin paths off the route. Possession of the tenant bearer token establishes client identity regardless of source IP. The native tenant extension must enforce it on direct API calls too. Require explicit Secret key references, reject missing or blank inputs before process start and gate startup on anonymous and invalid requests failing and a valid one succeeding. Limit DB ingress to same-namespace API pods with NetworkPolicy and verify CNI enforcement.
+- Add a standalone Service selecting the API with port `http`, instance `hindsight`, uptime opt-in and HTTPS probe URL. Include raw Service metadata in Grafana inventory generation. Allow ordinary unauthenticated private GET of exact `/health` for Blackbox. Require a non-sensitive response. Use a cold startup budget, `/health/live` for liveness and `/health` for readiness. Check worker completion separately.
+- Select local `BAAI/bge-m3` on CPU (1024 dimensions), local reranking and explicit OpenAI provider/model (`gpt-4o-mini`). Bound CPU, RAM, concurrency and disposable model cache. Verify cold starts and rebuild cache on restore. Changing embedding space requires reindexing.
+
+## Risks / Trade-offs
+
+- Shared quota and disclosure of memory text to OpenAI → operator approves processing and spend before merge. Redact prompts, tokens and connection strings. Check Karakeep after shared-key rotation.
+- ESO refresh leaves running clients or stored DB roles stale → drain writes, coordinate role password change with ESO, restart DB for its login probe and recreate API, verify fresh delivery and reject old tokens. Restore matching prior role and provider fields on failure.
+- Single node or bad migration → retain the PVC across rollback, expect downtime and bound loss by the last verified recovery point.
+
+## Migration Plan
+
+1. Complete operator prerequisites in tasks 1.1–1.2 before merge. Start empty only on first installation. Apply DB policy before workloads. Require Secrets and DB login for successful startup and sync the route after the API passes startup and readiness.
+2. Before upgrades record pins, schema, model and completed Velero backup. Rehearse restore with writers fenced and matching versions. Verify vector indexes and synthetic recall before release.
+3. On failure close routing and stop writers through GitOps. Revert compatible pins by PR while preserving claims. For incompatible changes restore the pre-change backup separately, reconcile credentials, verify recall and obtain operator acceptance of any lost interval before switching bindings. Preserve failed data for investigation.

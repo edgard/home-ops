@@ -1,0 +1,5 @@
+---
+chart:
+  repo: oci://images.hindsight.ai/charts/hindsight
+  path: "."
+  version: 1.4.1
