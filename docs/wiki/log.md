@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-28] revision | Optional Hermes automation monitoring
+
+Documented the [disabled rule branch](architecture/uptime.md#hermes-automation),
+[private signals](apps/platform-system/victoria-metrics.md#hermes-automation-signals),
+[Grafana diagnosis](apps/platform-system/grafana.md#dashboards-and-notifications)
+and [operator commissioning and rollback](apps/workstations/hermes.md#commission-automation-monitoring).
+
 ## [2026-12-28] revision | Hermes guest administration
 
 Documented [passwordless sudo and withdrawal](apps/workstations/hermes.md#provision-the-guest),

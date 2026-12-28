@@ -1,7 +1,7 @@
 # VictoriaMetrics
 
 Purpose: collect and store one year of metrics for Grafana.
-Status: current. Reviewed against: `39b5ae71` and this revision.
+Status: current. Reviewed against: `f61a427b` and this revision.
 
 One process discovers application probes from labeled Services, scrapes the explicit infrastructure targets and serves the private query API. The appdata claim retains samples across pod replacements. Recover the data from the verified Velero backup of its claim after pool loss. Authenticate kubelet scrapes with the dedicated service account and validate its serving certificate against the Kubernetes cluster CA mounted with that account.
 
@@ -33,6 +33,24 @@ expects `home_ops_hermes_verified_export_timestamp_seconds` without labels
 from the [capture job](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py)
 after proof readback. It compares the source export time in UTC Unix seconds
 with the guest boot report independently of CronJob metrics.
+
+## Hermes automation signals
+
+The [optional timer](../workstations/hermes.md#commission-automation-monitoring)
+uses the [guest reporter's internal import path](../../../../ansible/roles/hermes_guest/files/hermes-health.sh).
+Send only these numeric series with exactly `instance="hermes"`. Keep job
+identifiers, messages, payloads, logs and secrets out of metrics and alerts.
+
+| Series | Required value |
+| --- | --- |
+| `home_ops_hermes_scheduler_heartbeat_timestamp_seconds` | Heartbeat within 5 minutes |
+| `home_ops_hermes_intake_success_timestamp_seconds` | Success within 30 minutes |
+| `home_ops_hermes_safety_success_timestamp_seconds` | Success within 75 minutes |
+| `home_ops_hermes_push_failure` | Zero |
+
+[Query A](../../../../apps/platform-system/grafana/alerting/rules.yaml) checks
+each latest sample's age separately (0 through 150 seconds). Event times
+must be positive Unix seconds no later than evaluation time. Age limits are inclusive.
 
 ## Kubelet certificate trust
 

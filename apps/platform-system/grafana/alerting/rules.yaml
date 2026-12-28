@@ -232,6 +232,25 @@ groups:
                   ksm = default_rollup(up{job="kube-state-metrics"}[90s]) == 1,
                   exporter = last_over_time(up{job="node-exporter",instance="homelab"}[90s]) == 1,
                   expected = (guest unless on() (suspended and on() ksm)) or (host and on() exporter),
+                  automation_enrolled = vector(0) == 1,
+                  automation = target("hermes-automation") and on() automation_enrolled,
+                  # Include age 150s and match full label sets before testing presence.
+                  latest(m) = default_rollup(m[151s]) and (tlast_over_time(m[151s]) >= time() - 150s),
+                  report(m) = latest(m) and target("hermes"),
+                  mount(path) = label_set(target("hermes"), "mountpoint", path),
+                  disks = latest(home_ops_hermes_filesystem_avail_ratio{instance="hermes"}) and (mount("/") or mount("/srv/projects")),
+                  heartbeat = report(home_ops_hermes_scheduler_heartbeat_timestamp_seconds{instance="hermes"}),
+                  intake = report(home_ops_hermes_intake_success_timestamp_seconds{instance="hermes"}),
+                  safety = report(home_ops_hermes_safety_success_timestamp_seconds{instance="hermes"}),
+                  push_failure = report(home_ops_hermes_push_failure{instance="hermes"}),
+                  present = heartbeat or intake or safety or push_failure or disks
+                    or report(home_ops_hermes_boot_time_seconds{instance="hermes"})
+                    or report(home_ops_hermes_gateway_up{instance="hermes"}),
+                  recent(v, age) = (v > 0) and (v <= time()) and (v >= time() - age),
+                  complete = recent(heartbeat, 5m) and recent(intake, 30m) and recent(safety, 75m) and (push_failure == 0),
+                  # Maintenance or success clears, any report otherwise fails, silence holds.
+                  automation_state = (automation * 0 and on() ((suspended and on() ksm) or complete))
+                    or (automation * 2 and on() present) or automation,
                   boot = max(default_rollup(home_ops_hermes_boot_time_seconds{instance="hermes"}[150s])) > 0,
                   # Match only the unlabelled sample and include the exact 30h boundary.
                   proof = home_ops_hermes_verified_export_timestamp_seconds,
@@ -262,6 +281,7 @@ groups:
                 # 1 holds the prior alert state without claiming post-boot recovery.
                 (target("hermes-export") and expected and on() waiting)
                   or ((expected unless healthy) * 2) or ((guest or host) * 0)
+                  or automation_state
           - *confirmed
       - uid: argocd-application-state
         title: Argo CD application needs attention

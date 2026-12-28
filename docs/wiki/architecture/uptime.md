@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `f61a427b` and this revision.
 
 Grafana sends notifications through [Telegram](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -103,6 +103,24 @@ Missing or invalid boot or source evidence outside that wait raises
 returns it to 0. While this check owns a gap, `hermes-capture` still reports
 missing suspension data. Once the source qualifies, check the CronJob's
 own post-boot success separately. A standalone Job cannot update that status.
+
+### Hermes automation
+
+The [workstation rule](../../../apps/platform-system/grafana/alerting/rules.yaml)
+omits `hermes-automation` until [explicit enrollment](../apps/workstations/hermes.md#commission-automation-monitoring).
+During [planned maintenance](#hermes-workstation), fresh evidence of both
+capture suspension and a successful scrape forces 0 even during silence.
+If either signal expires, evaluation resumes. A complete, healthy
+[automation report](../apps/platform-system/victoria-metrics.md#hermes-automation-signals)
+returns 0. If either guest reporter has a fresh sample, even a failing
+value, the rule returns a single 2 for any missing, never-seen, stale or
+invalid automation inputs. If both reporters are silent for more than 150
+seconds, 1 holds an existing alert open without starting a second incident.
+The guest alarms cover the outage.
+
+Only exact labels count. Boot and gateway require just `instance="hermes"`.
+Filesystem availability also requires `mountpoint` equal to `/` or
+`/srv/projects`. Export, host and route samples cannot establish guest presence.
 
 ### Application probes
 

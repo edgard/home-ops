@@ -1,7 +1,7 @@
 # Grafana
 
 Purpose: serve host, workload and uptime dashboards and evaluate alerts against VictoriaMetrics.
-Status: current. Reviewed against: `39b5ae71` and this revision.
+Status: current. Reviewed against: `f61a427b` and this revision.
 
 Use the private Gateway route for Grafana. Git provisions the dashboards, data source and alerting configuration. The appdata volume holds SQLite and UI state across pod replacements. Velero protects that claim for pool recovery. Open [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) directly and sign in. Anonymous access and public dashboard sharing are disabled.
 
@@ -40,6 +40,13 @@ shows Unknown even before the first scrape and keeps showing results
 during a hold. Fresh capture suspension pauses the Hermes route, guest
 and capture alerts. See [workstation monitoring](../../architecture/uptime.md#hermes-workstation)
 for missing suspension data and post-boot checks.
+
+After [operator commissioning](../workstations/hermes.md#commission-automation-monitoring),
+inspect query A in `hermes-health` for exactly one `hermes-automation` instance.
+The shared threshold B fires after five minutes above 1, holds at 1 and
+clears below 1. The [generic Telegram alert](../../../../apps/platform-system/grafana/alerting/notifications.yaml)
+identifies the instance. Diagnose failures in Explore using the
+[four signals](victoria-metrics.md#hermes-automation-signals).
 
 ## Credentials and access
 

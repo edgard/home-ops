@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `f86c8171` and this revision.
+Status: current. Reviewed against: `f61a427b` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -458,6 +458,24 @@ In [Hermes Mobile](https://hermesagent.com/docs/user-guide/mobile) choose
 Connect to a Self-Hosted Server → Direct. Start a conversation on the Mac,
 continue on the phone and disconnect both during a
 harmless job. Verify the result in that conversation after reconnecting.
+
+## Commission automation monitoring
+
+Only the operator commissions the private one-minute automation timer.
+This user timer runs independently of the [existing health timer](../../../../ansible/roles/hermes_guest/files/hermes-health.timer).
+Guest provisioning does not install it. Before enrollment, privately check
+the automation timer's cadence, push status and
+the [four samples, exact labels and ages](../platform-system/victoria-metrics.md#hermes-automation-signals).
+A failed push can hide its own failure flag. A heartbeat shows scheduler
+activity, and a later success can mask a missed job.
+
+Monitoring defaults off. Only a separate reviewed Git change may switch
+`automation_enrolled` from `vector(0) == 1` to `vector(1) == 1` in the
+[rule](../../../../apps/platform-system/grafana/alerting/rules.yaml).
+Verify the single target and confirmation in [Grafana](../platform-system/grafana.md#dashboards-and-notifications).
+After recovery, recheck the timer and samples and confirm value 0 outside
+[maintenance](../../architecture/uptime.md#hermes-workstation). To roll back,
+revert enrollment in Git and verify only `hermes-automation` disappears.
 
 ## Share the screen
 
