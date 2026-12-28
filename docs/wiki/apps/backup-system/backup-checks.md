@@ -1,7 +1,7 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `f86c8171` and this revision.
 
 ## Workstation enrollment and maintenance
 
@@ -12,6 +12,15 @@ Create the workstation repository **once** on a newly provisioned, intentionally
 Set `backup_workstations/expected_sources` to a JSON array containing the exact source identities from the enrolled machines, for example `["documents@mac-host:/Users/example/Documents", "documents@win-host:C:\\Users\\example\\Documents"]`. Keep the roster aligned with the active workstations and their current Documents paths. The coverage job reads this private field separately from the connection credentials. It opens the local repository read-only and requires a complete snapshot at most two days old for every listed identity. Another machine’s successful backup cannot satisfy that requirement.
 
 ## Hermes SSD export
+
+Guest root can change the publisher, selected files and manifest together.
+Matching hashes and offsite copies cannot establish source trust. If compromise
+is suspected, isolate the VM, revoke exposed access from a trusted system
+and rebuild from trusted sources. Apply sudo policy only through trusted
+[guest provisioning](../workstations/hermes.md#provision-the-guest), never
+from an archive. Independently identify a known-good generation and review
+it offline before executing restored skills. Keep routines paused until
+review and fresh enrollment are complete and exactly one gateway is running.
 
 The [capture job](../../../../apps/backup-system/backup-checks/values.yaml) pulls a daily export before the mirror. Cold handoff requires the dedicated [transfer ExternalSecret](../../../../apps/backup-system/backup-checks/manifests/hermes-transfer.externalsecret.yaml). Keep Hermes out of `expected_sources` so planned maintenance can suspend its capture independently.
 

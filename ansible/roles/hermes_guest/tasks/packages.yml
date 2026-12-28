@@ -35,6 +35,7 @@
       - ripgrep
       - rustc
       - slirp4netns
+      - sudo
       - tigervnc-standalone-server
       - uidmap
       - unzip

@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `f86c8171` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -176,7 +176,12 @@ pin=$(op read op://Homelab/hermes_recovery/ssh_host_key) &&
   printf '%s\n' "$pin" >> ~/.ssh/known_hosts
 ```
 
-Use `debian` for provisioning and `hermes` for daily work.
+Keep independent administrator access as `debian`. Before the first full
+run, inspect and preserve any existing unmanaged `/etc/sudoers.d/hermes`.
+The [guest role](../../../../ansible/roles/hermes_guest/tasks/main.yml)
+grants `hermes` unrestricted passwordless sudo on this VM. Review plugins,
+scheduled jobs, gateway commands and checkout scripts as potential guest
+root code before running them. The `hermes_projects` tag skips the grant.
 
 Keep the projects filesystem UUID from disk
 admission and set `PUBLIC_KEY_FILE` to an absolute path to the operator's
@@ -205,13 +210,30 @@ identity before rerunning provisioning. During the disposable pilot test an
 absent and a wrong UUID. Verify SSH still works, the user gateway skips
 startup, and no checkout appears on the SSD. Restore the admitted UUID.
 
-Rerun the playbook to check convergence. Verify `systemctl is-active
-qemu-guest-agent tailscaled` as the administrator. Use `hermes` for all
-ordinary work. Check `id`, denied `sudo -n true`, absent `/run/docker.sock`,
-`docker info` reporting rootless and `docker compose version` from a new SSH
-session and from the gateway terminal. The [rootless Docker user service](https://docs.docker.com/engine/security/rootless/)
+As administrator, verify `systemctl is-active qemu-guest-agent tailscaled`,
+`visudo -c` and locked status (`L`) from `passwd -S hermes`. Confirm key-only
+SSH and denied root login. Check that `/etc/sudoers.d/hermes` is owned by
+`root:root`, mode `0440`, contains only `hermes ALL=(ALL:ALL) NOPASSWD: ALL`
+and stays unchanged on a second run.
+
+In both a fresh SSH session and the gateway terminal as `hermes`, check
+`id` for a nonzero UID and no privileged groups including `sudo` and
+`docker`. Require `sudo -n -k id -u` to print `0` and `sudo -n -k -l` to
+show passwordless access to all commands as any user and group. For daily
+work use Docker without sudo. Check for absent `/run/docker.sock`, rootless
+`docker info` and working `docker compose version` in both sessions.
+The [rootless Docker user service](https://docs.docker.com/engine/security/rootless/)
 uses the lingering user manager. Verify it returns after reboot before
 any interactive guest login.
+
+### Withdraw guest administration
+
+Stop applying the grant. Reverting the role leaves the file in place.
+As `debian` with sudo, remove `/etc/sudoers.d/hermes` or restore the saved
+policy and run `visudo -c`. As `hermes`, run `sudo -k` and confirm
+`sudo -n true` fails. Recheck independent administrator access and rootless
+Docker. Removal leaves existing root processes and any persistence intact.
+If compromise is suspected, follow the [recovery guidance](../backup-system/backup-checks.md#hermes-ssd-export).
 
 ## Cluster operations
 
