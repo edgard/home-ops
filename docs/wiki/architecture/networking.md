@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `900bf662` and this revision.
+Status: current. Reviewed against: `92dc778d` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -36,6 +36,17 @@ masquerade, so outbound traffic can reach destinations available to the
 launcher Pod, including LAN and cluster services. Verify actual reach from
 the guest before enrolling accounts. Tailnet rules do not isolate this egress.
 
+## Direct LAN SSH
+
+Reserve the [Forgejo pod](../apps/selfhosted/forgejo.md) and
+[Hermes guest](../apps/workstations/hermes.md) IP/MAC pairs outside the
+DHCP pool before attaching them. Their dedicated `git-ssh.edgard.org` and
+`hermes-ssh.edgard.org` names select TCP 22 without a tunnel. Verify the
+[private aliases](../apps/platform-system/external-dns.md) before client cutover. Keep the
+web names on Envoy and the existing owner SSH paths when off the LAN:
+neither new address is advertised by the subnet router. Removing a DNS
+record or a Gateway route does not close a direct LAN listener.
+
 ## Private Git access
 
 Use `git.edgard.org` on both networks. The standard [HTTPS route](../../../apps/selfhosted/forgejo/values.yaml)
@@ -62,8 +73,9 @@ The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) selects flat
 manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
 attaches to `forgejo-ssh` and
 forwards to port 2222 of the Forgejo Service. The HTTPRoute supplies the
-DNS name for both protocols. For a hold, move the TCPRoute back and
-withdraw the HTTPRoute. Verify that neither route remains after Argo sync.
+advertised name for both protocols. The Service maps 2222 to SSH on 22.
+For a hold remove the dedicated SSH record and LAN attachment as well as
+both routes. Verify the [hold](../operations/velero-recovery.md) after sync.
 
 Check the listener is programmed and the route reports `Accepted` and
 `ResolvedRefs` for the intended parent. Test the advertised clone URLs

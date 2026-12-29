@@ -1,0 +1,74 @@
+---
+- name: Require the Debian workstation and its primary interface
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == "Debian"
+      - ansible_facts.distribution_release == "trixie"
+      - ansible_facts.default_ipv4.macaddress == "7a:9b:7a:d8:37:69"
+
+- name: Require active networkd without starting it
+  ansible.builtin.systemd_service:
+    name: systemd-networkd.service
+    daemon_reload: false
+  register: hermes_guest_networkd
+  failed_when: hermes_guest_networkd.status.ActiveState != "active"
+
+# The distribution unit can flush the entire ruleset, including Tailscale.
+- name: Refuse to replace an existing firewall service
+  ansible.builtin.systemd_service:
+    name: nftables.service
+    daemon_reload: false
+  register: hermes_guest_firewall
+  failed_when: >-
+    hermes_guest_firewall.status.ActiveState != "inactive" or
+    (hermes_guest_firewall.status.LoadState != "not-found" and
+     hermes_guest_firewall.status.UnitFileState not in ["disabled", "masked"])
+
+- name: Install nft without starting the distribution firewall
+  ansible.builtin.apt:
+    name: nftables
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+    policy_rc_d: 101
+
+- name: Keep the distribution firewall disabled at boot
+  ansible.builtin.systemd_service:
+    name: nftables.service
+    enabled: false
+
+- name: Install the LAN link and its disabled fallback
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/network/{{ item }}"
+    mode: "0644"
+  loop:
+    - 05-hermes-lan.link
+    - 06-hermes-lan.network
+
+- name: Validate and install the LAN rules
+  ansible.builtin.copy:
+    src: hermes-lan.nft
+    dest: /etc/hermes-lan.nft
+    mode: "0644"
+    validate: /usr/sbin/nft --check --file %s
+  register: hermes_guest_lan_rules
+
+- name: Install the gated network profile and boot unit
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - src: hermes-lan.network
+      dest: /etc/hermes-lan.network
+    - src: hermes-lan.service
+      dest: /etc/systemd/system/hermes-lan.service
+  register: hermes_guest_lan_config
+
+- name: Load the LAN rules now and before networkd on each boot
+  ansible.builtin.systemd_service:
+    name: hermes-lan.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if hermes_guest_lan_rules.changed or hermes_guest_lan_config.changed else 'started' }}"

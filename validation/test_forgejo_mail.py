@@ -2,9 +2,43 @@ import configparser
 import hashlib
 import os
 import subprocess
+import sys
 
 import pytest
 import yaml
+
+
+def test_secondary_ingress_cannot_reach_primary_http_or_credentials(repo_root):
+    app = repo_root / "apps/selfhosted/forgejo"
+    values = yaml.safe_load((app / "values.yaml").read_text())
+    main = values["controllers"]["main"]
+    init = main["initContainers"]
+    assert init["database"].get("dependsOn") == "lan-guard"
+    guard = init["lan-guard"]
+    assert guard["enabled"] is main["enabled"]
+    security = guard["securityContext"]
+    assert security["capabilities"] == {"drop": ["ALL"], "add": ["NET_ADMIN"]}
+    assert security["allowPrivilegeEscalation"] is False
+    assert security["readOnlyRootFilesystem"] is True
+    server = main["containers"]["app"]
+    assert server["securityContext"]["capabilities"] == {"drop": ["ALL"]}
+    for volume in values["persistence"].values():
+        assert "globalMounts" not in volume
+        assert "lan-guard" not in volume["advancedMounts"]["main"]
+
+    # Pin the complete input allowlist: binding a socket does not constrain ingress.
+    shell, flags, script = guard["command"]
+    assert (shell, flags) == ("/bin/sh", "-ec")
+    assert script.startswith("exec nft -f - <<'NFT'\n")
+    assert "table inet forgejo_lan {" in script
+    assert "type filter hook forward priority 0; policy drop;" in script
+    assert "type filter hook input priority 0; policy drop;" in script
+    lan = "ip saddr 192.168.1.0/24 ip daddr 192.168.1.242"
+    assert [line.strip() for line in script.splitlines() if "accept" in line] == [
+        'iifname { "eth0", "lo" } accept',
+        f"{lan} ct direction reply ct state established,related accept",
+        f"{lan} tcp dport 22 ct state new,established accept",
+    ]
 
 
 def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
@@ -14,8 +48,13 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
         (tmp_path / path[1:]).mkdir(parents=True)
         script = script.replace(path, f"{tmp_path}{path}")
     script = script.replace("/bootstrap", str(app / "config"))
+    envsubst = tmp_path / "envsubst"
+    envsubst.write_text(
+        f"#!{sys.executable}\nimport os, string, sys\n"
+        "sys.stdout.write(string.Template(sys.stdin.read()).substitute(os.environ))\n"
+    )
+    envsubst.chmod(0o700)
     for name, body in {
-        "envsubst": 'sed "s/\\$MAIL_ENABLED/$MAIL_ENABLED/g"',
         "ssh-keygen": 'echo synthetic > "$root/ssh/ssh_host_ed25519_key"\necho "256 synthetic"',
         "forgejo": """case "$1" in
             migrate) echo "SQLite format 3" > "$root/data/forgejo.db" ;;
@@ -44,14 +83,17 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
     password = mail / "password"
     password.write_text("test-only")
 
-    def start(mode, switch="true", drill="false"):
+    def start(mode, switch="true", drill="false", pod_ip="10.244.0.17"):
         result = subprocess.run(
-            ["sh", "-c", script, "start", mode],
+            ["sh", "-c", script, "start", "pod", mode],
             env={
                 "PATH": f"{tmp_path}:{os.defpath}",
                 "root": str(tmp_path / "var/lib/gitea"),
                 "FORGEJO_MAIL_ENABLED": switch,
                 "FORGEJO_DRILL": drill,
+                **(
+                    {"POD_IP": pod_ip} if mode == "serve" and pod_ip is not None else {}
+                ),
             },
             input=metadata + items,
             text=True,
@@ -62,6 +104,13 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
             assert value not in result.stdout + result.stderr
         config = configparser.ConfigParser(allow_unnamed_section=True)
         config.read(tmp_path / "run/forgejo/app.ini")
+        server = config["server"]
+        http = pod_ip if mode == "serve" else "127.0.0.1"
+        assert server["HTTP_ADDR"] == http
+        assert server["LOCAL_ROOT_URL"] == f"http://{http}:3000/"
+        assert (server["SSH_LISTEN_HOST"], server["SSH_LISTEN_PORT"]) == (
+            ("0.0.0.0", "22") if mode == "serve" else ("127.0.0.1", "2222")
+        )
         mailer = config["mailer"]
         enabled = mailer.getboolean("ENABLED")
         assert enabled == config["service"].getboolean("ENABLE_NOTIFY_MAIL")
@@ -79,6 +128,9 @@ def test_mail_credentials_are_ephemeral_and_fail_closed(tmp_path, repo_root):
     assert not list((tmp_path / "var/lib/gitea").iterdir())
     installation.write_text(installation.name)
     assert "PASSWD" not in start("enroll")
+    for invalid in (None, "", "0.0.0.0", "::1", "10.0.0.256", "10.0.0.1\n"):
+        with pytest.raises(subprocess.CalledProcessError):
+            start("serve", pod_ip=invalid)
     config = start("serve")
     assert "USER" not in config and "PASSWD" not in config
     assert config["FROM"] == "sender@example.org"

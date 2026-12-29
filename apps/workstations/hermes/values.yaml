@@ -59,9 +59,15 @@ rawResources:
                         protocol: TCP
                       - port: 9120
                         protocol: TCP
+                  - name: lan
+                    macAddress: "02:42:c0:a8:01:f3"
+                    bridge: {}
             networks:
               - name: default
                 pod: {}
+              - name: lan
+                multus:
+                  networkName: kube-system/multus-lan-l2
             volumes:
               - name: root
                 persistentVolumeClaim:
