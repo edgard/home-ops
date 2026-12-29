@@ -8,21 +8,43 @@ stage=/run/forgejo
 identity=$root/.forgejo-identity
 host=$root/ssh/ssh_host_ed25519_key
 fields='SECRET_KEY INTERNAL_TOKEN JWT_SECRET LFS_JWT_SECRET ACTIONS_ID_TOKEN_KEY INSTALLATION_ID'
+# A pre-LAN ConfigMap must reject the new Pod before binding wildcard HTTP.
 mode=${1:-}
+if [ "$mode" = pod ]; then
+    mode=${2:-}
+fi
+if [ "$mode" = health ]; then
+    mode=${MODE:-}
+fi
 
 fail() {
     echo "Forgejo startup refused: $1" >&2
     exit 1
 }
 
-LISTEN=127.0.0.1
+HTTP_ADDR=127.0.0.1
+SSH_LISTEN_HOST=127.0.0.1
+SSH_LISTEN_PORT=2222
 ORIGIN=https://git.edgard.org/
 ONLINE=false
 ACTIONS=true
 HOOKS='none'
 case "$mode" in
     enroll|verify|private) ;;
-    serve) LISTEN=0.0.0.0; ONLINE=true; HOOKS=external ;;
+    serve)
+        # Reject wildcard and ambiguous IPv4 spellings before rendering.
+        awk 'BEGIN {
+            if (split(ENVIRON["POD_IP"], ip, "[.]") != 4) exit 1
+            for (i = 1; i <= 4; i++)
+                if (ip[i] !~ /^(0|[1-9][0-9]?[0-9]?)$/ || ip[i] > 255) exit 1
+            if (ip[1] == 0 || ip[1] == 127 || ip[1] >= 224) exit 1
+        }' || fail POD_IP
+        HTTP_ADDR=$POD_IP
+        SSH_LISTEN_HOST=0.0.0.0
+        SSH_LISTEN_PORT=22
+        ONLINE=true
+        HOOKS=external
+        ;;
     *) fail mode ;;
 esac
 if [ "${FORGEJO_DRILL:-false}" != false ]; then
@@ -30,7 +52,10 @@ if [ "${FORGEJO_DRILL:-false}" != false ]; then
     ORIGIN=http://127.0.0.1:3000/
     ACTIONS=false
 fi
-export LISTEN ORIGIN ONLINE HOOKS ACTIONS
+if [ "$1" = health ]; then
+    exec wget -q -O /dev/null "http://$HTTP_ADDR:3000/api/healthz"
+fi
+export HTTP_ADDR SSH_LISTEN_HOST SSH_LISTEN_PORT ORIGIN ONLINE HOOKS ACTIONS
 export GITEA_APP_INI=$stage/app.ini
 mkdir -p /tmp/gitea
 rm -f "$stage/app.ini.new" "$stage/smtp.curl"

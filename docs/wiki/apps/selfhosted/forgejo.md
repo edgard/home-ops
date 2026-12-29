@@ -1,12 +1,16 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `f3a9d72d` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
-serves [HTTPS](https://git.edgard.org) and [Git over SSH](../../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
-on the private Gateway. Use the same hostname for HTTPS or SSH on the
-[LAN and tailnet](../../architecture/networking.md#private-git-access).
+serves [HTTPS](https://git.edgard.org) through the private Gateway on both
+networks. Forgejo [advertises](../../../../apps/selfhosted/forgejo/config/app.ini)
+`ssh://git@git-ssh.edgard.org/owner/repo.git` for LAN SSH on port 22.
+On the owner’s tailnet device off LAN, or if the LAN alias is unavailable,
+manually use `git@git.edgard.org:owner/repo.git` through the
+[Gateway](../../architecture/networking.md#private-git-access) on port 22.
+Existing Gateway remotes need no changes.
 The [owner runner](forgejo-runner.md)
 serves trusted repositories with Actions explicitly enabled.
 Keep existing remotes until a stopped backup and an
@@ -82,12 +86,13 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
 | --- | --- | --- | --- | --- |
 | Held | disabled | `private` | disabled | `stages/` |
 | Private checks | enabled | `private` | disabled | `stages/` |
-| LAN and tailnet | enabled | `serve` | enabled | `manifests/` |
+| Gateway first | enabled | `serve` | enabled | `manifests/` |
 
 - **Private checks.** Set `controllers.main.enabled` to `&running true`.
-  Preserve the anchor so the data, scratch, key and runtime mounts follow
-  the controller. Use `&running false` on hold. The retained claim and
-  credential mappings remain independent of this switch.
+  Preserve the anchor so the LAN guard and the bootstrap, data, scratch,
+  key and runtime mounts follow the controller. Use `&running false` on
+  hold. Enrollment restores its bootstrap mount without either init container.
+  The retained claim and credential mappings remain independent of this switch.
   For restored data, first [prove the recovery fence](#fence-restored-access).
   The server binds to loopback. Forward with
   `forgejo_kubectl port-forward --address 127.0.0.1 deployment/forgejo 3000:3000 2222:2222`.
@@ -103,11 +108,15 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   [the infrastructure plan](../../architecture/terraform.md#forgejo-ssh)
   before applying it. Confirm the shared Gateway continues to serve unrelated
   routes. Verify private DNS, TLS and exactly one [uptime target](../../architecture/uptime.md).
+  Complete [direct LAN SSH](#direct-lan-ssh) separately.
 - **Hold.** [Withdraw the runner](forgejo-runner.md#operation-and-recovery)
   first. Disable both [mail settings](#outbound-mail) before private checks
-  or enrollment. Reverse the table changes, moving the TCPRoute back and preserving
-  the app descriptor, claim, key references and configuration. Verify two
-  reconciliations with no writer or pod and the same UID, PV and CSI handle.
+  or enrollment. Remove the Multus annotation and move both the private
+  DNSEndpoint and TCPRoute to `stages/`. Reverse the table changes. Confirm
+  A/TXT cleanup and that direct SSH is closed. Keep enrollment, private
+  checks and drills detached. Preserve the app descriptor, claim, key
+  references and configuration. Verify two reconciliations with no
+  writer or pod and the same UID, PV and CSI handle.
   Keep a commissioned runner's ExternalSecret and independent registration
   record throughout. The original installation predates that mapping, so
   start maintenance from current master. For cold recovery, merge both
@@ -116,6 +125,50 @@ through reviewed PRs. Verify each stage in Argo before proceeding. Run
   pass.
   Use the [recovery sequence](../../operations/velero-recovery.md#hold-and-replace-production-data)
   for backups and data replacement.
+
+### Direct LAN SSH
+
+Binding HTTP to the primary IP does not prevent packets for that IP arriving
+over the LAN. The [first init container](../../../../apps/selfhosted/forgejo/values.yaml)
+installs an `inet` filter before database admission. Only this init has
+`NET_ADMIN`; it has a read-only root and no application mounts. Failure
+blocks startup. The filter preserves `eth0` and loopback, drops forwarding
+and admits only LAN TCP 22 and tracked replies to `.242` on other interfaces.
+It also runs without Multus and does not replace the [recovery fence](#fence-restored-access).
+
+1. Check the reserved `192.168.1.242` and `02:42:c0:a8:01:f2` pair for
+   conflicts, independent cluster access and the saved host fingerprint.
+2. Release the [listener changes](../../../../apps/selfhosted/forgejo/scripts/start.sh)
+   with the [br0 bridge](../../../../apps/kube-system/multus/manifests/multus-lan-bridge.networkattachmentdefinition.yaml).
+   The `pod` argument makes an old bootstrap reject the new Pod instead
+   of binding wildcard HTTP. Expect a Recreate outage. Confirm HTTP 3000
+   binds only to `status.podIP`. The Pod sysctl lets UID 1000 bind TCP 22
+   with all capabilities dropped. Envoy still uses Service 2222 → Pod 22.
+3. Check both IPs, MAC, primary default route, DNS, internal callbacks,
+   probes, HTTPS, push hooks and owner tailnet SSH. Verify the [private alias](../platform-system/external-dns.md)
+   `git-ssh.edgard.org` and UniFi A/TXT ownership. Pin the saved key over
+   both IP and alias before switching clients. Clone, push and fetch on a
+   test repo, compare refs through Envoy and reject an unknown key. Check
+   80, 443, 3000 and 2222 are closed and tailnet routing unchanged. Verify
+   the LAN interface also drops traffic addressed to the primary IP, IPv6
+   and forwarded traffic. Confirm primary HTTP still works as a control.
+4. Before advertising the alias, verify LAN DNS returns `192.168.1.242`
+   and confirm the host key against the independent pin. After sync, check
+   the UI and API clone URLs. Repeat clone, push and fetch using the
+   advertised LAN URL. Verify HTTPS on `git.edgard.org` and compare the
+   Gateway SSH host key and refs from the LAN and owner tailnet.
+
+If only the advertised URL is wrong, restore `SSH_DOMAIN = git.edgard.org`
+by PR without changing networking. After sync, recheck the UI and API
+clone URLs and pinned Gateway SSH access.
+
+Direct SSH bypasses Gateway and readiness. Stop unsafe workloads immediately.
+For infrastructure rollback, withdraw the alias, confirm A/TXT cleanup
+and remove the attachment by PR. Verify the replacement Pod has no secondary interface
+before reverting the guard or listeners. If the guard cannot start, keep
+the attachment withdrawn while fixing it. Verify direct ports closed and
+original paths working before releasing the reservation. Retain the claim
+and host key.
 
 ### Fence restored access
 
@@ -233,9 +286,9 @@ For the remaining [tailnet checks](../../architecture/terraform.md#forgejo-ssh),
 use a device away from the LAN with Tailscale connected. Direct LAN traffic
 bypasses the subnet router. Push a fresh commit and tag over SSH on the LAN,
 clone and push a second commit over HTTPS on the tailnet, then fetch over
-SSH and compare IDs. Verify an owner device can connect and a non-owner
-device cannot reach port 22. Recheck the host fingerprint and access after
-a pod replacement.
+SSH using the manual Gateway URL and compare IDs. Verify an owner device
+can connect and a non-owner device cannot reach port 22. Recheck the host
+fingerprint and access after a pod replacement.
 
 The [configuration](../../../../apps/selfhosted/forgejo/config/app.ini)
 defaults new repositories to private and leaves Actions out of the default

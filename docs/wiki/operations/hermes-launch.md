@@ -1,7 +1,7 @@
 # Hermes launch checks
 
 Purpose: keep a missing or misidentified disk from being created or used on a VM start.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `92dc778d` and this revision.
 
 ## What protects a start
 
@@ -110,6 +110,9 @@ before retrying.
    Update the [projects mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
    with the new ext4 UUID before resuming work and re-clone repositories.
    With a new SSD, provision Debian and restore the verified SSD export.
+   For either path restore only the default masquerade pair at the first
+   networked start. Keep both `lan` entries out until the separate
+   [LAN checks and restart](../apps/workstations/hermes.md#stage-lan-ssh).
 
 ## Rehearse on disposable disks
 

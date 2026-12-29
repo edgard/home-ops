@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `f86c8171` and this revision.
+Status: current. Reviewed against: `92dc778d` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -141,6 +141,11 @@ map while Halted. For a retained OS follow the isolation steps in
 [cold recovery](../../operations/velero-recovery.md#keep-workstation-storage-separate).
 
 ## Provision the guest
+
+For a rebuild, remove the `lan` interface and network in Git while
+`Halted`. Provision on the default masquerade pair alone. Retained systems
+still require [disconnected rescue](../../operations/velero-recovery.md#rescue-a-retained-hermes-os)
+before any networked boot. Complete recovery before [adding LAN SSH](#stage-lan-ssh).
 
 Only after both bindings and the disposable failure cases pass, change
 `runStrategy` to `Manual` through a PR. Wait for sync. Start once with
@@ -289,6 +294,81 @@ After sync verify the binding is gone and the permission check returns
 **Renewal leaves old certificates valid.** Rebinding the username restores
 access to every unexpired copy. After suspected theft, investigate persistence
 and wait for exposed certificates to expire before regranting that name.
+
+## Stage LAN SSH
+
+Use an independent administrator machine for the restart. Keep the
+[VM](../../../../apps/workstations/hermes/values.yaml) on masquerade alone
+until guest protection is installed. Reserve `192.168.1.243` for
+`02:42:c0:a8:01:f3` in UniFi, exclude DHCP conflicts and check leases,
+static users, neighbors and DNS ownership. Stop on uncertainty. Check
+the saved guest pin over both forwarded and owner tailnet SSH, independent
+cluster access, disk identities and a recent verified backup.
+
+On an existing SSD keep the original cloud-init and guest accounts. Open
+`kubectl -n workstations port-forward service/hermes 2222:22` and verify
+the [pinned alias](#provision-the-guest). Run only the [LAN tasks](../../../../ansible/roles/hermes_guest/tasks/lan.yml).
+They install nftables without running the Debian upgrade or user setup.
+Check any existing distribution firewall with the operator before proceeding.
+Fresh full provisioning already includes these tasks.
+
+```sh
+ANSIBLE_INVENTORY_ENABLED=host_list .venv/bin/ansible-playbook \
+  -i hermes, -u debian ansible/playbooks/hermes-guest.yml --tags hermes_lan
+ssh debian@hermes 'systemctl is-enabled hermes-lan.service &&
+  systemctl is-active hermes-lan.service &&
+  sudo /usr/sbin/nft --check -f /etc/hermes-lan.nft &&
+  sudo /usr/sbin/nft list table inet hermes_lan &&
+  readlink /run/systemd/network/05-hermes-lan.network'
+```
+
+Compare both chains with the [rules](../../../../ansible/roles/hermes_guest/files/hermes-lan.nft).
+The [boot unit](../../../../ansible/roles/hermes_guest/files/hermes-lan.service)
+loads only this table before networkd and publishes the
+[static profile](../../../../ansible/roles/hermes_guest/files/hermes-lan.network)
+under `/run` on success. It requires both the MAC and the
+[udev name](../../../../ansible/roles/hermes_guest/files/05-hermes-lan.link).
+On a failed load or rename the [fallback](../../../../ansible/roles/hermes_guest/files/06-hermes-lan.network)
+keeps the NIC down. Networkd can still start without the unit succeeding
+or the NIC appearing. Never flush the ruleset or start the stock nftables
+unit. Preserve Tailscale's chains. On disposable media verify primary SSH
+with no LAN NIC and with a failed filter load and the LAN NIC down.
+
+Drain work and take a verified backup. Keep capture clear of the restart.
+Merge the protected VM template, [L2 attachment](../kube-system/multus.md#networking-and-monitoring)
+using `br0` and private DNS together. Verify the live NAD, synced template,
+claims, identities and [launcher guards](../../operations/hermes-launch.md).
+From outside Hermes request a graceful KubeVirt restart with `Always`
+unchanged. Never force it. Expect downtime. Verify a new VMI and reopen
+forwarding for recovery if needed. Use the [planned stop](#stop-or-recover)
+for disk replacement or a rebuild instead.
+
+After restart repeat the filter checks. Check `ip -br link`, `ip -br addr`,
+`ip route` and `resolvectl status`. Expect both pinned MACs, only
+`192.168.1.243/24` on `hermeslan`, a connected LAN route and unchanged
+primary default route and DNS. From the LAN use the operator key and pin.
+
+```sh
+ssh -o HostKeyAlias=hermes-workstation -o StrictHostKeyChecking=yes hermes@192.168.1.243
+```
+
+Require rejection of root, passwords and unknown keys. Check that 9120,
+display, development and published container ports are unreachable from
+the LAN. Recheck [private access and DNS](#enroll-private-access), no new
+tailnet route, [kubectl](#cluster-operations), projects, trusted Webapp
+HTTPS and guest health. Resume capture and verify a fresh post-boot export.
+Check private `hermes-ssh.edgard.org` A/TXT ownership and repeat pinned SSH
+by name before switching clients.
+Use the verified IP if DNS is unavailable.
+
+On exposure halt externally immediately. Withdraw any alias and verify
+A/TXT cleanup. With the VM halted and launcher gone remove both `lan`
+entries through Git. Restart on masquerade alone, preserving disks, claims
+and keys. Verify original access, backup and closed LAN ports before
+releasing the reservation or retiring the NAD. Keep guest protection until
+detached. For permanent removal stop applying the LAN tasks, disable
+`hermes-lan.service`, remove only its managed files and runtime link,
+reload systemd and delete only `table inet hermes_lan`.
 
 ## Enroll private access
 
