@@ -421,7 +421,7 @@ def enrollment_pod():
         str(APP / "values.yaml"),
         "--set",
         "controllers.main.enabled=true,controllers.main.initContainers.database.enabled=false,"
-        "persistence.data.enabled=true,persistence.keys.enabled=true,"
+        "persistence.bootstrap.enabled=true,persistence.data.enabled=true,persistence.keys.enabled=true,"
         "persistence.runtime.enabled=true,persistence.scratch.enabled=false",
     )
     (pod,) = [

@@ -8,6 +8,9 @@ defaultPodOptions:
     runAsGroup: 1000
     runAsNonRoot: true
     runAsUser: 1000
+    sysctls:
+      - name: net.ipv4.ip_unprivileged_port_start
+        value: "22"
     seccompProfile:
       type: RuntimeDefault
 
@@ -20,8 +23,55 @@ controllers:
     annotations:
       configmap.reloader.stakater.com/reload: "forgejo-bootstrap,forgejo-mode"
       secret.reloader.stakater.com/reload: "forgejo-credentials"
+    pod:
+      annotations:
+        k8s.v1.cni.cncf.io/networks: |-
+          [
+            {
+              "name": "multus-lan-bridge",
+              "namespace": "kube-system",
+              "ips": ["192.168.1.242/24"],
+              "gateway": ["192.168.1.1"],
+              "mac": "02:42:c0:a8:01:f2"
+            }
+          ]
     initContainers:
+      lan-guard:
+        enabled: *running # Keep the held enrollment render free of init containers.
+        image:
+          repository: docker.io/nicolaka/netshoot
+          tag: v0.17
+        securityContext:
+          runAsUser: 0
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+            add:
+              - NET_ADMIN
+        # A packet for the primary Pod IP can still arrive on the LAN interface.
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            exec nft -f - <<'NFT'
+            destroy table inet forgejo_lan
+            table inet forgejo_lan {
+                chain input {
+                    type filter hook input priority 0; policy drop;
+                    iifname { "eth0", "lo" } accept
+                    ip saddr 192.168.1.0/24 ip daddr 192.168.1.242 ct direction reply ct state established,related accept
+                    ip saddr 192.168.1.0/24 ip daddr 192.168.1.242 tcp dport 22 ct state new,established accept
+                }
+                chain forward {
+                    type filter hook forward priority 0; policy drop;
+                }
+            }
+            NFT
       database:
+        dependsOn: lan-guard
         image:
           repository: docker.io/library/php
           tag: 8.5.14-cli-alpine3.24
@@ -52,9 +102,14 @@ controllers:
           - /bin/sh
           - /bootstrap/start.sh
         args:
+          - pod
           - "$(MODE)"
         env:
           FORGEJO_MAIL_ENABLED: "true"
+          POD_IP:
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
           MODE:
             valueFrom:
               configMapKeyRef:
@@ -64,19 +119,17 @@ controllers:
           - name: http
             containerPort: 3000
           - name: ssh
-            containerPort: 2222
+            containerPort: 22
         probes:
           startup:
             enabled: true
             custom: true
             spec:
-              exec:
+              exec: &health
                 command:
-                  - "wget"
-                  - "-q"
-                  - "-O"
-                  - "/dev/null"
-                  - "http://127.0.0.1:3000/api/healthz"
+                  - /bin/sh
+                  - /bootstrap/start.sh
+                  - health
               periodSeconds: 5
               timeoutSeconds: 4
               failureThreshold: 120
@@ -84,26 +137,14 @@ controllers:
             enabled: true
             custom: true
             spec:
-              exec:
-                command:
-                  - "wget"
-                  - "-q"
-                  - "-O"
-                  - "/dev/null"
-                  - "http://127.0.0.1:3000/api/healthz"
+              exec: *health
               timeoutSeconds: 4
               periodSeconds: 10
           liveness:
             enabled: true
             custom: true
             spec:
-              exec:
-                command:
-                  - "wget"
-                  - "-q"
-                  - "-O"
-                  - "/dev/null"
-                  - "http://127.0.0.1:3000/api/healthz"
+              exec: *health
               timeoutSeconds: 5
               failureThreshold: 6
               periodSeconds: 30
@@ -134,6 +175,7 @@ service:
         port: 3000
       ssh:
         port: 2222
+        targetPort: 22
 
 route:
   main:
@@ -170,12 +212,18 @@ persistence:
         database:
           - path: /scratch
   bootstrap:
+    enabled: *running
     type: configMap
     name: forgejo-bootstrap
     defaultMode: 365 # 0555: Forgejo executes the sendmail adapter directly
-    globalMounts:
-      - path: /bootstrap
-        readOnly: true
+    advancedMounts:
+      main:
+        app:
+          - path: /bootstrap
+            readOnly: true
+        database:
+          - path: /bootstrap
+            readOnly: true
   keys:
     enabled: *running
     type: secret

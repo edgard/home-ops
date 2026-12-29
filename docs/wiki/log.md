@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-29] revision | Dedicated LAN SSH
+
+Documented [separate LAN SSH addresses](architecture/networking.md#direct-lan-ssh),
+primary-only recovery, [Forgejo ingress filtering](apps/selfhosted/forgejo.md#direct-lan-ssh),
+guest filtering and private DNS with pinned client verification.
+
 ## [2026-12-29] revision | Hindsight shared OpenAI model
 
 Retention, consolidation and reflection inherit `gpt-6-luna` without overrides.

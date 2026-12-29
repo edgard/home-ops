@@ -1,0 +1,15 @@
+[Unit]
+Description=Filter Hermes LAN before publishing its networkd profile
+DefaultDependencies=no
+Before=systemd-networkd.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/hermes-lan.nft
+ExecStart=/usr/bin/mkdir -p /run/systemd/network
+ExecStart=/usr/bin/ln -sf /etc/hermes-lan.network /run/systemd/network/05-hermes-lan.network
+
+[Install]
+WantedBy=systemd-networkd.service

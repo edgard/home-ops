@@ -1,0 +1,12 @@
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: hermes-ssh
+  namespace: workstations
+spec:
+  endpoints:
+    - dnsName: hermes-ssh.edgard.org
+      recordType: A
+      targets:
+        - 192.168.1.243

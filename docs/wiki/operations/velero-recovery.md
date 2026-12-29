@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `92dc778d` and this revision.
 
 ## Keep workstation storage separate
 
@@ -49,8 +49,10 @@ interrupting GRUB to install the hold.**
 4. Return to disconnected `Halted`. Under the storage lock remove the
    temporary console access offline. [Release the rescue guard](../architecture/storage.md#quarantine-a-retained-system)
    only after verifying cleanup and the retained SSH access and network
-   policy. Restore the original network, fixed MAC, ports and console
-   settings in Git with `Manual`. After sync start
+   policy. Restore only the primary masquerade network, its fixed MAC,
+   ports and console settings in Git with `Manual`. Keep the secondary
+   bridge and SSH alias withdrawn until the [guest LAN protections](../apps/workstations/hermes.md)
+   are verified and the address is reserved. After sync start
    with the masks still in place. Use [forwarded SSH](../apps/workstations/hermes.md#provision-the-guest)
    as `debian` after matching the host fingerprint. For a new projects UUID
    repeat guest provisioning with that UUID and `--tags hermes_projects`.
@@ -219,7 +221,7 @@ forgejo_drill port-forward --address 127.0.0.1 pod/forgejo-verifier 3000:3000 22
 
 ### Hold and replace production data
 
-1. Save the active revision, storage and registration history. Stop new jobs and drain or cancel pending work. In a PR disable the [runner controller](../../../apps/selfhosted/forgejo-runner/values.yaml). Verify no poller returns and Git still works. In a second PR remove both client routes and disable the [server controller and Service](../../../apps/selfhosted/forgejo/values.yaml). Preserve `enabled: &running false`, select `private` mode and turn off both mail switches. Keep both app descriptors, configuration, secret references and the PVC. After two reconciliations verify the held revision, absence of writers including controller templates, and unchanged PVC UID, PV and handle. The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) can undo live edits.
+1. Save the active revision, storage and registration history. Stop new jobs and drain or cancel pending work. In a PR disable the [runner controller](../../../apps/selfhosted/forgejo-runner/values.yaml). Verify no poller returns and Git still works. In a second PR remove both client routes, the SSH DNSEndpoint and the Multus pod annotation, then disable the [server controller and Service](../../../apps/selfhosted/forgejo/values.yaml). Preserve `enabled: &running false`, select `private` mode and turn off both mail switches. Keep both app descriptors, configuration, secret references and the PVC. After two reconciliations verify the held revision, absence of writers including controller templates, and unchanged PVC UID, PV and handle. The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) can undo live edits.
 2. Before a major upgrade, large import or relying on this sole remote, create a stopped backup with `v backup create "forgejo-held-$(date -u +%Y%m%d%H%M%S)" --from-schedule velero-daily --wait`. [Inspect the archive](#select-a-recovery-point). Require a completed backup and completed DataUpload with a snapshot from this hold and the recorded source binding, previous release and keys. A stale, failed, missing or mismatched backup blocks promotion. Stay held or return to the unchanged release. Promote a reviewed major only from the held revision on `master`, with sanitized backup evidence. Never bypass a schema refusal. Use a compatible release or restore matching data and keys.
 3. For live replacement first verify a separate restore as above. Preserve the old PV, dataset and rollback snapshot. Before releasing the old claim, use a temporary Git-managed [deny sync window](https://argo-cd.readthedocs.io/en/stable/user-guide/sync_windows/) in the [selfhosted project](../../../argocd/projects/selfhosted.appproject.yaml) matching only application `forgejo`. Verify sync is blocked throughout the transfer and no sync is in progress. Otherwise Argo can recreate an empty PVC. Restore into the confirmed absent destination with the same selector and no namespace mapping. Require exactly one matching completed DataDownload and verify the actual binding and content independently. Remove the window only after verification, still under hold.
 4. For a cold restore put the held revision on remote `master` before [handoff](#rehydrate-the-primary-and-hand-off). Follow the [cold lock and writer checks](#bootstrap-a-fresh-control-plane), destination checkpoints and [remote commit check](../../../ansible/roles/platform/tasks/verify_remote_revision.yml).
@@ -237,7 +239,7 @@ applications held if any check is inconclusive.
 
 ### Resume Forgejo
 
-On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Before any server start, enforce and test inbound and outbound isolation independently of the restored application. Withdrawing routes or declaring an unenforced NetworkPolicy is insufficient. If isolation is unavailable, stay stopped. Restore only the compatible server controller in private mode. Keep the Service, routes and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, [reconcile restored access](secrets-maintenance.md#restored-forgejo-access), hooks and queues **before** permitting egress or reopening routes. Keep mail disabled and the runner last.
+On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Before any server start, enforce and test inbound and outbound isolation independently of the restored application. Withdrawing routes or declaring an unenforced NetworkPolicy is insufficient. If isolation is unavailable, stay stopped. Restore only the compatible server controller in private mode. Keep the Service, routes, LAN attachment, SSH alias and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, [reconcile restored access](secrets-maintenance.md#restored-forgejo-access), hooks and queues **before** permitting egress or reopening routes. Keep mail disabled and the runner last.
 
 - The disposable K3s rehearsal restored both pre-enrollment and pre-rotation
   databases. The latter made a revoked registration valid again. Verify on
@@ -248,7 +250,7 @@ On **both** live and cold replacements, recheck the destination binding and comp
   correct runner registration or queue state.
 - Inventory every runner eligible for the owner's repositories against the pre-maintenance revision and independent owner and UUID history. A backup can predate enrollment or revive a revoked identity. Stop on unknown registrations or uncertain history. Remove restored managed registrations. A retired or never commissioned runner must leave no eligible registration or poller.
 - For a commissioned runner, create exactly one fresh owner registration and [replace both delivered fields](secrets-maintenance.md#forgejo-runner-credentials). Privately compare the delivered pair to the new registration. Require rejection of superseded credentials and only the new UUID eligible. Keep access closed on partial delivery or any mismatch. Rehearse both pre-enrollment and pre-revocation restores on disposable data. A routine hold with unchanged data reuses the registration.
-- Restore normal serving, Service and routes, verify Git and unrelated Gateway traffic, and review pending jobs. Resume the [commissioned runner](../apps/selfhosted/forgejo-runner.md) last. Require one disposable job to finish and both applications to reconcile. Remove test fixtures.
+- Restore normal serving, Service and routes on the primary alone with the LAN guard intact. Verify Git and unrelated Gateway traffic and review pending jobs. Restore the [LAN attachment](../apps/selfhosted/forgejo.md#direct-lan-ssh) separately, verify its SSH identity and ingress restrictions, then restore its alias. Resume the [commissioned runner](../apps/selfhosted/forgejo-runner.md) last. Require one disposable job to finish and both applications to reconcile. Remove test fixtures.
 
 ## Select a verified B2 generation
 

@@ -1,0 +1,16 @@
+# Replace only our table in one transaction.
+destroy table inet hermes_lan
+table inet hermes_lan {
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname != "hermeslan" return
+        ct direction reply ct state established,related accept
+        ip saddr 192.168.1.0/24 ip daddr 192.168.1.243 tcp dport 22 ct state new,established accept
+        drop
+    }
+
+    chain forward {
+        type filter hook forward priority -10; policy accept;
+        iifname "hermeslan" drop
+    }
+}

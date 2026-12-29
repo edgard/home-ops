@@ -1,0 +1,11 @@
+# Fallback when filtering or the udev rename fails.
+[Match]
+MACAddress=02:42:c0:a8:01:f3
+
+[Link]
+ActivationPolicy=always-down
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no

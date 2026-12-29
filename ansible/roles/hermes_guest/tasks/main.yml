@@ -48,6 +48,11 @@
     - name: Apply DNS before installing software
       ansible.builtin.meta: flush_handlers
 
+- name: Protect the optional LAN interface
+  ansible.builtin.import_tasks: lan.yml
+  tags:
+    - hermes_lan
+
 - name: Install system software
   ansible.builtin.import_tasks: packages.yml
 
