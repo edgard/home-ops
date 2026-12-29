@@ -46,7 +46,17 @@ PostgreSQL SHALL be exposed only through an internal ClusterIP Service and SHALL
 
 ### Requirement: Personal memory
 
-Hindsight SHALL retain, semantically recall and reflect on a dedicated personal bank using CPU-local BGE-M3 embeddings and OpenAI language processing.
+Hindsight SHALL retain, semantically recall and reflect on a dedicated personal bank using CPU-local BGE-M3 embeddings and a shared OpenAI `gpt-6-luna` baseline for retention, consolidation and reflection.
+
+#### Scenario: Model cutover
+
+- **WHEN** the API restarts with the new baseline
+- **THEN** all three operations inherit Luna, queued work resumes against the existing database and completed memories remain available without reprocessing
+
+#### Scenario: Consolidation evaluation
+
+- **WHEN** Sol is evaluated against Luna
+- **THEN** the comparison uses only synthetic consolidation cases in isolation and leaves production on Luna unless a permanent override is separately justified and approved
 
 #### Scenario: Persistent memory
 

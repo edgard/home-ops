@@ -8,7 +8,8 @@ Hermes needs durable personal memory across sessions and workstation recovery. A
 
 - Deploy the official Hindsight API and embedded worker with dedicated persistent pgvector storage.
 - Route every path and method on the existing private HTTPS hostname to the API with one catch-all rule, including bank administration. Remove gateway bank filtering and keep the UI disabled.
-- Keep native tenant bearer checks for protected operations and token-free access to docs, schema, metrics and health. Leave model and worker settings unchanged.
+- Keep native tenant bearer checks for protected operations and token-free access to docs, schema, metrics and health.
+- Switch retention, consolidation and reflection to one shared OpenAI baseline, `gpt-6-luna`. Consider Sol only for isolated synthetic consolidation evaluation. Any permanent override requires separate justification and approval.
 - Include credential rotation, monitoring, restore proof and rollback in production acceptance.
 
 ## Capabilities

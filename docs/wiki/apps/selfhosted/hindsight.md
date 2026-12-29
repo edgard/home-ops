@@ -1,7 +1,7 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `ffea23ff` and this revision.
+Status: current. Reviewed against: `7e1479a8` and this revision.
 
 ## Before rollout
 
@@ -12,8 +12,11 @@ Rehearse the pinned images with disposable data first. Verify non-root
 initialization, migrations, restricted role login and CPU model loading within
 the startup budget. Block release on failure.
 
-Approve disclosure and cost before use. Local embeddings and reranking still
-leave OpenAI processing memory text for extraction and reflection. The shared
+Approve disclosure and cost before use. Embeddings and reranking stay local.
+OpenAI processes memory text for retention, consolidation and reflection.
+All three inherit `gpt-6-luna` from `HINDSIGHT_API_LLM_MODEL` in the
+[API values](../../../../apps/selfhosted/hindsight/values.yaml) because
+no per-operation overrides are set. The shared
 key consumes Karakeep's quota. Follow [credential maintenance](../../operations/secrets-maintenance.md#hindsight)
 and keep prompts, responses, connection strings and tokens out of diagnostics.
 
@@ -49,6 +52,22 @@ Retain a unique synthetic fact, follow the returned operation to completion,
 restart both workloads and paraphrase the question for recall and reflection.
 Confirm the expected answer and the stored vector width against the configured
 model. Repeat after upgrades. Changing embedding space requires reindexing.
+
+## Shared model rollout
+
+Expect brief downtime while `Recreate` replaces the single API pod and its
+embedded worker. Pending work should resume against the existing database.
+Completed memories need no backfill, reconsolidation or reindexing.
+
+Before sync, record the API pod, PostgreSQL pod and PVC UIDs. After sync,
+use read-only checks to confirm Argo CD reports `Synced` and `Healthy`,
+exactly one API replacement became ready and the PostgreSQL pod and PVC
+UIDs stayed the same. Follow existing queued work through operation status.
+If the queue is empty, leave processing unverified. Do not submit or replay work.
+
+If readiness or processing regresses, revert only `HINDSIGHT_API_LLM_MODEL`
+to `gpt-4o-mini` by PR and repeat the read-only checks. No database restore
+is needed.
 
 ## Diagnosis and rollback
 
