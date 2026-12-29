@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-29] revision | Hindsight shared OpenAI model
+
+Retention, consolidation and reflection inherit `gpt-6-luna` without overrides.
+Documented [brief API and embedded worker downtime](apps/selfhosted/hindsight.md#shared-model-rollout),
+read-only checks for rollout health, database and PVC identity and queue
+progress, and rollback by PR to `gpt-4o-mini` alone.
+
 ## [2026-12-29] revision | Hindsight private routing
 
 Updated [Hindsight access and verification](apps/selfhosted/hindsight.md#access-and-verification)
