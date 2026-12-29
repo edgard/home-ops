@@ -30,7 +30,7 @@ static `ips` and MAC. Keep the primary default route. Split the shared
 
 Fail closed on missing or invalid primary IP in serve. Use the same mode-aware
 host for internal HTTP callbacks and /api/healthz. Keep enroll/verify loopback
-defaults without requiring a pod IP. Preserve ROOT_URL, SSH_DOMAIN, SSH_PORT,
+defaults without requiring a pod IP. Preserve DOMAIN, ROOT_URL, SSH_PORT,
 host keys and drill overrides. Keep Service 3000 and 2222, mapping 2222 to
 container TCP 22 so the existing TCPRoute still works. No serving socket on
 2222. Keep UID 1000, drop ALL, no privilege escalation. Set the pod sysctl
@@ -44,6 +44,15 @@ on other interfaces allow only TCP 22 and tracked replies from the LAN to
 .242. Drop forwarding. No secondary interface is required. Keep the guard
 on primary-only starts; the held enrollment render enables the bootstrap
 mount but neither init. This input filter is not the recovery egress fence.
+
+**Clone URLs after #728.** Change only `SSH_DOMAIN = git-ssh.edgard.org`
+in `apps/selfhosted/forgejo/config/app.ini` after verifying the private LAN
+alias and host pin. HTTPS stays on `git.edgard.org`. Existing remotes keep
+working. If the alias is unavailable or the owner is off LAN, manually use
+`git@git.edgard.org:owner/repo.git` on port 22. Split DNS grants no route to .242.
+For an advertisement failure, revert only SSH_DOMAIN to `git.edgard.org`
+via PR, then recheck displayed URLs and pinned Gateway access after sync.
+Leave #728 networking intact. The withdrawal below covers infrastructure failure.
 
 **Hermes.** Preserve default pod masquerade, MAC 7a:9b:7a:d8:37:69 and TCP
 22/9120. Pair a named secondary Multus network with a native KubeVirt

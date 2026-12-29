@@ -1,12 +1,16 @@
 # Forgejo
 
 Purpose: host private repositories, issues, LFS, packages and Actions on the homelab.
-Status: current. Reviewed against: `92dc778d` and this revision.
+Status: current. Reviewed against: `f3a9d72d` and this revision.
 
 The GitOps source stays on GitHub. The [server](../../../../apps/selfhosted/forgejo/values.yaml)
-serves [HTTPS](https://git.edgard.org) and Git over SSH
-on the private Gateway. Use the same hostname for HTTPS or SSH on the
-[LAN and tailnet](../../architecture/networking.md#private-git-access).
+serves [HTTPS](https://git.edgard.org) through the private Gateway on both
+networks. Forgejo [advertises](../../../../apps/selfhosted/forgejo/config/app.ini)
+`ssh://git@git-ssh.edgard.org/owner/repo.git` for LAN SSH on port 22.
+On the owner’s tailnet device off LAN, or if the LAN alias is unavailable,
+manually use `git@git.edgard.org:owner/repo.git` through the
+[Gateway](../../architecture/networking.md#private-git-access) on port 22.
+Existing Gateway remotes need no changes.
 The [owner runner](forgejo-runner.md)
 serves trusted repositories with Actions explicitly enabled.
 Keep existing remotes until a stopped backup and an
@@ -148,11 +152,19 @@ It also runs without Multus and does not replace the [recovery fence](#fence-res
    80, 443, 3000 and 2222 are closed and tailnet routing unchanged. Verify
    the LAN interface also drops traffic addressed to the primary IP, IPv6
    and forwarded traffic. Confirm primary HTTP still works as a control.
-   Keep advertised URLs and off-LAN SSH on `git.edgard.org`.
+4. Before advertising the alias, verify LAN DNS returns `192.168.1.242`
+   and confirm the host key against the independent pin. After sync, check
+   the UI and API clone URLs. Repeat clone, push and fetch using the
+   advertised LAN URL. Verify HTTPS on `git.edgard.org` and compare the
+   Gateway SSH host key and refs from the LAN and owner tailnet.
+
+If only the advertised URL is wrong, restore `SSH_DOMAIN = git.edgard.org`
+by PR without changing networking. After sync, recheck the UI and API
+clone URLs and pinned Gateway SSH access.
 
 Direct SSH bypasses Gateway and readiness. Stop unsafe workloads immediately.
-For rollback, withdraw the alias, confirm A/TXT cleanup and remove the
-attachment by PR. Verify the replacement Pod has no secondary interface
+For infrastructure rollback, withdraw the alias, confirm A/TXT cleanup
+and remove the attachment by PR. Verify the replacement Pod has no secondary interface
 before reverting the guard or listeners. If the guard cannot start, keep
 the attachment withdrawn while fixing it. Verify direct ports closed and
 original paths working before releasing the reservation. Retain the claim
@@ -274,9 +286,9 @@ For the remaining [tailnet checks](../../architecture/terraform.md#forgejo-ssh),
 use a device away from the LAN with Tailscale connected. Direct LAN traffic
 bypasses the subnet router. Push a fresh commit and tag over SSH on the LAN,
 clone and push a second commit over HTTPS on the tailnet, then fetch over
-SSH and compare IDs. Verify an owner device can connect and a non-owner
-device cannot reach port 22. Recheck the host fingerprint and access after
-a pod replacement.
+SSH using the manual Gateway URL and compare IDs. Verify an owner device
+can connect and a non-owner device cannot reach port 22. Recheck the host
+fingerprint and access after a pod replacement.
 
 The [configuration](../../../../apps/selfhosted/forgejo/config/app.ini)
 defaults new repositories to private and leaves Actions out of the default

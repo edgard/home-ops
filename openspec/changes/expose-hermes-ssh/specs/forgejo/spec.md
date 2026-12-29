@@ -1,3 +1,36 @@
+## MODIFIED Requirements
+
+### Requirement: Private enrollment and access
+
+Forgejo SHALL restrict repository access to authenticated, authorized users on the LAN or tailnet. Installation and account creation SHALL remain under operator control.
+
+#### Scenario: First access
+
+- **WHEN** an anonymous client visits the service during first startup or after a restart
+- **THEN** the client cannot claim the administrator account, use the installer, register, browse private content or fetch a private repository
+
+#### Scenario: Personal repository
+
+- **WHEN** the owner signs in at `https://git.edgard.org` and creates a repository with the default settings
+- **THEN** the new repository is private and the displayed HTTPS clone URL uses `git.edgard.org` and the SSH clone URL uses `git-ssh.edgard.org` on port 22
+- **AND** the deployment publishes no public ingress for the service
+
+### Requirement: Git transports
+
+The owner SHALL be able to clone, fetch and push a private repository over HTTPS and key-authenticated SSH from the LAN and authorized Tailscale clients.
+
+#### Scenario: Round trip between clients
+
+- **WHEN** the owner pushes a commit and tag over SSH from the LAN, clones over HTTPS from the tailnet and pushes a second commit over HTTPS
+- **THEN** a subsequent SSH fetch sees both commits and the tag with the original object IDs
+- **AND** the advertised SSH URL works on the LAN without a custom client port mapping
+
+#### Scenario: Unauthorized access
+
+- **WHEN** a client attempts Git access with an unregistered SSH key or invalid HTTPS credential
+- **THEN** Forgejo denies both read and write access
+- **AND** tailnet clients outside the owner grant cannot reach the SSH listener
+
 ## ADDED Requirements
 
 ### Requirement: Dedicated LAN Git SSH
@@ -9,7 +42,13 @@ during normal service and preserve its existing host identity and transports.
 
 - **WHEN** an authorized LAN user clones, pushes and fetches by dedicated IP or supported private A record `git-ssh.edgard.org`
 - **THEN** the host key and refs match `git.edgard.org:22` and an unregistered key is rejected
-- **AND** advertised SSH and HTTPS URLs still use `git.edgard.org` and work from LAN and authorized tailnet clients
+- **AND** existing Gateway SSH remotes and HTTPS clones on `git.edgard.org` continue to work
+
+#### Scenario: Manual Gateway fallback
+
+- **WHEN** the LAN alias is unavailable or the owner connects from the tailnet alone
+- **THEN** manually selecting `git@git.edgard.org:owner/repo.git` reaches the same host key and refs via 192.168.1.241:22
+- **AND** tailnet SSH remains owner-only with no advertised route to 192.168.1.242
 
 #### Scenario: Exposure boundary
 

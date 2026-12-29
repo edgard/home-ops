@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-29] revision | Forgejo SSH clone URLs
+
+Documented the [advertised LAN SSH alias](apps/selfhosted/forgejo.md#direct-lan-ssh),
+host key checks and rollback of `SSH_DOMAIN` alone. HTTPS and the
+[manual Gateway SSH path](architecture/networking.md#private-git-access)
+for the owner off LAN stay on `git.edgard.org`.
+
 ## [2026-12-29] revision | Dedicated LAN SSH
 
 Documented [separate LAN SSH addresses](architecture/networking.md#direct-lan-ssh),
