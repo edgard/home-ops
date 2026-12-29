@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-29] revision | Hindsight private routing
+
+Updated [Hindsight access and verification](apps/selfhosted/hindsight.md#access-and-verification)
+for tenant-wide bank administration, token-free private endpoints, read-only
+route checks and rollback to the previous allowlist.
+
 ## [2026-12-28] revision | Hindsight database access
 
 Removed the API-only ingress policy and updated the

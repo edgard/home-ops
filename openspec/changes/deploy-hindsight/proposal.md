@@ -7,7 +7,8 @@ Hermes needs durable personal memory across sessions and workstation recovery. A
 ## What Changes
 
 - Deploy the official Hindsight API and embedded worker with dedicated persistent pgvector storage.
-- Provide private authenticated retain, recall and reflect operations with local CPU embeddings and OpenAI language processing.
+- Route every path and method on the existing private HTTPS hostname to the API with one catch-all rule, including bank administration. Remove gateway bank filtering and keep the UI disabled.
+- Keep native tenant bearer checks for protected operations and token-free access to docs, schema, metrics and health. Leave model and worker settings unchanged.
 - Include credential rotation, monitoring, restore proof and rollback in production acceptance.
 
 ## Capabilities

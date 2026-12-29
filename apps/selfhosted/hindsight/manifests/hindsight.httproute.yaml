@@ -14,27 +14,6 @@ spec:
   hostnames:
     - hindsight.edgard.org
   rules:
-    - matches:
-        - method: GET
-          path:
-            type: Exact
-            value: /health
-        - method: POST
-          path:
-            type: Exact
-            value: /v1/default/banks/hermes/memories
-        - method: POST
-          path:
-            type: Exact
-            value: /v1/default/banks/hermes/memories/recall
-        - method: POST
-          path:
-            type: Exact
-            value: /v1/default/banks/hermes/reflect
-        - method: GET
-          path:
-            type: PathPrefix
-            value: /v1/default/banks/hermes/operations
-      backendRefs:
+    - backendRefs:
         - name: hindsight-api
           port: 8888

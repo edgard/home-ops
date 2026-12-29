@@ -8,27 +8,41 @@ Give Hermes private personal memory that survives workload replacement and can b
 
 ### Requirement: Private access
 
-The private HTTPS route SHALL expose memory operations only for the Hermes bank. The API SHALL identify the client by the Hermes bearer token, independent of source IP. PostgreSQL SHALL be exposed only through an internal ClusterIP Service and SHALL require valid database credentials for network connections. The administrative UI and public access SHALL remain unavailable.
+One catch-all rule on private HTTPS host `hindsight.edgard.org` SHALL forward every path and method to `hindsight-api:8888` without gateway bank filtering. The API SHALL require its native tenant bearer token for protected operations regardless of source IP. Docs, schema, metrics and health SHALL remain accessible without a token. The control-plane UI SHALL remain undeployed and public access SHALL remain unavailable.
 
 #### Scenario: Private token holder
 
 - **WHEN** a private client presents the valid Hermes token
 - **THEN** it can retain, recall, reflect and check operation status for the Hermes bank through the shared HTTPS gateway
 
+#### Scenario: Authenticated bank listing
+
+- **WHEN** a private client requests `GET /v1/default/banks` over HTTPS with the valid tenant bearer
+- **THEN** the API lists the tenant’s banks without changing bank data
+
 #### Scenario: Unauthorized caller
 
-- **WHEN** a caller lacks a valid token
-- **THEN** reads and writes fail without exposing or changing memory, including through direct service access
+- **WHEN** a caller attempts memory operations or bank administration with a missing or invalid bearer over HTTPS or directly through the API Service
+- **THEN** the API denies access without exposing or changing bank data
+
+#### Scenario: Token-free private endpoints
+
+- **WHEN** a private client requests API docs, OpenAPI schema, metrics or health without a token
+- **THEN** the API serves each endpoint without disclosing memory or credentials
+
+#### Scenario: Credential failure
+
+- **WHEN** credentials are missing, empty or stale at release
+- **THEN** release verification fails without disclosing values or enabling anonymous protected operations
+
+### Requirement: Database access
+
+PostgreSQL SHALL be exposed only through an internal ClusterIP Service and SHALL require valid database credentials for network connections.
 
 #### Scenario: Database authentication
 
 - **WHEN** a client connects through the internal PostgreSQL Service with missing or invalid database credentials
 - **THEN** PostgreSQL rejects the login
-
-#### Scenario: Credential failure
-
-- **WHEN** credentials are missing, empty or stale at release
-- **THEN** release verification fails without disclosing values or enabling anonymous access
 
 ### Requirement: Personal memory
 
