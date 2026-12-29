@@ -15,18 +15,33 @@ Run one production bank (`hermes`) with bounded downtime and independently resto
 - Follow Karakeep’s six-hour ESO pattern in selfhosted with Homelab via `onepassword-store`. Map `openai_api_key/value` and `hindsight_api_token/value` to `HINDSIGHT_API_LLM_API_KEY` and `HINDSIGHT_API_TENANT_API_KEY` in top-level `existingSecret: hindsight-credentials`. This suppresses the chart Secret. Map `hindsight_db_password/value` separately to `hindsight-db-credentials/password` for role initialization and `postgresql.external.existingSecret` plus `existingSecretPasswordKey`. Use high-entropy URL-unreserved characters because the helper interpolates raw `$(POSTGRES_PASSWORD)`. Never supply literal URLs with credentials.
 - Use the existing private HTTPS listener at `hindsight.edgard.org` targeting `hindsight-api:8888`. Replace the allowlist with one rule containing only `backendRefs`. All paths and methods reach the API, including bank administration. The native tenant extension checks the bearer for protected operations over HTTPS and direct Service access. Docs, schema, metrics and health remain reachable without a token. Require explicit Secret key references, reject missing or blank inputs before process start and gate startup on bank listing failing with missing or invalid tokens and succeeding with a valid token.
 - Add a standalone Service selecting the API with port `http`, instance `hindsight`, uptime opt-in and HTTPS probe URL. Include raw Service metadata in Grafana inventory generation. Allow ordinary unauthenticated private GET of exact `/health` for Blackbox. Require a non-sensitive response. Use a cold startup budget, `/health/live` for liveness and `/health` for readiness. Check worker completion separately.
-- Select local `BAAI/bge-m3` on CPU (1024 dimensions), local reranking and one shared OpenAI model (`gpt-6-luna`) for retention, consolidation and reflection. Leave per-operation overrides unset so all three inherit the baseline. Bound CPU, RAM, concurrency and disposable model cache. Verify cold starts and rebuild cache on restore. Changing embedding space requires reindexing.
+- Keep CPU-local `BAAI/bge-m3` (1024 dimensions), local reranking and bounded disposable cache. Verify cold starts and rebuild cache on restore. Changing embedding space requires reindexing.
+
+### Approved OpenAI API settings
+
+Reuse the existing API key. Exclude Codex authentication and routing. Replace shared-only Luna in `api.env` with these effective settings.
+
+| Scope | Provider | Model | Reasoning effort | Max concurrent |
+| --- | --- | --- | --- | --- |
+| Default / global | `openai` | `gpt-6-luna` | low | 4 |
+| Retain | `openai` | `gpt-6-luna` | low | 1 |
+| Consolidation | `openai` | `gpt-6.2-sol` | medium | 1 |
+| Reflect | `openai-responses` | `gpt-6.3-astra` | medium | 2 |
+
+Retain inherits the default model and effort. Mental model refresh inherits the Reflect model and effort. Request English output. Set a 300-second LLM request timeout and a 600-second Reflect wall-clock budget. Concurrency limits are ceilings, not reservations. Serial Retain calls may slow bulk imports. Report extraction errors and disable new LLM traces; this does not remove existing traces.
 
 ## Risks / Trade-offs
 
 - The bearer grants tenant-wide access across banks. Private clients can inspect API metadata without it. Check newly exposed endpoints on upgrades and block rollout on sensitive disclosure or failed authentication.
-- Shared quota and disclosure of memory text to OpenAI → operator approves processing and spend before merge. Use only synthetic inputs in isolated evaluations. Keep private memories, prompts, responses, raw logs, tokens and connection strings out of evidence and Git. Check Karakeep after shared-key rotation.
+- Medium effort and higher global concurrency can increase spend and pressure Karakeep’s shared quota. Test compatibility with synthetic inputs in isolation. This does not establish a quality or cost improvement. Confirm model access, privacy and budget before merge. Keep private memories, prompts, responses, raw logs, tokens and connection strings out of evidence and Git. Check Karakeep after shared-key rotation.
 - ESO refresh leaves running clients or stored DB roles stale → drain writes, coordinate role password change with ESO, restart DB for its login probe and recreate API, verify fresh delivery and reject old tokens. Restore matching prior role and provider fields on failure.
 - Single node or bad migration → retain the PVC across rollback, expect downtime and bound loss by the last verified recovery point.
 
 ## Migration Plan
 
-For the model-only rollout, change `api.env.HINDSIGHT_API_LLM_MODEL` from `gpt-4o-mini` to `gpt-6-luna`. Expect brief downtime during one Recreate restart of the API and embedded worker. Leave PostgreSQL, its PVC and queued work in place. Resume pending work normally without replay, backfill, reconsolidation or reindexing. If readiness or processing regresses, revert only the model setting by PR and repeat the read-only checks. No database restore is needed.
+Combine both CPU request increases with the model changes to avoid a second API replacement. Check scheduling headroom for 1.75 additional CPUs. Record API, PostgreSQL and PVC identities before sync. Expect downtime for Recreate replacement of both pods, including the embedded worker. Preserve startup authentication, ingress, database contents, PVC and queue. Let pending work resume without replay, backfill, reconsolidation or reindexing.
+
+On scheduling, readiness, authentication, processing or cost regression, revert the combined change by PR to the previous CPU requests, shared `gpt-6-luna`, global concurrency 2 and prior defaults. Repeat read-only checks from task 5.7. No database restore is needed for this configuration change.
 
 ### Deployment and recovery
 

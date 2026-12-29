@@ -1,7 +1,7 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `7e1479a8` and this revision.
+Status: current. Reviewed against: `b3a7c603` and this revision.
 
 ## Before rollout
 
@@ -14,10 +14,12 @@ the startup budget. Block release on failure.
 
 Approve disclosure and cost before use. Embeddings and reranking stay local.
 OpenAI processes memory text for retention, consolidation and reflection.
-All three inherit `gpt-6-luna` from `HINDSIGHT_API_LLM_MODEL` in the
-[API values](../../../../apps/selfhosted/hindsight/values.yaml) because
-no per-operation overrides are set. The shared
-key consumes Karakeep's quota. Follow [credential maintenance](../../operations/secrets-maintenance.md#hindsight)
+The [API values](../../../../apps/selfhosted/hindsight/values.yaml) request
+English output and disable LLM tracing. Retain inherits Luna at low effort
+to limit extraction costs. Consolidation uses Sol and Reflect uses Astra
+via the Responses API, both at medium effort. Higher effort and concurrency
+can increase spending and consume more of Karakeep's shared quota.
+Follow [credential maintenance](../../operations/secrets-maintenance.md#hindsight)
 and keep prompts, responses, connection strings and tokens out of diagnostics.
 
 ## Access and verification
@@ -53,21 +55,32 @@ restart both workloads and paraphrase the question for recall and reflection.
 Confirm the expected answer and the stored vector width against the configured
 model. Repeat after upgrades. Changing embedding space requires reindexing.
 
-## Shared model rollout
+## Model and CPU rollout
 
-Expect brief downtime while `Recreate` replaces the single API pod and its
-embedded worker. Pending work should resume against the existing database.
+Before merge, verify model access and effective settings in isolation.
+Use synthetic inputs for extraction, consolidation and Reflect tool calls.
+Check the shared quota and budget, including mental model refreshes that
+inherit the Reflect model. Record only aggregate results.
+
+Combine the model change and higher CPU requests in one maintenance window.
+Check scheduling headroom for the [API](../../../../apps/selfhosted/hindsight/values.yaml)
+and [PostgreSQL](../../../../apps/selfhosted/hindsight/manifests/hindsight-db.deployment.yaml).
+Both use `Recreate`. Expect downtime while the database and API pods are
+replaced. The embedded worker stops with the API. Pending work should resume
+against the existing database.
 Completed memories need no backfill, reconsolidation or reindexing.
 
 Before sync, record the API pod, PostgreSQL pod and PVC UIDs. After sync,
 use read-only checks to confirm Argo CD reports `Synced` and `Healthy`,
-exactly one API replacement became ready and the PostgreSQL pod and PVC
-UIDs stayed the same. Follow existing queued work through operation status.
+both replacement pods are ready and the original PVC is still bound.
+Repeat the [authentication checks](#access-and-verification)
+and follow existing queued work through operation status.
 If the queue is empty, leave processing unverified. Do not submit or replay work.
 
-If readiness or processing regresses, revert only `HINDSIGHT_API_LLM_MODEL`
-to `gpt-4o-mini` by PR and repeat the read-only checks. No database restore
-is needed.
+If scheduling, readiness, authentication, processing or cost regresses,
+revert the combined change by PR. Restore the previous CPU requests and
+shared Luna settings. Repeat the read-only checks. No database restore is
+needed.
 
 ## Diagnosis and rollback
 
@@ -77,8 +90,12 @@ no sensitive information. For missing samples check Service discovery and
 Blackbox. For failures check Gateway endpoints, startup authentication, ESO,
 database readiness, model downloads, cache space and memory pressure.
 Healthy HTTP alone cannot prove embedded worker completion. Check operation
-state and provider quota separately. In isolation interrupt each dependency
-and confirm pending or failed work is visible and committed facts survive.
+state and provider quota separately. A failed Retain does not guarantee that
+no facts were saved. Check operation status before retrying. Serial Retain
+calls can slow imports even with a higher global limit. Distinguish a single
+call timeout from Reflect exhausting its wall-clock budget across calls.
+In isolation interrupt each dependency and confirm pending or failed work
+is visible and committed facts survive.
 
 For a routing regression, restore the previous HTTPRoute allowlist by PR.
 Recheck `/health`, authenticated access to an existing Hermes operation and

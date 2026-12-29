@@ -32,9 +32,15 @@
 - [ ] 4.5 Verify completed DataUpload and isolated restore with matching pins, DB integrity and marker recall. Record recovery point and elapsed downtime before declaring production ready.
 - [ ] 4.6 Keep live checks read-only. Verify `GET /v1/default/banks` succeeds with a valid tenant bearer and fails with missing or invalid tokens over private HTTPS and direct Service access. Block release on failure or sensitive disclosure. In isolation verify unauthorized memory reads and writes fail on both paths and rehearse route rollback and rechecks.
 
-## 5. Shared OpenAI baseline
+## 5. OpenAI API stage configuration
 
-- [ ] 5.1 Confirm Luna access, cost and privacy approval under 1.1. Verify retention, consolidation and reflection in isolation with synthetic data. If evaluating Sol, compare only consolidation quality, latency and cost on identical synthetic inputs. Record sanitized findings only.
+Task 5.2 records the superseded shared baseline only. Earlier checks do not verify the stage settings.
+
+- [ ] 5.1 Confirm privacy, shared quota and budget under 1.1 before rollout. Model access verified separately in 5.4.
 - [x] 5.2 Change only `api.env.HINDSIGHT_API_LLM_MODEL` in `apps/selfhosted/hindsight/values.yaml`. Verify the rendered diff shows only `gpt-4o-mini` → `gpt-6-luna` with no operation overrides.
-- [ ] 5.3 Update `docs/wiki/apps/selfhosted/hindsight.md` and `docs/wiki/log.md` in the implementation PR for shared processing, downtime, checks and rollback. Run the checks in 3.8 and record Wiki review.
-- [ ] 5.4 After sync use read-only checks for Argo health, one API replacement, readiness, unchanged DB and PVC identity and existing queue progress via operation status. On regression revert the model by PR and repeat checks without submitting or replaying work.
+- [x] 5.3 Compare the pinned chart renders before and after the `api.env` change. Verify the only additional changes are the CPU requests in the API render and standalone PostgreSQL manifest. Limits are unchanged. Secret references, CPU BGE-M3 and startup checks are intact.
+- [x] 5.4 Verify model access with synthetic Hindsight client calls in isolation. Luna extracted English facts, Sol processed a consolidation batch and Astra returned a Reflect tool call. No bank writes or end-to-end worker or Reflect test.
+- [x] 5.5 Check the pinned image configuration offline. Confirm Retain inherits Luna/low, the 4/1/1/2 concurrency ceilings, 300s request and 600s Reflect budgets, extraction errors on and tracing off. Verify local providers, cache path, embedded worker, observations and auto-consolidation defaults.
+- [x] 5.6 Update `docs/wiki/apps/selfhosted/hindsight.md` and `docs/wiki/log.md` in the implementation PR for stage selection, costs, failure diagnosis, combined downtime and rollback. Record Wiki review and run the checks in 3.8 before commit.
+- [ ] 5.7 Recheck scheduling headroom and record API pod, DB pod and PVC UIDs before sync. After sync verify Argo Synced/Healthy, both replacement pods ready, unchanged bound PVC UID, authentication per 4.6 and existing queue progress via read-only status. If empty, leave processing unverified. Never submit or replay live work.
+- [ ] 5.8 On regression revert both CPU requests and the stage settings by PR to shared Luna, global concurrency 2 and prior defaults. Repeat 5.7 without restoring storage.
