@@ -16,6 +16,7 @@ api:
       case "$POSTGRES_PASSWORD" in ''|*[!A-Za-z0-9._~-]*) exit 1 ;; esac
       exec /app/start-all.sh
   env:
+    HINDSIGHT_API_WORKER_ID: hindsight-api
     HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
     HINDSIGHT_API_LLM_PROVIDER: openai
     HINDSIGHT_API_LLM_MODEL: gpt-6-luna

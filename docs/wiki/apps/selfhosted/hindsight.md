@@ -1,7 +1,7 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `b3a7c603` and this revision.
+Status: current. Reviewed against: `beba907a` and this revision.
 
 ## Before rollout
 
@@ -54,6 +54,15 @@ Retain a unique synthetic fact, follow the returned operation to completion,
 restart both workloads and paraphrase the question for recall and reflection.
 Confirm the expected answer and the stored vector width against the configured
 model. Repeat after upgrades. Changing embedding space requires reindexing.
+
+## Worker identity
+
+The [API values](../../../../apps/selfhosted/hindsight/values.yaml) give the
+embedded worker a stable ID so it can recover interrupted work after pod
+replacement. Keep a single replica with `Recreate`: concurrent workers must
+not share an ID. Before changing the ID, let consolidation finish and verify
+the old worker has no operations in progress. The new ID does not claim work
+owned by the previous pod hostname.
 
 ## Model and CPU rollout
 

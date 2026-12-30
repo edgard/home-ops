@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-30] revision | Hindsight worker identity
+
+Documented the [embedded worker ID](apps/selfhosted/hindsight.md#worker-identity)
+and the need to drain work before changing it.
+
 ## [2026-12-29] revision | Hindsight models and CPU requests
 
 Documented [stage selection and rollout](apps/selfhosted/hindsight.md#model-and-cpu-rollout),
