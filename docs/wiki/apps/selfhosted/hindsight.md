@@ -1,7 +1,7 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `beba907a` and this revision.
+Status: current. Reviewed against: `a41a47c4` and this revision.
 
 ## Before rollout
 
@@ -53,6 +53,22 @@ Retain a unique synthetic fact, follow the returned operation to completion,
 restart both workloads and paraphrase the question for recall and reflection.
 Confirm the expected answer and the stored vector width against the configured
 model. Repeat after upgrades. Changing embedding space requires reindexing.
+
+## LLM concurrency
+
+The [API values](../../../../apps/selfhosted/hindsight/values.yaml) cap all
+stages at five simultaneous LLM calls combined. Consolidation can use up to
+four, Retain one and Reflect two. Stage limits reserve no slots. With four
+consolidation calls running, Retain and Reflect share one remaining slot.
+
+For rollout or rollback, park all submitters before merge. Use read-only
+[database checks](#database-checks) across all banks to confirm no pending,
+processing or claimed work through outgoing worker exit. Hold on uncertainty
+or new work. Expect brief downtime for the single Recreate API. Verify Argo
+sync and health, API readiness, effective limits and unchanged DB pod and PVC
+bindings before resuming submissions. Monitor queue progress and throttling.
+If performance regresses, restore only the global and consolidation limits
+to four and one by PR under the same idle conditions.
 
 ## Provider handoff
 

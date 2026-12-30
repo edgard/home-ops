@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-30] revision | Hindsight LLM concurrency
+
+Documented the [shared cap and idle rollout and rollback](apps/selfhosted/hindsight.md#llm-concurrency).
+The OpenSpec change `tune-hindsight-concurrency` raises the global limit to
+five so up to four consolidation calls can run while Retain and Reflect
+share the remaining slot.
+
 ## [2026-12-30] revision | Hindsight plan access
 
 Documented the [provider handoff](apps/selfhosted/hindsight.md#provider-handoff),
