@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-29] revision | Hindsight models and CPU requests
+
+Documented [stage selection and rollout](apps/selfhosted/hindsight.md#model-and-cpu-rollout),
+shared quota costs, extraction failures, timeouts and the combined API and
+PostgreSQL replacement with rollback to the previous settings.
+
 ## [2026-12-29] revision | Forgejo SSH clone URLs
 
 Documented the [advertised LAN SSH alias](apps/selfhosted/forgejo.md#direct-lan-ssh),
@@ -19,7 +25,7 @@ guest filtering and private DNS with pinned client verification.
 ## [2026-12-29] revision | Hindsight shared OpenAI model
 
 Retention, consolidation and reflection inherit `gpt-6-luna` without overrides.
-Documented [brief API and embedded worker downtime](apps/selfhosted/hindsight.md#shared-model-rollout),
+Documented [brief API and embedded worker downtime](apps/selfhosted/hindsight.md#model-and-cpu-rollout),
 read-only checks for rollout health, database and PVC identity and queue
 progress, and rollback by PR to `gpt-4o-mini` alone.
 

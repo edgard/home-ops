@@ -46,17 +46,35 @@ PostgreSQL SHALL be exposed only through an internal ClusterIP Service and SHALL
 
 ### Requirement: Personal memory
 
-Hindsight SHALL retain, semantically recall and reflect on a dedicated personal bank using CPU-local BGE-M3 embeddings and a shared OpenAI `gpt-6-luna` baseline for retention, consolidation and reflection.
+Hindsight SHALL retain, semantically recall and reflect on a dedicated personal bank using CPU-local BGE-M3 embeddings and local reranking. It SHALL use the OpenAI API without Codex, produce English output and keep new LLM tracing disabled.
 
-#### Scenario: Model cutover
+#### Scenario: Stage selection
 
-- **WHEN** the API restarts with the new baseline
-- **THEN** all three operations inherit Luna, queued work resumes against the existing database and completed memories remain available without reprocessing
+- **WHEN** synthetic facts are retained, consolidated and queried through Reflect
+- **THEN** the default and Retain use `openai` with `gpt-6-luna` at low reasoning effort
+- **AND** consolidation uses `openai` with `gpt-6.2-sol` at medium effort and Reflect uses `openai-responses` with `gpt-6.3-astra` at medium effort
+- **AND** generated output is in English and no new LLM traces are emitted
 
-#### Scenario: Consolidation evaluation
+#### Scenario: Concurrent operations
 
-- **WHEN** Sol is evaluated against Luna
-- **THEN** the comparison uses only synthetic consolidation cases in isolation and leaves production on Luna unless a permanent override is separately justified and approved
+- **WHEN** simultaneous demand exceeds capacity
+- **THEN** at most 4 LLM calls run globally, with at most 1 for Retain, 1 for consolidation and 2 for Reflect
+
+#### Scenario: Time limits
+
+- **WHEN** a provider stalls or Reflect makes multiple calls
+- **THEN** the configured LLM request timeout is 300 seconds and Reflect has a 600-second wall-clock budget across calls
+
+#### Scenario: Extraction error
+
+- **WHEN** fact extraction fails during Retain
+- **THEN** the operation reports failure instead of silently accepting incomplete extraction
+
+#### Scenario: Combined model and CPU rollout
+
+- **WHEN** the API with its embedded worker and PostgreSQL restart with the new settings
+- **THEN** API and PostgreSQL request 2 and 1 CPUs respectively, with limits unchanged at 4 and 2
+- **AND** startup authentication still gates readiness, the original claim remains bound and queued work resumes without reprocessing completed memories
 
 #### Scenario: Persistent memory
 

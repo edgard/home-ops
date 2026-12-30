@@ -17,16 +17,26 @@ api:
       exec /app/start-all.sh
   env:
     HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
-    HINDSIGHT_API_WORKER_ENABLED: "true"
     HINDSIGHT_API_LLM_PROVIDER: openai
     HINDSIGHT_API_LLM_MODEL: gpt-6-luna
-    HINDSIGHT_API_LLM_MAX_CONCURRENT: "2"
-    HINDSIGHT_API_EMBEDDINGS_PROVIDER: local
+    HINDSIGHT_API_LLM_REASONING_EFFORT: low
+    HINDSIGHT_API_LLM_OUTPUT_LANGUAGE: English
+    HINDSIGHT_API_LLM_TIMEOUT: "300"
+    HINDSIGHT_API_LLM_MAX_CONCURRENT: "4"
+    HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT: "1"
+    HINDSIGHT_API_CONSOLIDATION_LLM_MODEL: gpt-6.2-sol
+    HINDSIGHT_API_CONSOLIDATION_LLM_REASONING_EFFORT: medium
+    HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT: "1"
+    HINDSIGHT_API_REFLECT_LLM_PROVIDER: openai-responses
+    HINDSIGHT_API_REFLECT_LLM_MODEL: gpt-6.3-astra
+    HINDSIGHT_API_REFLECT_LLM_REASONING_EFFORT: medium
+    HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT: "2"
+    HINDSIGHT_API_REFLECT_WALL_TIMEOUT: "600"
+    HINDSIGHT_API_FAIL_ON_EXTRACTION_ERRORS: "true"
+    HINDSIGHT_API_LLM_TRACE_ENABLED: "false"
     HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL: BAAI/bge-m3
-    HINDSIGHT_API_RERANKER_PROVIDER: local
     CUDA_VISIBLE_DEVICES: ""
     OMP_NUM_THREADS: "2"
-    HF_HOME: /home/hindsight/.cache/huggingface
   # envFrom alone does not require either individual key.
   extraEnv:
     - name: HINDSIGHT_API_TENANT_API_KEY
@@ -62,7 +72,7 @@ api:
     failureThreshold: 120
   resources:
     requests:
-      cpu: "1"
+      cpu: "2"
       memory: 4Gi
     limits:
       cpu: "4"
