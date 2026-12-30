@@ -3,9 +3,15 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-30] revision | Hindsight plan access
+
+Documented the [provider handoff](apps/selfhosted/hindsight.md#provider-handoff),
+[exclusive login](operations/secrets-maintenance.md#hindsight) and
+[DB-only recovery](operations/velero-recovery.md#recover-hindsight).
+
 ## [2026-12-29] revision | Hindsight models and CPU requests
 
-Documented [stage selection and rollout](apps/selfhosted/hindsight.md#model-and-cpu-rollout),
+Documented [stage selection and rollout](apps/selfhosted/hindsight.md#provider-handoff),
 shared quota costs, extraction failures, timeouts and the combined API and
 PostgreSQL replacement with rollback to the previous settings.
 
@@ -25,7 +31,7 @@ guest filtering and private DNS with pinned client verification.
 ## [2026-12-29] revision | Hindsight shared OpenAI model
 
 Retention, consolidation and reflection inherit `gpt-6-luna` without overrides.
-Documented [brief API and embedded worker downtime](apps/selfhosted/hindsight.md#model-and-cpu-rollout),
+Documented [brief API and embedded worker downtime](apps/selfhosted/hindsight.md#provider-handoff),
 read-only checks for rollout health, database and PVC identity and queue
 progress, and rollback by PR to `gpt-4o-mini` alone.
 

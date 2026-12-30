@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `beba907a` and this revision.
 
 ## Setup without cluster access
 
@@ -55,8 +55,9 @@ For OpenTofu credentials, run `task tf:plan` to verify backend and provider acce
 
 The operator owns two independent high-entropy concealed fields in Homelab.
 [API delivery](../../../apps/selfhosted/hindsight/manifests/hindsight-credentials.externalsecret.yaml)
-combines `hindsight_api_token/value` (a single bearer token without whitespace)
-with Karakeep's existing `openai_api_key/value`.
+at wave -1 supplies only `hindsight_api_token/value` (a single bearer token
+without whitespace). Leave Karakeep and its provider key unchanged. Even an
+empty inherited metered key blocks Hindsight startup.
 [Database delivery](../../../apps/selfhosted/hindsight/manifests/hindsight-db-credentials.externalsecret.yaml)
 uses `hindsight_db_password/value` for the application role. Use only ASCII
 letters, digits and `-._~` because the chart inserts it into a URL verbatim.
@@ -70,10 +71,45 @@ Bootstrap SQL runs only on empty storage. Refresh ESO and verify fresh keys.
 Restart the DB pod after a password change so its login probe picks up the
 new value. Recreate the API for any change because it reads the environment
 at startup. Verify [authenticated operations](../apps/selfhosted/hindsight.md#access-and-verification)
-and rejection of retired tokens before resuming. For shared-key changes
-restart and verify Karakeep too before revoking the old provider key.
+and rejection of retired tokens before resuming.
 If verification fails, keep writes fenced and reconcile the role, vault and
 consumers to a known good set. Never reactivate compromised credentials.
+
+### Hindsight plan login
+
+Use a private operator terminal without recording. Never copy workstation,
+Hermes or Codex credentials. Stage the [protected PVC](../../../apps/selfhosted/hindsight/manifests/hindsight-chatgpt.persistentvolumeclaim.yaml)
+before provider rollout. For renewal after loss, revocation or failed refresh,
+follow the [failed replacement fence](../apps/selfhosted/hindsight.md#failed-replacement)
+first. Revoke compromised access at the provider. Retain the PVC. Confirm no
+other pod consumes it throughout login, even on the same node with RWO.
+
+Create a temporary `hindsight-login` Job in `selfhosted` outside GitOps with
+the verified digest of the [pinned API](../../../apps/selfhosted/hindsight/app.yaml)
+image running only `sleep 900`. Set deadline 900s, TTL 60s, no retries,
+restart Never, no service account token, service links or application secrets.
+Use non-root UID/GID and fsGroup 1000, OnRootMismatch, RuntimeDefault seccomp,
+drop all capabilities and disable privilege escalation. Mount only the bound
+`hindsight-chatgpt` claim at `/home/hindsight/.hindsight` and set
+`HINDSIGHT_API_LLM_CHATGPT_HOME=/home/hindsight/.hindsight/chatgpt`.
+
+```sh
+kubectl -n selfhosted exec -it job/hindsight-login -- hindsight-admin chatgpt login --no-browser --enable-plan-usage
+```
+
+Before opening the private sign-in link, set `PORT` to the loopback callback
+port from the login flow in a second local terminal and run
+
+```sh
+kubectl -n selfhosted port-forward --address 127.0.0.1 job/hindsight-login "$PORT:$PORT"
+```
+
+Complete consent locally. Stop forwarding and verify ownership and modes
+without reading values (0700 directory, 0600 credentials.json and host_id).
+On success or failure delete the Job with foreground cascading deletion and
+confirm pod exit and exclusive access before retry or API startup. Repeat
+with a fresh helper as needed. The [startup guard](../../../apps/selfhosted/hindsight/values.yaml)
+checks private state and durable native refresh on remount. Hold on failure.
 
 ## Forgejo server enrollment
 

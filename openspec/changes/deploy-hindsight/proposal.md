@@ -2,16 +2,14 @@
 
 ## Why
 
-Hermes needs durable personal memory across sessions and workstation recovery. Stage-specific OpenAI API settings keep frequent extraction at low reasoning effort and reserve medium effort for combining facts and answering questions.
+Exhausted metered quota blocks completion of existing memory work. The operator approved moving only LLM processing to Hindsight 1.4.1 native `chatgpt` using its own plan OAuth grant.
 
 ## What Changes
 
-- Deploy the official Hindsight API and embedded worker with dedicated persistent pgvector storage.
-- Route every path and method on the existing private HTTPS hostname to the API with one catch-all rule, including bank administration. Remove gateway bank filtering and keep the UI disabled.
-- Keep native tenant bearer checks for protected operations and token-free access to docs, schema, metrics and health.
-- Supersede shared-only Luna with the approved OpenAI API configuration. Use `gpt-6-luna` (low) by default and for Retain, `gpt-6.2-sol` (medium) for consolidation and `openai-responses` with `gpt-6.3-astra` (medium) for Reflect. Exclude Codex.
-- Require English output, explicit time and concurrency limits, visible extraction failures and disabled LLM tracing. Raise API and PostgreSQL CPU requests in the same rollout without changing CPU limits. Preserve CPU-local BGE-M3, local reranking, embedded worker, startup authentication, queue, storage and ingress.
-- Include credential rotation, monitoring, restore proof and rollback in production acceptance.
+- Use one global provider across all stages. Remove the Reflect provider override and Hindsight’s metered key delivery. Preserve model pins, reasoning, limits, English output, extraction errors, disabled tracing and local retrieval.
+- Protect writable OAuth state separately from PostgreSQL. Enrol exclusively with a temporary helper. Require noninteractive validation and durable refresh before startup.
+- Park submissions and replace only the single Recreate API during a safe quota retry window. Keep its hostname-based embedded worker. Defer stable identity to a separate change after consolidation completes.
+- Verify authentication, the original retry and consolidation progress. Cover re-enrolment, API-independent fenced recovery and separately approved metered rollback.
 
 ## Capabilities
 
@@ -23,4 +21,4 @@ Hermes needs durable personal memory across sessions and workstation recovery. S
 
 ## Impact
 
-Adds `apps/selfhosted/hindsight`, ESO mappings, private routing, alert inventory, backup coverage and wiki guidance. Existing platform contracts apply unchanged. OpenAI processing shares Karakeep’s billing credential. Hermes profiles, sessions and historical data remain untouched.
+Affects Hindsight API settings, its ExternalSecret, storage, backup checks and operator guidance. Preserve CPU, private catch-all ingress, tenant authentication, monitoring, PostgreSQL, queue and other consumers. No client changes, data migration, replay or backfill.

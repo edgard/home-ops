@@ -1,5 +1,8 @@
 ---
 existingSecret: hindsight-credentials
+podSecurityContext:
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
 api:
   replicaCount: 1
   strategy:
@@ -12,12 +15,90 @@ api:
     - |
       test -n "$HINDSIGHT_API_TENANT_EXTENSION"
       case "$HINDSIGHT_API_TENANT_API_KEY" in ''|*[[:space:]]*) exit 1 ;; esac
-      case "$HINDSIGHT_API_LLM_API_KEY" in ''|*[[:space:]]*) exit 1 ;; esac
       case "$POSTGRES_PASSWORD" in ''|*[!A-Za-z0-9._~-]*) exit 1 ;; esac
+      # Suppress provider diagnostics, including exceptions during refresh.
+      if ! marker=$(python - 2>/dev/null <<'PY'
+      import asyncio, math, os, stat, tempfile, time
+      from hindsight_api.engine.providers.chatgpt_auth import ChatGPTAuth, default_home, expires_at, read_credential
+
+      if "HINDSIGHT_API_LLM_API_KEY" in os.environ:
+          raise SystemExit(1)
+      home = default_home()
+      if str(home) != "/home/hindsight/.hindsight/chatgpt":
+          raise SystemExit(1)
+      # A volume mount can widen modes via fsGroup.
+      def protect(path, kind, mode):
+          info = path.lstat()
+          if info.st_uid != os.getuid() or not kind(info.st_mode):
+              raise SystemExit(1)
+          path.chmod(mode)
+
+      def subject(record):
+          value = record.subject
+          if value is not None and not value.strip():
+              raise SystemExit(1)
+          return value
+
+      def checked_grant(expected_host_id=None):
+          protect(home, stat.S_ISDIR, 0o700)
+          protect(home / "host_id", stat.S_ISREG, 0o600)
+          path = home / "credentials.json"
+          protect(path, stat.S_ISREG, 0o600)
+          host_id = (home / "host_id").read_text().strip()
+          record = read_credential(path)
+          if (
+              not host_id
+              or (expected_host_id is not None and host_id != expected_host_id)
+              or record.ext_agent_host_id != host_id
+              or not record.is_active
+              or not record.has_plan_scope
+              or not (record.client_id or "").strip()
+              or not (record.access_token or "").strip()
+              or not (record.refresh_token or "").strip()
+          ):
+              raise SystemExit(1)
+          return record
+
+      async def verify():
+          initial = checked_grant()
+          host_id = initial.ext_agent_host_id
+          client_id = initial.client_id
+          initial_subject = subject(initial)
+          with tempfile.NamedTemporaryFile(dir=home):
+              pass
+          auth = ChatGPTAuth.from_home(home)
+          try:
+              token = await auth.get_access_token()
+              # Hindsight 1.4.1 internal Pydantic model. A refresh token can
+              # rotate even when the access token stays the same.
+              saved = checked_grant(host_id)
+              expiry = expires_at(saved)
+              if expiry is not None and (not math.isfinite(expiry) or expiry <= time.time()):
+                  raise SystemExit(1)
+              saved_subject = subject(saved)
+              if (
+                  saved != auth._credential
+                  or saved.client_id != client_id
+                  or (initial_subject is not None and saved_subject != initial_subject)
+                  or not token.strip()
+                  or saved.access_token != token
+              ):
+                  raise SystemExit(1)
+          finally:
+              await auth.close()
+
+      asyncio.run(verify())
+      print("HINDSIGHT_GRANT_OK")
+      PY
+      ) || [ "$marker" != HINDSIGHT_GRANT_OK ]; then
+        echo "Hindsight ChatGPT credential check failed" >&2
+        exit 1
+      fi
       exec /app/start-all.sh
   env:
     HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
-    HINDSIGHT_API_LLM_PROVIDER: openai
+    HINDSIGHT_API_LLM_PROVIDER: chatgpt
+    HINDSIGHT_API_LLM_CHATGPT_HOME: /home/hindsight/.hindsight/chatgpt
     HINDSIGHT_API_LLM_MODEL: gpt-6-luna
     HINDSIGHT_API_LLM_REASONING_EFFORT: low
     HINDSIGHT_API_LLM_OUTPUT_LANGUAGE: English
@@ -27,7 +108,6 @@ api:
     HINDSIGHT_API_CONSOLIDATION_LLM_MODEL: gpt-6.2-sol
     HINDSIGHT_API_CONSOLIDATION_LLM_REASONING_EFFORT: medium
     HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT: "1"
-    HINDSIGHT_API_REFLECT_LLM_PROVIDER: openai-responses
     HINDSIGHT_API_REFLECT_LLM_MODEL: gpt-6.3-astra
     HINDSIGHT_API_REFLECT_LLM_REASONING_EFFORT: medium
     HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT: "2"
@@ -37,18 +117,13 @@ api:
     HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL: BAAI/bge-m3
     CUDA_VISIBLE_DEVICES: ""
     OMP_NUM_THREADS: "2"
-  # envFrom alone does not require either individual key.
+  # envFrom alone does not require the tenant key.
   extraEnv:
     - name: HINDSIGHT_API_TENANT_API_KEY
       valueFrom:
         secretKeyRef:
           name: hindsight-credentials
           key: HINDSIGHT_API_TENANT_API_KEY
-    - name: HINDSIGHT_API_LLM_API_KEY
-      valueFrom:
-        secretKeyRef:
-          name: hindsight-credentials
-          key: HINDSIGHT_API_LLM_API_KEY
   startupProbe:
     # Keep the Service unready if the tenant extension ever defaults to anonymous.
     exec:
@@ -79,10 +154,15 @@ api:
       memory: 12Gi
       ephemeral-storage: 18Gi
   extraVolumes:
+    - name: chatgpt
+      persistentVolumeClaim:
+        claimName: hindsight-chatgpt
     - name: model-cache
       emptyDir:
         sizeLimit: 16Gi
   extraVolumeMounts:
+    - name: chatgpt
+      mountPath: /home/hindsight/.hindsight
     - name: model-cache
       mountPath: /home/hindsight/.cache
 

@@ -1,7 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `92dc778d` and this revision.
+Status: current. Reviewed against: `beba907a` and this revision.
 
 ## Keep workstation storage separate
 
@@ -121,9 +121,17 @@ For an actual replacement of live application data, first restore into isolation
 
 ## Recover Hindsight
 
+Check both schedules and cold recovery discovery for both Hindsight claims.
+Verify completed DataUploads by UID for each. Restrict backup access because
+the [grant claim](../../../apps/selfhosted/hindsight/manifests/hindsight-chatgpt.persistentvolumeclaim.yaml)
+contains renewable credentials. Its distinct instance label `hindsight-chatgpt`
+must exclude it from the DB drill. Never activate a production grant copy in
+isolation. For lost or stale access, [re-enrol](secrets-maintenance.md#hindsight)
+under the writer fence without restoring PostgreSQL.
+
 Use the single-claim drill above with source namespace `selfhosted`, selector
 `app.kubernetes.io/instance=hindsight` and a fresh isolated namespace.
-Verify the [claim](../../../apps/selfhosted/hindsight/manifests/hindsight-db.persistentvolumeclaim.yaml)
+Verify only the DB [claim](../../../apps/selfhosted/hindsight/manifests/hindsight-db.persistentvolumeclaim.yaml)
 and its completed DataUpload by UID. Require one completed DataDownload and
 a bound destination with a separate dataset. Leave production bindings alone.
 
@@ -136,7 +144,8 @@ the isolated Secret if the backup predates rotation. Keep production secrets,
 routes and writers out of the drill.
 
 Inspect queued work before starting the matching API and embedded worker.
-Keep external processing fenced unless approved. Rebuild the model cache,
+Keep the API stopped until external processing is approved and an independent
+isolated grant is enrolled on fresh storage. Rebuild the model cache,
 verify authenticated recall of the pre-backup marker and test a synthetic
 write on the copy. Record recovery point, elapsed time and results.
 For replacement, withdraw routing, stop the API and DB through GitOps and
