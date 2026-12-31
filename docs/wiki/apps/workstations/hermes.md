@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `cbfacfaa` and this revision.
+Status: current. Reviewed against: `8f9ff2dc` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -430,7 +430,7 @@ installs check the Git revision and enablement before retrying: an existing
 ### Adaptive effort
 
 The [initial profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
-keeps medium as the default. With optional Jev scoring, Hermes can choose
+keeps medium as the main chat default. With optional Jev scoring, Hermes can choose
 low through high for each new Astra turn and reuse that choice across tool
 calls. ChatGPT still answers on Codex Responses. Missing credentials,
 timeouts or invalid scores leave the incoming effort intact, including
@@ -440,8 +440,9 @@ cap repeated tool errors and local failed-goal retries at high. Even a
 judge error can trigger a retry. Dynamic trials are off. Other routes may
 still be scored. Scoring skips registered subagents. Scheduled jobs can
 run as parent turns and expose their assembled prompts. A goal retry is
-a new scored turn, not an extra vote. Auxiliary clients have separate
-effort settings; do not assume a background task is a registered child.
+a new scored turn, not an extra vote. Background tasks need not be registered
+children. [Auxiliary effort](#independent-model-sessions) depends on Hermes
+task defaults and explicit caller choices. Do not infer it from chat effort.
 Codex CLI and Plan mode retain independent medium defaults.
 
 Use `/hae off here` before sensitive or manual work and check `/hae status`.
@@ -558,13 +559,23 @@ and clear fallback chains. Keep inference keys and paid tools out of the guest.
 
 The [Hermes profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
 and [guest Codex configuration](../../../../ansible/roles/hermes_guest/tasks/user.yml)
-seed the same model and reasoning effort. Codex Plan mode has a separate
-effort setting. Hermes subagents and scheduled jobs inherit the main model
-unless overridden. [Auxiliary tasks](https://hermesagent.com/docs/user-guide/configuration#auxiliary-models)
-follow the main model but have separate effort settings, including voice.
-Some internal calls override the default effort, such as
-[automatic titles](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/agent/title_generator.py#L656-L673).
-Check both defaults after sign-in. Reprovisioning preserves existing preferences.
+seed the same model. Main chat, Codex CLI and Plan mode each default to
+medium independently. Hermes subagents and scheduled jobs inherit the main
+model unless overridden.
+
+Fresh profiles set only `auxiliary.free_only: true` for
+[auxiliary tasks](https://hermesagent.com/docs/user-guide/configuration#auxiliary-models).
+In an offline check of installed [Hermes v1.1.2](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/agent/auxiliary_client.py)
+without a caller override, passing `_get_task_extra_body` into
+`_responses_fields_from_extra_body` produced `reasoning.effort: medium`
+with the old pin and no task effort field with the pin omitted. This checks
+field conversion only. The [guest role](../../../../ansible/roles/hermes_guest/defaults/main.yml)
+pins v1.1.1. Callers can override task defaults. For example,
+[automatic titles](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/agent/title_generator.py#L656-L673)
+explicitly request disabled reasoning.
+
+Check the Hermes and Codex defaults after sign-in. Reprovisioning preserves
+existing preferences.
 
 1. Run `hermes model`, choose [ChatGPT or Codex Subscription](https://hermesagent.com/docs/integrations/providers)
    and confirm the seeded model and effort are available on the account.
@@ -581,6 +592,37 @@ Check both defaults after sign-in. Reprovisioning preserves existing preferences
    `hermes auth add openai-codex` for Hermes. On quota exhaustion stop and
    wait for the reset. During the pilot test a missing session for one tool
    at a time and verify it requests reauthorization while the other works.
+
+#### Remove legacy auxiliary effort pins
+
+This is optional. As `hermes`, privately review `~/.hermes/config.yaml`.
+Stop if the YAML is ambiguous or `auxiliary.free_only` is missing or differs
+from `true`. Only the following [formerly seeded tasks](https://github.com/edgard/home-ops/blob/8f9ff2dc3556d811debef546f80ac68b3fdfa64c/ansible/roles/hermes_guest/files/hermes.yml)
+under `auxiliary` are eligible for removal of `reasoning_effort` —
+`vision`, `compression`, `approval`, `mcp`, `title_generation`,
+`tts_audio_tags`, `voice_chat`, `triage_specifier`, `kanban_decomposer`,
+`profile_describer`, `goal_judge`, `group_router`, `curator` and `monitor`.
+
+Confirm each path individually with the owner. An intentional choice of
+medium looks identical to the seed. Privately record only confirmed paths
+and their prior values. Recheck before each edit and skip absent keys,
+unconfirmed choices and anything except the exact string `medium`, including
+on repeat runs.
+
+- If the entire task map is exactly `{reasoning_effort: medium}`, remove
+  that map with `hermes config unset auxiliary.vision`.
+- If the task has sibling settings, remove only the effort key with
+  `hermes config unset auxiliary.vision.reasoning_effort`.
+
+Substitute the confirmed task name for `vision`. Review the diff privately
+after each edit. Preserve comments, ownership, mode `0600`, sibling settings
+and all unrelated values. Undo any incidental rewrites before continuing.
+Reload Hermes and verify free-only routing and the selected omissions.
+
+For rollback, restore only recorded removals where the effort key is still
+absent, for example `hermes config set auxiliary.vision.reasoning_effort medium`.
+Keep later edits and stop on conflicts. Review the diff, reload and verify
+the restored values. Revert the seed separately for future profiles.
 
 ### One gateway for Mac and phone
 
