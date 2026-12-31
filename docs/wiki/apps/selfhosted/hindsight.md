@@ -165,6 +165,5 @@ For incompatible migrations use the [fenced restore](../../operations/velero-rec
 
 ## Related pages
 
-- [Hermes](../workstations/hermes.md)
 - [Monitoring](../../architecture/uptime.md)
 - [Networking](../../architecture/networking.md)

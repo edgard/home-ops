@@ -1,7 +1,7 @@
 # VictoriaMetrics
 
 Purpose: collect and store one year of metrics for Grafana.
-Status: current. Reviewed against: `39b5ae71` and this revision.
+Status: current. Reviewed against: `471fde54` and this revision.
 
 One process discovers application probes from labeled Services, scrapes the explicit infrastructure targets and serves the private query API. The appdata claim retains samples across pod replacements. Recover the data from the verified Velero backup of its claim after pool loss. Authenticate kubelet scrapes with the dedicated service account and validate its serving certificate against the Kubernetes cluster CA mounted with that account.
 
@@ -21,18 +21,6 @@ use a separate credential.
 
 The private Argo CD controller scrape retains the application name, namespace,
 sync status, health and latest operation phase for [GitOps alerts](../../architecture/uptime.md).
-
-The [static uptime scrape](../../../../apps/platform-system/victoria-metrics/config/scrape.yaml)
-sends the private Hermes URL to [Blackbox](blackbox-exporter.md) with
-`hermes_401`. Check for one `up` and one `probe_success` series with
-`job="uptime",group="apps",instance="hermes-route"`. The module is a probe
-parameter. Keep this route out of generic Service discovery.
-
-The [workstation check](../../architecture/uptime.md#hermes-workstation)
-expects `home_ops_hermes_verified_export_timestamp_seconds` without labels
-from the [capture job](../../../../apps/backup-system/backup-checks/scripts/hermes_capture.py)
-after proof readback. It compares the source export time in UTC Unix seconds
-with the guest boot report independently of CronJob metrics.
 
 ## Kubelet certificate trust
 

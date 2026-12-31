@@ -1,7 +1,7 @@
 # Backup object store
 
 Purpose: operate the local backup bucket, its B2 replica, and recovery after an interrupted mirror or pool loss.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 The private S3 endpoint is `https://backups.edgard.org`. Velero writes under
 `backups/velero/` and standalone Kopia writes under `backups/workstations/`.
@@ -43,10 +43,6 @@ kubectl -n backup-system create configmap backup-mirror-enrollment \
   --from-literal="dataset-guid=$guid" --from-literal="bucket=$bucket" --dry-run=client -o json \
   | jq '.immutable = true' | kubectl create -f -
 ```
-
-Preserve the exact enrollment file independently outside this bucket and
-cluster, with the receipt history for each approved identity. A matching
-hash downloaded from the same bucket alone cannot establish enrollment.
 
 The B2 approval records the dataset GUID, bucket and checksums of all five
 Kopia repository descriptors. It stays outside the mirrored prefixes. The
@@ -109,8 +105,6 @@ A successful retry of an old snapshot leaves the replica overdue. Verify
 the next fresh run. On rollout, let active Jobs finish first. An existing
 mirror can alert until the first verified run publishes the new metric.
 
-### Run a manual mirror
-
 Prefer the automatic retry from the retained snapshot. For an immediate
 manual retry, first suspend the CronJob through GitOps and confirm
 `.spec.suspend` is true on the live CronJob. Enumerate Jobs with the mirror
@@ -131,21 +125,7 @@ kubectl -n backup-system create job backup-store-mirror-retry --from=cronjob/bac
 kubectl -n backup-system wait --for=condition=complete job/backup-store-mirror-retry --timeout=12h
 ```
 
-After the manual Job reaches a terminal state, restore the normal trigger
-in Git and verify that the live CronJob reports `.spec.suspend=false`.
-Check its next scheduled time and the published freeze timestamp. A failed
-run leaves the pending snapshot for the next retry.
-
 ## Recover a checked B2 view
-
-For [Hermes](backup-checks.md#confirm-the-offsite-generation), the workstation
-mirror carries the export and its separate verification proof. Check the
-intended generation and digest against a receipt-pinned restore. A successful
-retry can still publish an older freeze.
-For proof, run the dedicated verifier with the independent Job evidence,
-approved enrollment and selected B2 upload ID. It stages the entire
-workstation prefix, not just the two snapshots. Browsing a cached S3 view
-or reading the proof from that same view is not offsite confirmation.
 
 An interrupted sync can expose a mixture of generations at the bucket head.
 Use the external receipt's B2 **server upload timestamp**, including

@@ -107,13 +107,9 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Changedetection](apps/selfhosted/changedetection.md)
 - [Doop](apps/selfhosted/doop.md)
 - [Echo](apps/selfhosted/echo.md)
-- [Hindsight](apps/selfhosted/hindsight.md) — private personal memory for Hermes.
+- [Hindsight](apps/selfhosted/hindsight.md) — private personal memory service.
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
 - [Renovate](apps/selfhosted/renovate-operator.md)
 - [Samba](apps/selfhosted/samba.md) — guest access to shared NAS datasets on the LAN.
 - [Twitch Drops Miner](apps/selfhosted/twitch-drops-miner.md)
-
-### Workstations
-
-- [Hermes](apps/workstations/hermes.md) · [Launcher checks](operations/hermes-launch.md) · [Guest networking and sign-in](apps/workstations/hermes.md#enroll-private-access) · [SSD backups](apps/backup-system/backup-checks.md#hermes-ssd-export)

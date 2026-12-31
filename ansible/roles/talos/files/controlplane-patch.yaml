@@ -106,8 +106,3 @@ apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: openebs-keys
 volumeType: directory
----
-apiVersion: v1alpha1
-kind: UserVolumeConfig
-name: hermes
-volumeType: directory

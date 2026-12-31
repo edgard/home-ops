@@ -4,9 +4,6 @@ metadata:
   generateName: platform-storage-check-
   namespace: kube-system
 spec:
-{% if platform_storage_mode | default('') == 'retire' %}
-  hostPID: true
-{% endif %}
   automountServiceAccountToken: false
   restartPolicy: Never
   nodeSelector:
@@ -43,16 +40,6 @@ spec:
               if ($4=="/") for(i=7;i<NF;i++) if($i=="-" && $(i+1)=="zfs" && $(i+2)==src) ok=1
             } END {exit !(n==1 && ok)}' /proc/self/mountinfo || fail "Wrong mount for $1"
           }
-{% if platform_storage_mode | default('') == 'retire' %}
-          # A deleted PV does not retire the underlying directory or an unmounted dataset.
-          mountcheck dpool
-          datasets=$(zfs list -H -r -t filesystem,volume -o name dpool)
-          printf '%s\n' "$datasets" | awk '$1=="dpool" {pool=1} $1=="dpool/hermes-projects" {used=1}
-            END {exit !(pool && !used)}' || fail "Cannot confirm retirement of dpool/hermes-projects"
-          {{ lookup('file', 'hermes-mounts.sh') | indent(10) }}
-          check_views 0 0 retire
-          exit 0
-{% endif %}
           mountcheck dpool/media
           mountcheck dpool/backups
 {% if platform_storage_mode | default('') in ['prepare', 'empty'] %}

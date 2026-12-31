@@ -1,73 +1,7 @@
 # Restore application PVCs with Velero
 
 Purpose: Recover an application into an isolated namespace or release a rebuilt cluster after its PVCs have been restored and verified.
-Status: current. Reviewed against: `beba907a` and this revision.
-
-## Keep workstation storage separate
-
-During cold recovery, leave the [workstation disks](../architecture/storage.md#workstation-disks)
-unpublished. The [handoff](../../../ansible/roles/platform/tasks/inspect_bindings.yml)
-checks both PV names even if claims are absent. An orphan PV can bind when
-Argo creates its claim. Stop and investigate it before releasing GitOps.
-For existing bindings, verify the VM is stopped and the committed desired
-state is `Halted`. Check the physical disks and claim UIDs independently
-before a deliberate start. Do not use Velero to create replacement images.
-
-### Rescue a retained Hermes OS
-
-Follow the [stop procedure](../apps/workstations/hermes.md#stop-or-recover).
-Withdraw the route and admin grant, suspend the dedicated capture, confirm
-`Halted` in Git and wait for zero VMIs and launchers. Remove both `interfaces`
-and `networks` and set `domain.devices.autoattachPodInterface: false` in
-[the VM](../../../apps/workstations/hermes/values.yaml). Attach the unlogged
-serial console and install and test the [independent rescue guard](../architecture/storage.md#quarantine-a-retained-system)
-before disk work. Verify the synced spec. A disconnected NIC alone does not
-stop local work. **Never rely on
-interrupting GRUB to install the hold.**
-
-1. [Hold workstation writers](../architecture/storage.md#hold-workstation-writers).
-   Keep the original and a verified rollback copy. Before any boot or bind,
-   [quarantine the retained OS offline](../architecture/storage.md#quarantine-a-retained-system),
-   including after projects loss. Record every changed unit and its original
-   state. Check both manager masks (`user@.service` and the actual instance),
-   system and per-user timers, gateway, screen, Docker, export, cron and
-   network agents. Audit local overrides and other schedulers. Stop on
-   missing evidence. Never give a live guest or another helper the same disk.
-2. After clean detach, [admit both disks](../apps/workstations/hermes.md#admit-the-disks)
-   with the verified UUIDs and `-e hermes_rescue=true` on **bind**. Keep
-   both claims and launcher guards. Switch only to `Manual` after sync.
-   Rehearse a trusted, operator-only console on disposable media first.
-   SSH keys cannot unlock a console login. If no such console is available,
-   stay offline and use trusted rescue media instead of enabling a debug shell.
-3. On the disconnected boot verify only loopback, the masks and inactive
-   units, no Hermes processes or running jobs, and the expected host and
-   operator fingerprints. Check `lsblk -o NAME,SERIAL,FSTYPE,UUID,MOUNTPOINTS`
-   and `/usr/local/bin/hermes-check-projects`. After deliberate projects loss
-   expect the old UUID check to fail and require an empty, unmounted
-   `/srv/projects`. Power off. Wait for the VMI and launcher to disappear.
-   Keep the NIC disconnected on any unexpected result.
-4. Return to disconnected `Halted`. Under the storage lock remove the
-   temporary console access offline. [Release the rescue guard](../architecture/storage.md#quarantine-a-retained-system)
-   only after verifying cleanup and the retained SSH access and network
-   policy. Restore only the primary masquerade network, its fixed MAC,
-   ports and console settings in Git with `Manual`. Keep the secondary
-   bridge and SSH alias withdrawn until the [guest LAN protections](../apps/workstations/hermes.md)
-   are verified and the address is reserved. After sync start
-   with the masks still in place. Use [forwarded SSH](../apps/workstations/hermes.md#provision-the-guest)
-   as `debian` after matching the host fingerprint. For a new projects UUID
-   repeat guest provisioning with that UUID and `--tags hermes_projects`.
-   This [restricted run](../../../ansible/roles/hermes_guest/tasks/main.yml)
-   [updates the mount](../../../ansible/roles/hermes_guest/tasks/projects.yml)
-   without starting the user manager. Require `hermes-check-projects` to pass.
-5. Reverse **only** this hold's changes using the saved unit files, links,
-   owners and enablement. Keep prior masks, including root Docker. Reload
-   systemd. Restore management access first. Review restored jobs, user
-   timers, container restart policies, duplicate gateways and access records
-   before releasing the user manager and [one gateway and desktop](../apps/workstations/hermes.md#upgrade-and-recover).
-   Resume reviewed timers and export last. Recheck the private route and
-   require a fresh [capture and verified mirror](../apps/backup-system/backup-checks.md#hermes-ssd-export)
-   before restoring `Always`. On failure return to the disconnected hold,
-   preserve both copies and investigate offline.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 ## Select a recovery point
 
@@ -194,14 +128,12 @@ Use the verified scratch copy of `workstations/` from the selected B2 generation
 ```sh
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 export KOPIA_PASSWORD="$(op read 'op://Homelab/backup_workstations/repository_password')"
-reader=$(mktemp -d "${PRIVATE:?}/reader.XXXXXXXX") || exit 1
-export KOPIA_CONFIG_PATH="$reader/workstation.config" KOPIA_CACHE_DIRECTORY="$reader/cache"
-export KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=false
+export KOPIA_CONFIG_PATH="$PRIVATE/workstation.config"
 kopia repository connect s3 --readonly --endpoint="$S3_HOST" --region="$S3_REGION" \
   --bucket="$S3_BUCKET" --prefix="$WORKSTATION_PREFIX"
 kopia snapshot list --all
-kopia snapshot restore "$ROOT_OBJECT_ID/$DOCUMENT_RELATIVE_PATH" "$reader/recovered-file"
-shasum -a 256 "$reader/recovered-file"
+kopia snapshot restore "$ROOT_OBJECT_ID/$DOCUMENT_RELATIVE_PATH" "$PRIVATE/recovered-file"
+shasum -a 256 "$PRIVATE/recovered-file"
 ```
 
 Use `--disable-tls` only for an explicitly local HTTP scratch endpoint. Select the root object ID for the correct host, path and snapshot time. Compare the digest and open the file. The separate configuration leaves the enrolled workstation’s writer configuration intact. [Kopia file restore](https://kopia.io/docs/reference/command-line/common/snapshot-restore/)
@@ -290,8 +222,6 @@ interruption, start again with another new destination.
 
 ## Verify and release writers
 
-Before a cold first release, freeze merges until the root and all applications converge.
-
 - For every restored claim, walk the destination PVC UID and `.spec.volumeName` to the PV `claimRef` UID, `zfs.csi.openebs.io` `volumeHandle`, Ready OpenEBS `ZFSVolume`, and native `dpool/k8s/<handle>`. Record the current dataset GUID. The mover can bind a volume whose handle differs from `pvc-<destination UID>`. Confirm `Retain`, pool, node, ownership and mount permissions. Verify file checksums against an independent known-good manifest or a separately restored read-only reference of the same snapshot. Record one proof for each destination.
 - Test Atuin as above; open a scratch copy of the Paperless database, check SQLite integrity and read a known document plus its original file under `media`; start an isolated VictoriaMetrics instance against a writable clone of its data directory and query a known series across the backup timestamp’s preceding time window. Use application versions from Git, isolate external integrations and keep checks off production endpoints. Stop all verifiers before checkpointing. [Paperless mounts](../../../apps/selfhosted/paperless/values.yaml) · [VictoriaMetrics storage](../../../apps/platform-system/victoria-metrics/values.yaml)
 - Keep Grafana stopped until the entire [`grafana-appdata` claim](../../../apps/platform-system/grafana/values.yaml) is restored. Copy its `data/` directory to private writable scratch, keeping `grafana.db` and any `grafana.db-wal` together. On the copy, require `PRAGMA integrity_check` to return `ok` and verify a known record from before the snapshot, such as a named operator account. An integrity check alone can miss [committed data left in the WAL](https://sqlite.org/wal.html#the_wal_file).
@@ -371,8 +301,6 @@ Before a cold first release, freeze merges until the root and all applications c
 
 ## Sources
 
-- [KubeVirt paused start](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/virtctl/vm/start.go) and [unpause commands](https://kubevirt.io/user-guide/user_workloads/lifecycle/#pausing-and-unpausing-a-virtual-machine) for controlling early boot
-- [Hermes disconnected boot drill](https://github.com/edgard/home-ops/pull/685) for the isolation and SSH checks
 - [Platform foundation](../../../ansible/roles/platform/tasks/bootstrap.yml) and [handoff storage checks](../../../ansible/roles/platform/tasks/verify_storage.yml)
 - [Production chart values](../../../apps/backup-system/velero/values.yaml) and [recovery overlay](../../../apps/backup-system/velero/recovery-values.yaml)
 - [Backup filters](../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.jsonnet)

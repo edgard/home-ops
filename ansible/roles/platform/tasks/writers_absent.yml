@@ -12,7 +12,6 @@
     - {api: apps/v1, kind: StatefulSet}
     - {api: apps/v1, kind: DaemonSet}
     - {api: apps/v1, kind: ReplicaSet}
-    - {api: v1, kind: ReplicationController}
     - {api: batch/v1, kind: CronJob}
     - {api: batch/v1, kind: Job}
     - {api: v1, kind: Pod}
@@ -20,10 +19,7 @@
 
 - name: Require exclusive access before recovery or first handoff
   vars:
-    platform_writers: "{{ platform_writer_inventory.results | platform_recovery_consumers(platform_bootstrap_namespaces + ['workstations']) }}"
+    platform_writers: "{{ platform_writer_inventory.results | platform_recovery_consumers(platform_bootstrap_namespaces) }}"
   ansible.builtin.assert:
     that: platform_writers | length == 0
     fail_msg: "Fence these GitOps owners or storage consumers first: {{ platform_writers | join(', ') }}"
-
-- name: Check KubeVirt writers and the current storage lock
-  ansible.builtin.import_tasks: workstation_idle.yml

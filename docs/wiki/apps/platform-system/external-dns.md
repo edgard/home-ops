@@ -1,11 +1,11 @@
 # External DNS
 
-Purpose: External DNS synchronizes route-derived names and explicit records to the local DNS provider.
-Status: current. Reviewed against: `92dc778d` and this revision.
+Purpose: External DNS synchronizes route-derived names to the local DNS provider.
+Status: current. Reviewed against: `ea9268f6` and this revision.
 
 ## Dependencies
 
-It watches HTTPRoutes and DNSEndpoints and uses a credential from External Secrets for the UniFi webhook.
+It watches HTTPRoutes and uses a credential from External Secrets for the UniFi webhook.
 
 ## Data and recovery
 
@@ -13,18 +13,11 @@ UniFi holds the DNS records. The controller tracks ownership with TXT records.
 
 ## Networking and monitoring
 
-HTTPRoutes supply the shared Gateway address. The `crd` source instead
-publishes the [guest SSH](../workstations/hermes.md#stage-lan-ssh)
-A record directly to UniFi.
+The UniFi webhook publishes records for the configured domain from HTTPRoutes and DNS records declared in Kubernetes.
 
 ## Operational note
 
-Use each SSH name only after the reserved IP passes the pinned SSH test.
-First exclude conflicting A, CNAME and ownership records. Confirm the A record
-and External DNS ownership at UniFi, check resolution on a LAN client and
-compare the pinned key again. A working address does not prove DNS readiness.
-For withdrawal remove the corresponding DNSEndpoint in Git and verify that
-UniFi removed the managed records before releasing the address.
+DNS record propagation and client caching require separate checks from route readiness.
 
 ## Sources
 

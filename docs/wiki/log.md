@@ -3,19 +3,26 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Retire the workstation environment
+
+Retire the guest application, dedicated backup transfer, launch
+checks, network attachment and monitoring. Keep the original media,
+backup and application storage. [KubeVirt](apps/kubevirt/kubevirt.md)
+remains installed for controlled removal.
+
 ## [2026-12-31] revision | Remove the halted VM
 
-Remove the [VM object](apps/workstations/hermes.md) before retiring
+Remove the [VM object](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md) before retiring
 the dedicated launch checks, claim bindings and network configuration.
 
 ## [2026-12-31] revision | Halt the workstation
 
-[Keep the virtual machine stopped](apps/workstations/hermes.md)
+[Keep the virtual machine stopped](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md)
 with both retained disks protected.
 
 ## [2026-12-31] revision | Withdraw workstation administration
 
-[Revoke the guest binding](apps/workstations/hermes.md) and suspend
+[Revoke the guest binding](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md) and suspend
 only the dedicated transfer before stopping the workstation.
 
 ## [2026-12-31] revision | Retire the private Git service and runner
@@ -40,20 +47,20 @@ for the final comparison.
 ## [2026-12-31] revision | Retire Hermes adaptive effort
 
 Set high defaults for Hermes main chat, Codex CLI and Plan mode. Replaced
-Jev enrollment with [owner-only cleanup](apps/workstations/hermes.md#retire-adaptive-effort)
+Jev enrollment with [owner-only cleanup](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#retire-adaptive-effort)
 and [local key removal](architecture/secrets.md#workstation-sign-ins).
 Auxiliary routing and effort behavior stay unchanged.
 
 ## [2026-12-31] revision | Hermes auxiliary effort
 
 Fresh profiles keep free-only routing and leave auxiliary effort to Hermes
-and its callers. Documented the [offline observation](apps/workstations/hermes.md#independent-model-sessions)
-and [optional removal and rollback](apps/workstations/hermes.md#remove-legacy-auxiliary-effort-pins)
+and its callers. Documented the [offline observation](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#independent-model-sessions)
+and [optional removal and rollback](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#remove-legacy-auxiliary-effort-pins)
 for existing profiles.
 
 ## [2026-12-31] revision | Hermes adaptive effort
 
-Documented [bounded effort and owner migration](apps/workstations/hermes.md#retire-adaptive-effort)
+Documented [bounded effort and owner migration](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#retire-adaptive-effort)
 and the [optional scoring credential](architecture/secrets.md#workstation-sign-ins),
 including text sharing, rotation and rollback.
 
@@ -124,12 +131,12 @@ opted-in standalone Services for charts without Service metadata settings.
 
 ## [2026-12-28] revision | Hermes guest administration
 
-Documented [passwordless sudo and withdrawal](apps/workstations/hermes.md#provision-the-guest),
+Documented [passwordless sudo and withdrawal](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#provision-the-guest),
 [credential exposure](architecture/secrets.md) and
 [source trust during restore](apps/backup-system/backup-checks.md#hermes-ssd-export).
 The locked password still requires independent console access for
 [offline rescue](architecture/storage.md#workstation-disks) and
-[launcher rehearsals](operations/hermes-launch.md#rehearse-on-disposable-disks).
+[launcher rehearsals](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/operations/hermes-launch.md#rehearse-on-disposable-disks).
 
 ## [2026-12-27] revision | Verify Forgejo and Hermes recovery before release
 
@@ -137,14 +144,14 @@ Updated [Forgejo recovery](operations/velero-recovery.md#recover-forgejo)
 and [cold handoff](architecture/gitops-delivery.md#forgejo-during-cold-recovery)
 for database checks, isolated startup and runner-last release. Revised
 [disk admission and rescue](architecture/storage.md#workstation-disks),
-[launcher checks](operations/hermes-launch.md) and [workstation enrollment](apps/workstations/hermes.md).
+[launcher checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/operations/hermes-launch.md) and [workstation enrollment](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md).
 Documented [export and mirror evidence](apps/backup-system/backup-checks.md#hermes-ssd-export)
 and [monitoring](architecture/uptime.md#hermes-workstation) separately from
 live recovery acceptance.
 
 ## [2026-12-27] revision | Seed explicit Hermes approvals
 
-Updated the [workstation defaults](apps/workstations/hermes.md#owner-settings-and-plugins)
+Updated the [workstation defaults](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#owner-settings-and-plugins)
 for noninteractive work. Profile recovery keeps these choices separate from
 the decision to resume restored schedules.
 
@@ -155,12 +162,12 @@ and distinguished them from initial setup and recovery.
 
 ## [2026-12-27] revision | Plan default cluster administration for enrolled Hermes
 
-Replaced the scoped access guidance with [Mac enrollment, renewal and withdrawal](apps/workstations/hermes.md#cluster-operations).
+Replaced the scoped access guidance with [Mac enrollment, renewal and withdrawal](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#cluster-operations).
 Documented [same-user access, backup exclusions and operator-only tasks](architecture/secrets.md#hermes-cluster-access).
 
 ## [2026-12-27] revision | Permit scoped cluster operations from Hermes
 
-Updated the [workstation runbook](apps/workstations/hermes.md#cluster-operations)
+Updated the [workstation runbook](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#cluster-operations)
 to allow a dedicated Kubernetes identity for recurring operations, separate
 from administrator credentials and guest enrollment.
 
@@ -173,7 +180,7 @@ and [mail-free recovery](operations/velero-recovery.md#recover-forgejo).
 
 ## [2026-12-27] revision | Align Hermes and guest Codex defaults
 
-Documented [model inheritance and separate effort settings](apps/workstations/hermes.md#independent-model-sessions)
+Documented [model inheritance and separate effort settings](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#independent-model-sessions)
 for the workstation’s two ChatGPT logins.
 
 ## [2026-12-27] revision | Keep Chromium running during Hermes exports
@@ -183,8 +190,8 @@ skips the live desktop profile before Hermes opens its databases.
 
 ## [2026-12-27] revision | Make Hermes recovery portable
 
-Documented the [vault inventory and SSH aliases](apps/workstations/hermes.md#prepare-the-operator-mac),
-[editable first-install defaults](apps/workstations/hermes.md#owner-settings-and-plugins)
+Documented the [vault inventory and SSH aliases](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#prepare-the-operator-mac),
+[editable first-install defaults](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#owner-settings-and-plugins)
 and [profile restoration](apps/backup-system/backup-checks.md#confirm-the-offsite-generation).
 
 ## [2026-12-27] revision | Use the project Python for Hermes recovery
@@ -194,22 +201,22 @@ and made the restore commands use the repository environment on the Mac.
 
 ## [2026-12-27] revision | Recover the Hermes workstation without cluster logs
 
-Documented [Mac setup and owner preferences](apps/workstations/hermes.md#prepare-the-operator-mac),
-[disk replacement and rehearsals](operations/hermes-launch.md#replace-one-lost-disk),
+Documented [Mac setup and owner preferences](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#prepare-the-operator-mac),
+[disk replacement and rehearsals](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/operations/hermes-launch.md#replace-one-lost-disk),
 [offline rescue](operations/velero-recovery.md#rescue-a-retained-hermes-os)
 and [restoring the verification proof](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
 from the existing workstation mirror.
 
 ## [2026-12-27] revision | Keep Nous access limited to Hermes sign-in
 
-Documented [dashboard client enrollment](apps/workstations/hermes.md#one-gateway-for-mac-and-phone),
+Documented [dashboard client enrollment](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#one-gateway-for-mac-and-phone),
 [credential and plan-sharing checks](architecture/secrets.md#workstation-sign-ins)
 and [profile restoration](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
 without a Nous provider login.
 
 ## [2026-12-27] revision | Give the Hermes owner editable settings
 
-Documented [first-run defaults and plugin management](apps/workstations/hermes.md#owner-settings-and-plugins),
+Documented [first-run defaults and plugin management](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#owner-settings-and-plugins),
 [sign-in checks](architecture/secrets.md#workstation-sign-ins),
 [network settings](architecture/networking.md) and
 [profile recovery](apps/backup-system/backup-checks.md#confirm-the-offsite-generation).
@@ -223,13 +230,13 @@ and the remaining cross-network tests.
 ## [2026-12-27] revision | Route Hermes through the private Gateway
 
 Documented the shared [LAN and Tailscale address](architecture/networking.md),
-[Nous callback change](apps/workstations/hermes.md#one-gateway-for-mac-and-phone)
+[Nous callback change](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#one-gateway-for-mac-and-phone)
 and [browser sign-in recovery](architecture/secrets.md#workstation-sign-ins).
 SSH continues to use the guest's own name.
 
 ## [2026-12-27] revision | Verify the Hermes coding and sign-in workflows
 
-Documented [private browser access](apps/workstations/hermes.md#one-gateway-for-mac-and-phone),
+Documented [private browser access](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#one-gateway-for-mac-and-phone),
 [login recovery](architecture/secrets.md#workstation-sign-ins), shared worktrees
 and how to stop and check both the gateway and desktop during upgrades.
 
@@ -272,13 +279,13 @@ empty and the runner is absent across two reconciliations.
 
 ## [2026-12-27] revision | Sequence the Hermes desktop after clock sync
 
-Documented the bounded [startup wait](apps/workstations/hermes.md#share-the-screen)
+Documented the bounded [startup wait](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#share-the-screen)
 and how to confirm that Hermes recognizes the display.
 
 ## [2026-12-27] revision | Start Hermes and its desktop automatically
 
-Documented [automatic startup](apps/workstations/hermes.md#automatic-startup),
-the [private screen](apps/workstations/hermes.md#share-the-screen) and
+Documented [automatic startup](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#automatic-startup),
+the [private screen](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#share-the-screen) and
 planned stops for [upgrades](apps/kubevirt/kubevirt.md#storage-recovery-and-upgrades)
 and [cold recovery](operations/velero-recovery.md#keep-workstation-storage-separate).
 
@@ -314,7 +321,7 @@ and [the two holds](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f681
 
 ## [2026-12-26] revision | Enroll the daily Hermes capture
 
-Updated the [workstation procedure](apps/workstations/hermes.md),
+Updated the [workstation procedure](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md),
 [capture and credential checks](apps/backup-system/backup-checks.md#hermes-ssd-export)
 and [backup architecture](architecture/backup-recovery.md#workstation-enrollment).
 The projects disk remains outside backup coverage.
@@ -382,29 +389,29 @@ check against the requested Ansible collections.
 ## [2026-12-26] revision | Verify guest networking and exports
 
 Documented the [guest network profile](architecture/networking.md),
-[private DNS checks](apps/workstations/hermes.md#enroll-private-access)
+[private DNS checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#enroll-private-access)
 and [archive checks](apps/backup-system/backup-checks.md#hermes-ssd-export)
 at each recovery step.
 
 ## [2026-12-26] revision | Verify the pilot SSH fingerprint
 
-Added [first-boot identity verification](apps/workstations/hermes.md#provision-the-guest)
+Added [first-boot identity verification](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#provision-the-guest)
 from the current launcher console when reconnecting after startup.
 
 ## [2026-12-26] revision | Preserve Debian boot partition IDs
 
-Documented the [guest boot check](apps/workstations/hermes.md#provision-the-guest)
+Documented the [guest boot check](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#provision-the-guest)
 after the first pilot stopped in initramfs looking for its original PARTUUID.
 
 ## [2026-12-26] revision | Begin the manual Hermes pilot
 
-Recorded the [explicit start procedure](apps/workstations/hermes.md#pilot-operation)
+Recorded the [explicit start procedure](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#pilot-operation)
 and the required return to Halted for cold recovery.
 
 ## [2026-12-26] revision | Stage the Hermes workstation
 
-Documented the [manual pilot](apps/workstations/hermes.md), [launch
-checks](operations/hermes-launch.md), private access, and [separate SSD
+Documented the [manual pilot](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md), [launch
+checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/operations/hermes-launch.md), private access, and [separate SSD
 export](apps/backup-system/backup-checks.md#hermes-ssd-export).
 
 ## [2026-12-26] revision | Install KubeVirt
