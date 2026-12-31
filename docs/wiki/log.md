@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Withdraw Git service during migration
+
+[Hold the Git server](apps/selfhosted/forgejo.md#release-and-hold)
+after moving clients. Keep the volume and enrollment while checking for
+remaining writers. The shared web listeners continue to serve other apps.
+
 ## [2026-12-31] revision | Hold the source runner
 
 [Stop polling](apps/selfhosted/forgejo-runner.md#operation-and-recovery)

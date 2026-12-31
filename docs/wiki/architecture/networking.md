@@ -49,10 +49,14 @@ record or a Gateway route does not close a direct LAN listener.
 
 ## Private Git access
 
+The migration hold withdraws both Git routes and the dedicated LAN alias.
+Port 22 on the shared Gateway has no backend. The following describes the
+active configuration for rollback.
+
 The [HTTPS route](../../../apps/selfhosted/forgejo/values.yaml) keeps the web UI
 and Git over HTTPS on `git.edgard.org` on both networks. Forgejo's
 [`SSH_DOMAIN`](../../../apps/selfhosted/forgejo/config/app.ini) selects the
-[private LAN alias](../../../apps/selfhosted/forgejo/manifests/forgejo-ssh.dnsendpoint.yaml)
+[private LAN alias](../../../apps/selfhosted/forgejo/stages/forgejo-ssh.dnsendpoint.yaml)
 for displayed SSH clone URLs.
 
 | Client network | Web and Git over HTTPS (443) | Git over SSH (22) |
@@ -75,7 +79,7 @@ therefore reaches the same SSH server when the route is active. Verify the
 Forgejo host key independently and keep key authentication required on the LAN.
 
 The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) selects flat
-manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/manifests/forgejo.tcproute.yaml)
+manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/stages/forgejo.tcproute.yaml)
 attaches to `forgejo-ssh` and
 forwards to port 2222 of the Forgejo Service. The Service maps 2222 to SSH on 22.
 For a hold remove the dedicated SSH record and LAN attachment as well as
