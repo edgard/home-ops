@@ -1,7 +1,11 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `850e745e` and this revision.
+Status: current. Reviewed against: `bcee5cca` and this revision.
+
+**Retirement hold.** The API and embedded worker are scaled to zero.
+The route and uptime target are withdrawn. Keep PostgreSQL available
+for the last aggregate queue and ownership check.
 
 ## Before rollout
 
@@ -23,7 +27,7 @@ extraction, consolidation and Reflect tool calls in isolation.
 
 ## Access and verification
 
-The [route](../../../../apps/selfhosted/hindsight/manifests/hindsight.httproute.yaml)
+The [route](../../../../apps/selfhosted/hindsight/stages/hindsight.httproute.yaml)
 forwards every path and method on private HTTPS host `hindsight.edgard.org`
 to `hindsight-api:8888`, including bank administration. The API enforces
 tenant bearer authentication for protected operations over HTTPS and direct
@@ -134,7 +138,7 @@ uncertain, hold further changes and keep the larger request and recovery points.
 
 ## Diagnosis and rollback
 
-The [uptime Service](../../../../apps/selfhosted/hindsight/manifests/hindsight-uptime.service.yaml)
+The [uptime Service](../../../../apps/selfhosted/hindsight/stages/hindsight-uptime.service.yaml)
 probes private HTTPS health without credentials. Verify the response contains
 no sensitive information. For missing samples check Service discovery and
 Blackbox. For failures check Gateway endpoints, startup authentication, ESO,

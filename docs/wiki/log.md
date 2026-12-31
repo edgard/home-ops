@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Withdraw the memory API
+
+[Hold the API and worker](apps/selfhosted/hindsight.md) before
+stopping PostgreSQL. Remove the route and probe in the same revision.
+
 ## [2026-12-31] revision | Retire the workstation environment
 
 Retire the guest application, dedicated backup transfer, launch
