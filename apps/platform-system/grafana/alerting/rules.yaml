@@ -87,7 +87,6 @@ groups:
                     or scrape_expected("uptime", "dns-quad9", "dns")
                     or scrape_expected("uptime", "doop", "apps")
                     or scrape_expected("uptime", "echo", "apps")
-                    or scrape_expected("uptime", "hindsight", "apps")
                     or scrape_expected("uptime", "homeassistant", "apps")
                     or scrape_expected("uptime", "internet-akamai", "internet")
                     or scrape_expected("uptime", "internet-amazon", "internet")

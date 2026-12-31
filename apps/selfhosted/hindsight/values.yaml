@@ -4,7 +4,7 @@ podSecurityContext:
   fsGroup: 1000
   fsGroupChangePolicy: OnRootMismatch
 api:
-  replicaCount: 1
+  replicaCount: 0
   strategy:
     type: Recreate
   automountServiceAccountToken: false
