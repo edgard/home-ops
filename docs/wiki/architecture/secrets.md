@@ -100,21 +100,9 @@ re-enrolling the guest and each client.
 
 ## Hermes cluster access
 
-[Enrollment and renewal](../apps/workstations/hermes.md#cluster-operations)
-use a fresh key and a `kubernetes.io/kube-apiserver-client` CSR with
-`CN=hermes-workstation` and no organization groups. The [signer](https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/)
-controls lifetime. Never copy the Mac admin kubeconfig or issue a
-ServiceAccount token. Exclude `~/.kube` and key material from Git, logs,
-chat and [SSD exports](../apps/backup-system/backup-checks.md#hermes-ssd-export).
-
-Treat every process running as `hermes`, including plugins and builds, as
-a potential cluster administrator. Mode `0600` cannot isolate same-user code.
-The [grant](../../../apps/workstations/hermes/manifests/hermes.clusterrolebinding.yaml)
-allows reading Secrets including the ESO token, changing workloads and
-creating other grants. A compromise can expose the whole Homelab vault.
-Keep [scoped tasks](../../../ansible/roles/cli_secrets/files/scoped.py)
-requiring a signed-in `op` session or `admin@homelab` on the Mac.
-Do not import those credentials to satisfy task prerequisites.
+The guest grant is withdrawn. Do not issue a replacement certificate.
+Keep operator credentials on the Mac and keep enrollment files private.
+Verify withdrawal using the [independent operator account](../apps/workstations/hermes.md#cluster-operations).
 
 ## Sources
 

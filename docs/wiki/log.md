@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Withdraw workstation administration
+
+[Revoke the guest binding](apps/workstations/hermes.md) and suspend
+only the dedicated transfer before stopping the workstation.
+
 ## [2026-12-31] revision | Retire the private Git service and runner
 
 Remove the held applications, their credential mappings and Git-only
