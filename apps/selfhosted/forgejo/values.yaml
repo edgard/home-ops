@@ -74,7 +74,7 @@ controllers:
         dependsOn: lan-guard
         image:
           repository: docker.io/library/php
-          tag: 8.5.14-cli-alpine3.24
+          tag: 8.6.1-cli-alpine3.24
         command:
           - "php"
           - "/bootstrap/check.php"

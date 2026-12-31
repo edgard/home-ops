@@ -48,7 +48,7 @@ spec:
             JSONPatch{op: "add", path: "/spec/initContainers/0", value:
               Object.spec.initContainers{
                 name: "check-hermes-disks",
-                image: "python:3.14.11-alpine",
+                image: "python:3.15.3-alpine",
                 imagePullPolicy: "IfNotPresent",
                 command: ["python3", "-I", "-B", "/check/check.py"],
                 securityContext: Object.spec.initContainers.securityContext{
