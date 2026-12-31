@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `92dc778d` and this revision.
+Status: current. Reviewed against: `cbfacfaa` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -423,7 +423,129 @@ Before first sign-in the role installs and enables the [pinned catalog plugins](
 Verify the enabled list and reconnect any needed accounts manually.
 After successful provisioning, subsequent runs preserve owner removals,
 updates and preference changes. Change the initial profile or plugin list
-in Git for defaults that should survive a fresh installation.
+in Git for defaults that should survive a fresh installation. On interrupted
+installs check the Git revision and enablement before retrying: an existing
+`plugin.yaml` skips the install even if activation failed.
+
+### Adaptive effort
+
+The [initial profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
+keeps medium as the default. With optional Jev scoring, Hermes can choose
+low through high for each new Astra turn and reuse that choice across tool
+calls. ChatGPT still answers on Codex Responses. Missing credentials,
+timeouts or invalid scores leave the incoming effort intact, including
+on a failed-goal retry. Escalation needs a usable decision first.
+The [plugin settings](https://github.com/atostivint/hermes-adaptive-effort/blob/cab51fc826307e44d7c419d4461bc5bba481de76/docs/CONFIGURATION.md)
+cap repeated tool errors and local failed-goal retries at high. Even a
+judge error can trigger a retry. Dynamic trials are off. Other routes may
+still be scored. Scoring skips registered subagents. Scheduled jobs can
+run as parent turns and expose their assembled prompts. A goal retry is
+a new scored turn, not an extra vote. Auxiliary clients have separate
+effort settings; do not assume a background task is a registered child.
+Codex CLI and Plan mode retain independent medium defaults.
+
+Use `/hae off here` before sensitive or manual work and check `/hae status`.
+Detected manual changes suspend adaptation, but first observations and
+values matching the last observed or applied effort can go unnoticed.
+Resume with `/hae auto here`. Chat overrides persist across process commands.
+Clear one with `/hae default here`.
+
+For an existing VM, stage the keyless migration as `hermes` from the
+reviewed checkout with its locked Python environment. Privately record
+prior plugin state, confirm `TYPESAFE_API_KEY` is absent and verify the
+[model and fallback settings](#independent-model-sessions). Check the entire
+`plugins.entries.hermes-adaptive-effort` entry against the initial profile.
+Stop on any conflict, including extra keys, different types or a different
+installed revision. Skip these writes for an identical entry. Only for an
+absent entry run the following, stopping on any error.
+
+```sh
+settings=$(.venv/bin/python -c '
+import json, yaml
+with open("ansible/roles/hermes_guest/files/hermes.yml") as source:
+    entry = yaml.safe_load(source)["plugins"]["entries"]["hermes-adaptive-effort"]
+print(json.dumps(entry["settings"]))') &&
+  hermes config set plugins.entries.hermes-adaptive-effort.settings "$settings"
+```
+
+Verify the resulting entry including integer zeros, booleans and the
+string `"off"` before enablement. For a missing plugin run
+
+```sh
+hermes plugins install hermes-adaptive-effort --ref cab51fc826307e44d7c419d4461bc5bba481de76 --yes-deps --enable
+```
+
+For an identical installation enable only if needed with
+`hermes plugins enable hermes-adaptive-effort`. Compare
+`git -C ~/.hermes/plugins/hermes-adaptive-effort rev-parse HEAD` with
+the [pin](../../../../ansible/roles/hermes_guest/defaults/main.yml) and
+check `hermes plugins list --enabled --plain`. Leave the provisioning
+marker, other plugins, sessions and schedules alone.
+
+At idle, from independent SSH, restart with
+`systemctl --user restart hermes-gateway.service`, verify
+[one gateway](#one-gateway-for-mac-and-phone) and reopen CLI sessions.
+Check keyless startup and, with ChatGPT approval, medium on a synthetic
+turn before enrollment. Stop the service at idle before key changes or
+rollback and start it afterwards. Never stop the gateway from an active agent session.
+
+#### Enroll or remove Jev
+
+Enrollment can add cost, latency and cache replay. Jev receives up to
+4,000 characters of current task text, including pasted content, plus
+scoring instructions and choices. Earlier dialogue, target context and
+continuation classification are off. The plugin does not promise provider
+non-retention or redact pasted secrets. Review scheduled work and plugin
+access first. Even with scoring off, an explicit probe sends probe text.
+
+Only with operator approval, use a private, unrecorded Mac shell with
+tracing off and [1Password sign-in](../../operations/secrets-maintenance.md#setup-without-cluster-access).
+Set `JEV_FIELD` to the secret reference for just `TYPESAFE_API_KEY`.
+Verify the SSH pin and default Hermes home. Require an absent or
+`hermes`-owned mode `0600` regular `~/.hermes/.env`. For enrollment or
+rotation use the [Hermes helper](https://github.com/NousResearch/hermes-agent/blob/4f19896848cf7d09d934ec99c12f1c2e6c7de6ec/hermes_cli/config.py)
+from its selected Python environment. Keep the value out of arguments,
+history, chat, logs, diagnostics, Git and backups.
+
+```sh
+(
+  set +x
+  set -o pipefail
+  unset jev_value
+  jev_value=$(op read --no-newline "${JEV_FIELD:?Set the field reference}") || exit 1
+  builtin printf %s "$jev_value" |
+  ssh -T -o StrictHostKeyChecking=yes hermes@hermes 'umask 077
+    cd ~/.hermes/hermes-agent || exit 1
+    py=$(python3 -c "from pathlib import Path; from pm.environments import selected_venv, venv_python; print(venv_python(selected_venv(Path.cwd())))") || exit 1
+    "$py" -I -c "
+import sys
+from hermes_cli.config import require_env_writable, save_env_value
+value = sys.stdin.read()
+if not value or len(value.split()) != 1 or value.strip() != value:
+    sys.exit(1)
+require_env_writable(\"TYPESAFE_API_KEY\", \"set\")
+save_env_value(\"TYPESAFE_API_KEY\", value)
+" >/dev/null 2>&1'
+)
+```
+
+Stop on failure. Verify permissions and key presence without displaying
+values. After startup check `/hae status` on synthetic easy and hard turns
+in one chat. Compare `/hae cache`, latency, reasoning usage and Jev
+requests against the same synthetic tasks at fixed medium. A rate limit
+can cause a retry. Revoke the old key after rotation. Enroll afresh after SSD
+recovery. Never restore the environment file.
+
+To withdraw, revoke the key and run as `hermes` with the gateway stopped
+
+```sh
+hermes config unset TYPESAFE_API_KEY
+```
+
+For rollback run `hermes plugins disable hermes-adaptive-effort`, uninstall
+only a newly added plugin and restore only its previous entry and enablement.
+After startup confirm medium and no scorer traffic. Revert fresh defaults
+separately in Git.
 
 ### Independent model sessions
 
@@ -431,8 +553,8 @@ Use a private, interactive SSH session as `hermes`. Confirm the
 [initial settings](../../../../ansible/roles/hermes_guest/files/hermes.yml)
 in the profile before either sign-in. They select the provider,
 [disable borrowing](https://hermesagent.com/docs/user-guide/security#borrowed-cli-logins-codex-cli-claude-code)
-and clear fallback chains. Keep API keys
-and paid tools out of the guest. The two ChatGPT logins can share plan limits.
+and clear fallback chains. Keep inference keys and paid tools out of the guest.
+[Optional Jev scoring](#adaptive-effort) is the only API key exception. The two ChatGPT logins can share plan limits.
 
 The [Hermes profile](../../../../ansible/roles/hermes_guest/files/hermes.yml)
 and [guest Codex configuration](../../../../ansible/roles/hermes_guest/tasks/user.yml)

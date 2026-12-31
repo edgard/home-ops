@@ -44,6 +44,22 @@ auxiliary:
     reasoning_effort: medium
   monitor:
     reasoning_effort: medium
+plugins:
+  entries:
+    hermes-adaptive-effort:
+      settings:
+        mode: auto
+        scorer_provider: jev
+        adaptive_effort_routes: openai-codex/gpt-6.3-astra
+        dynamic_trial: false
+        effort_floor: low
+        effort_ceiling: high
+        respect_manual_effort: true
+        goal_continuation_escalation: true
+        use_target_model_context: false
+        dialogue_context_messages: 0
+        continuation_downgrade_votes: 0
+        subagent_mode: "off"
 approvals:
   mode: "off"
   cron_mode: approve
