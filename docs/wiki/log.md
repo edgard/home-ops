@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Halt the workstation
+
+[Keep the virtual machine stopped](apps/workstations/hermes.md)
+with both retained disks protected.
+
 ## [2026-12-31] revision | Withdraw workstation administration
 
 [Revoke the guest binding](apps/workstations/hermes.md) and suspend
