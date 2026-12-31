@@ -1,12 +1,13 @@
 # Forgejo Runner
 
 Purpose: execute one trusted personal Linux job at a time with Docker and Buildx.
-Status: current. Reviewed against: `39b5ae71` and this revision.
+Status: current. Reviewed against: `b10c3833` and this revision.
 
 ## Commission the runner
 
-The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml) enable one
-owner runner with a private Docker daemon. Use `ubuntu-latest` for Ubuntu
+The [values](../../../../apps/selfhosted/forgejo-runner/values.yaml) hold the
+owner runner offline during migration. Leave polling disabled while the
+source is frozen. When enabled, the runner uses a private Docker daemon. Use `ubuntu-latest` for Ubuntu
 26.04 or `ubuntu-24.04` for Ubuntu 24.04. Both run Linux on amd64 and share
 one job slot. Push over HTTPS to a trusted private repository with Actions
 enabled. Keep workflows in `.github/workflows` for GitHub discovery as well.
