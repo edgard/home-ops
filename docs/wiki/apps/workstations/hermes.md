@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `e103a2fd` and this revision.
+Status: current. Reviewed against: `bf2f13cc` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -11,6 +11,10 @@ The gateway, browser profile, desktop tools and documents live on the SSD.
 Keep repositories and worktrees on the separate projects disk. Push changes
 worth keeping after review. Project files have no backup. Keep Dot available
 until the private, disconnected and recovery checks pass.
+
+**Retirement hold.** Administrative access has been withdrawn.
+Keep the dedicated backup transfer suspended. Verify access denial from an
+independent operator account before halting the VM.
 
 ## Automatic startup
 
@@ -242,58 +246,9 @@ If compromise is suspected, follow the [recovery guidance](../backup-system/back
 
 ## Cluster operations
 
-Enrolled Hermes gets **cluster-admin by default**. The [GitOps binding](../../../../apps/workstations/hermes/manifests/hermes.clusterrolebinding.yaml)
-grants that role only to User `hermes-workstation`. No pod or ServiceAccount
-receives it. Review the [trust implications](../../architecture/secrets.md#hermes-cluster-access)
-before enrollment. Keep repository changes on the PR path.
-
-The [workstations project](../../../../argocd/projects/workstations.appproject.yaml)
-allows ClusterRoleBinding resources by kind, not by subject. Treat changes to
-this project and its applications as privileged. Confirm the parent synced
-the project before checking the binding in the Hermes application.
-
-The [guest role](../../../../ansible/roles/hermes_guest/tasks/user.yml) installs
-`kubectl` without credentials. After merge and Argo sync, on the operator Mac,
-verify `kubectl config current-context` returns `admin@homelab`, check
-`openssl` is available and confirm [pinned SSH access](#provision-the-guest)
-with `ssh hermes`. From the repository root run the
-[enrollment helper](../../../../apps/workstations/hermes/operator/enroll_cluster.py).
-
-```sh
-python3 apps/workstations/hermes/operator/enroll_cluster.py
-```
-
-The helper requests a fresh 90-day client certificate. Record the issuer's
-actual expiry. Only the dedicated kubeconfig with embedded CA, key and
-certificate crosses SSH stdin. Leave unrelated configs intact and resolve
-conflicts manually. Check the installed file and API access as `hermes`.
-
-```sh
-stat -c '%U %a' ~/.kube/config
-kubectl config current-context
-getent hosts kubernetes.default.svc.cluster.local
-kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
-kubectl auth whoami
-kubectl auth can-i '*' '*' --all-namespaces
-```
-
-Expect `hermes 600`, context `hermes@homelab`, successful DNS resolution,
-`https://kubernetes.default.svc.cluster.local:443`, username `hermes-workstation` and
-`yes`. Investigate DNS or TLS failures without disabling verification.
-Repeat the same Mac command before expiry and after a fresh SSD restore.
-Renewal accepts only the helper's exact single-context JSON, endpoint,
-references, CA, subject and matching key. An expired certificate from that
-issuer is renewable. The helper locks the directory and rechecks the
-original and candidate after authentication. Stop on changed files, links,
-custom fields or CA rotation. Preserve and inspect the old file privately;
-never force replacement or print embedded credentials.
-
-For retirement or compromise, remove `hermes-workstation-admin` in Git.
-After sync verify the binding is gone and the permission check returns
-`no` with a still-valid certificate. Investigate any remaining grants.
-**Renewal leaves old certificates valid.** Rebinding the username restores
-access to every unexpired copy. After suspected theft, investigate persistence
-and wait for exposed certificates to expire before regranting that name.
+The guest certificate no longer has a role binding. Keep enrollment
+disabled. From the operator context confirm that `hermes-workstation`
+cannot list secrets or administer namespaces.
 
 ## Stage LAN SSH
 

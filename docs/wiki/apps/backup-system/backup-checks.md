@@ -1,7 +1,11 @@
 # Backup checks
 
 Purpose: maintain the workstation repository and verify that scheduled backups include the expected data.
-Status: current. Reviewed against: `f86c8171` and this revision.
+Status: current. Reviewed against: `bf2f13cc` and this revision.
+
+The dedicated Hermes capture schedule is suspended for retirement.
+All other enrolled workstations, maintenance and offsite mirroring retain
+their existing schedules.
 
 ## Workstation enrollment and maintenance
 
