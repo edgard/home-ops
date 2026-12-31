@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Retire Hermes adaptive effort
+
+Set high defaults for Hermes main chat, Codex CLI and Plan mode. Replaced
+Jev enrollment with [owner-only cleanup](apps/workstations/hermes.md#retire-adaptive-effort)
+and [local key removal](architecture/secrets.md#workstation-sign-ins).
+Auxiliary routing and effort behavior stay unchanged.
+
 ## [2026-12-31] revision | Hermes auxiliary effort
 
 Fresh profiles keep free-only routing and leave auxiliary effort to Hermes
@@ -12,7 +19,7 @@ for existing profiles.
 
 ## [2026-12-31] revision | Hermes adaptive effort
 
-Documented [bounded effort and owner migration](apps/workstations/hermes.md#adaptive-effort)
+Documented [bounded effort and owner migration](apps/workstations/hermes.md#retire-adaptive-effort)
 and the [optional scoring credential](architecture/secrets.md#workstation-sign-ins),
 including text sharing, rotation and rollback.
 
