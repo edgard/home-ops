@@ -545,7 +545,7 @@ the restored values. Revert the seed separately for future profiles.
 Use the [private HTTPS route](../../../../apps/workstations/hermes/manifests/hermes.httproute.yaml)
 for browsers, Desktop and Mobile. The [Service](../../../../apps/workstations/hermes/manifests/hermes.service.yaml)
 and [VM](../../../../apps/workstations/hermes/values.yaml) forward SSH and
-the Webapp separately. The shared Gateway's SSH listener belongs to Forgejo.
+the Webapp separately. The shared Gateway only handles web traffic.
 
 Use Nous only for Webapp sign-in. Keep the model on `openai-codex`.
 Do not enroll the VM in Nous through the CLI, the Webapp registration

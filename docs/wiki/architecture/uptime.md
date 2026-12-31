@@ -125,13 +125,6 @@ selects the same API pods and declares the private health URL. For this pattern
 use a `*.service.yaml` manifest so the inventory generator includes the target.
 Check worker completion separately from HTTP health.
 
-[Forgejo](../apps/selfhosted/forgejo.md) and its [runner](../apps/selfhosted/forgejo-runner.md)
-remain in the Argo inventory during a hold. Only the enabled Forgejo Service
-opts into Blackbox, at the routed `/api/healthz` endpoint. Run `task generate`
-when changing Service availability and check for exactly one uptime target
-after release and none during a hold. Confirm runner availability separately
-by completing a disposable job.
-
 The uptime dashboard lists affected targets first. Select a target name to
 open its probe history. Failed HTTP checks show the response code or
 “No response” when the probe received none. Filter by group to compare latency. A failed probe means the check ran and

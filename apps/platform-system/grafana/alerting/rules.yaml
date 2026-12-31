@@ -301,8 +301,6 @@ groups:
                     or app_expected("external-dns")
                     or app_expected("external-secrets")
                     or app_expected("flaresolverr")
-                    or app_expected("forgejo")
-                    or app_expected("forgejo-runner")
                     or app_expected("grafana")
                     or app_expected("hermes")
                     or app_expected("hindsight")

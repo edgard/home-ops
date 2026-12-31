@@ -156,111 +156,6 @@ pre-upgrade point and obtain approval for any lost interval. Recheck
 [service acceptance](../apps/selfhosted/hindsight.md#access-and-verification)
 before releasing clients.
 
-## Recover Forgejo
-
-Use the [Forgejo procedure](../apps/selfhosted/forgejo.md) and the [recovery shell](#select-a-recovery-point). A routine drill restores **only a copy**. Leave the live server, vault access, runner and registrations alone.
-
-Keep mail out of recovery. Disable both [mail settings](../apps/selfhosted/forgejo.md#outbound-mail)
-in the server hold and through private checks and initial release. Never add
-mail credentials to the six-key verifier or grant it ESO access. If the item
-is unavailable, [withdraw the mapping](secrets-maintenance.md#forgejo-mail)
-before cold bootstrap. After recovery review queued messages and recipients
-before a separate production activation and delivery test.
-
-### Select and verify Forgejo data
-
-For every tested backup keep private evidence outside the cluster. Record the backup ID and time, completed DataUpload and snapshot ID, source `selfhosted/forgejo` UID, PV and CSI handle, running image and configuration revision, and matching [enrollment record](../../../apps/selfhosted/forgejo/operator/enroll.py) with its retained key versions. The enrollment version can predate the backup. Verify both the scheduled upload and its [offsite generation](#select-a-verified-b2-generation). A missing or failed transfer must trigger [coverage checks](../../../apps/backup-system/backup-checks/scripts/coverage.py). Scheduled backups capture live state. Restoring one can lose writes since the snapshot.
-
-Before a rehearsal, seed a disposable private repository with refs, an LFS file, an issue, a binary attachment and a random, single-line repository Actions secret named `RECOVERY_PROBE`. Independently record the numeric repository ID, ref IDs and issue text. Save SHA-256 checksums of the files and exact secret bytes without recording the plaintext secret. Verify them after a restart. Choose a completed backup taken after seeding. Confirm the [claim label](../../../apps/selfhosted/forgejo/manifests/forgejo.persistentvolumeclaim.yaml) uniquely identifies the archived PVC.
-
-```sh
-DRILL="forgejo-drill-$(date -u +%Y%m%d%H%M%S)"
-k create namespace "$DRILL"
-v restore create "$DRILL" --from-backup "${BACKUP:?}" \
-  --include-namespaces selfhosted --namespace-mappings "selfhosted:$DRILL" \
-  --include-resources persistentvolumeclaims --selector 'app.kubernetes.io/instance=forgejo' --wait
-v restore describe "$DRILL" --details
-k -n backup-system get datadownloads -l "velero.io/restore-name=$DRILL" -o yaml
-k -n "$DRILL" get pvc -o wide
-```
-
-Require a completed restore, exactly one completed DataDownload matching the snapshot and destination, and one Bound claim named `forgejo`. [Trace its binding](#verify-and-release-writers) through to a distinct retained dataset. Record the drill namespace UID and verify the data retains the original owner. Stop on any discrepancy.
-
-### Start the isolated verifier
-
-Use the server image and bootstrap files from the recorded revision. Check the [verifier](../../../apps/selfhosted/forgejo/recovery/verifier.pod.yaml) image against that release and adjust the image anchor on a private copy if needed. Set `IDENTITY` to the independently preserved, byte-exact identity record. Set `PROBE_REPO_ID` and `PROBE_SHA256` from the saved evidence. Only for ordinary recovery of a snapshot without fixtures, explicitly set **both** to `absent`. Never skip a failed probe.
-
-Provide a disposable, unprivileged TCP control reachable over the Pod network.
-Set `CONTROL_IPV4` to its non-loopback IPv4 address, listening on port 443.
-Do not use the live Forgejo endpoint or a credentialed service. Remove the
-control after the test.
-
-Place only the six [server fields](../../../apps/selfhosted/forgejo/manifests/forgejo-credentials.externalsecret.yaml) from the matching 1Password versions in a new private `$PRIVATE/keys` directory, named by Secret key. Preserve exact bytes including the signing key's final newline. Do not copy a live Kubernetes Secret or grant access to the [vault store](../../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml). Keep credentials out of output and command arguments.
-
-```sh
-app=apps/selfhosted/forgejo
-forgejo_drill() {
-  case "${DRILL:?}" in
-    forgejo-drill-*) k -n "$DRILL" "$@" ;;
-    *) return 1 ;;
-  esac
-}
-keys="${PRIVATE:?}/keys"
-forgejo_drill create secret generic forgejo-credentials \
-  --from-file="$keys/SECRET_KEY" --from-file="$keys/INTERNAL_TOKEN" \
-  --from-file="$keys/JWT_SECRET" --from-file="$keys/LFS_JWT_SECRET" \
-  --from-file="$keys/ACTIONS_ID_TOKEN_KEY" --from-file="$keys/INSTALLATION_ID"
-forgejo_drill create configmap forgejo-bootstrap --from-file="$app/scripts/start.sh" --from-file="$app/config/app.ini"
-forgejo_drill create configmap forgejo-recovery --from-file="$app/recovery/isolate.py" --from-file="$app/scripts/check.php"
-forgejo_drill create configmap forgejo-evidence \
-  --from-literal=CONTROL_IPV4="${CONTROL_IPV4:?Disposable listener on port 443}" \
-  --from-literal=IDENTITY_SHA256="$(shasum -a 256 < "${IDENTITY:?}" | cut -d ' ' -f1)" \
-  --from-literal=PROBE_REPO_ID="${PROBE_REPO_ID:?}" --from-literal=PROBE_SHA256="${PROBE_SHA256:?}"
-forgejo_drill create -f "$app/recovery/verifier.pod.yaml"
-forgejo_drill wait --for=condition=Ready pod/forgejo-verifier --timeout=5m
-forgejo_drill logs forgejo-verifier -c isolate
-forgejo_drill logs forgejo-verifier -c database
-forgejo_drill port-forward --address 127.0.0.1 pod/forgejo-verifier 3000:3000 2222:2222
-```
-
-1. The [first init container](../../../apps/selfhosted/forgejo/recovery/isolate.py) has only `NET_ADMIN` and its scripts. It first requires working IPv4 and IPv6 TCP controls and the expected Kubernetes DNS answer. It installs default drops in the Pod network namespace and requires both working loopbacks, blocked controls and separate IPv4, IPv6 and DNS drop counters. An isolated temporary virtual link exercises IPv6 even on a single-stack cluster. If baseline probes or isolation fail, leave the server stopped. Rehearse a failure on a fresh copy by omitting `NET_ADMIN` and confirm no later container starts.
-2. The [identity check](../../../apps/selfhosted/forgejo/scripts/start.sh) verifies the independent record, restored data and keys before writes. The [database check](../../../apps/selfhosted/forgejo/scripts/check.php) checks SQLite integrity, both pinned migration versions and required tables on a scratch copy with its WAL even without fixtures and compares the decrypted probe by checksum, without dispatching a workflow. Test an older snapshot with a newer, wrong key and require refusal, then repeat with the retained matching version. Retest a later snapshot after fixture removal.
-3. In a separate clean client, verify the SSH fingerprint on loopback port 2222 against the independent record. Sign in at `http://127.0.0.1:3000/`. For a drill, verify the issue and download the attachment. For an ordinary restore use independently recorded data from that snapshot. Clone over loopback HTTP using an interactive credential prompt, run `git fsck --full` and compare `git ls-remote --refs origin`. Fetch LFS data with an empty object cache and compare the actual file and attachment checksums. Confirm Actions, cron and deliveries stay inactive. Never point a production runner at the copy.
-4. Stop the forward. Confirm the drill namespace UID and binding, delete only its verifier pod and temporary Secret, then remove its ConfigMaps, claim and namespace. Verify the retained PV and dataset GUID against the drill record before reclaiming those exact resources. Remove temporary key files and client data. Keep the independent records, original storage and backups.
-
-### Hold and replace production data
-
-1. Save the active revision, storage and registration history. Stop new jobs and drain or cancel pending work. In a PR disable the [runner controller](../../../apps/selfhosted/forgejo-runner/values.yaml). Verify no poller returns and Git still works. In a second PR remove both client routes, the SSH DNSEndpoint and the Multus pod annotation, then disable the [server controller and Service](../../../apps/selfhosted/forgejo/values.yaml). Preserve `enabled: &running false`, select `private` mode and turn off both mail switches. Keep both app descriptors, configuration, secret references and the PVC. After two reconciliations verify the held revision, absence of writers including controller templates, and unchanged PVC UID, PV and handle. The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) can undo live edits.
-2. Before a major upgrade, large import or relying on this sole remote, create a stopped backup with `v backup create "forgejo-held-$(date -u +%Y%m%d%H%M%S)" --from-schedule velero-daily --wait`. [Inspect the archive](#select-a-recovery-point). Require a completed backup and completed DataUpload with a snapshot from this hold and the recorded source binding, previous release and keys. A stale, failed, missing or mismatched backup blocks promotion. Stay held or return to the unchanged release. Promote a reviewed major only from the held revision on `master`, with sanitized backup evidence. Never bypass a schema refusal. Use a compatible release or restore matching data and keys.
-3. For live replacement first verify a separate restore as above. Preserve the old PV, dataset and rollback snapshot. Before releasing the old claim, use a temporary Git-managed [deny sync window](https://argo-cd.readthedocs.io/en/stable/user-guide/sync_windows/) in the [selfhosted project](../../../argocd/projects/selfhosted.appproject.yaml) matching only application `forgejo`. Verify sync is blocked throughout the transfer and no sync is in progress. Otherwise Argo can recreate an empty PVC. Restore into the confirmed absent destination with the same selector and no namespace mapping. Require exactly one matching completed DataDownload and verify the actual binding and content independently. Remove the window only after verification, still under hold.
-4. For a cold restore put the held revision on remote `master` before [handoff](#rehydrate-the-primary-and-hand-off). Follow the [cold lock and writer checks](#bootstrap-a-fresh-control-plane), destination checkpoints and [remote commit check](../../../ansible/roles/platform/tasks/verify_remote_revision.yml).
-
-The [handoff](../../../ansible/roles/platform/tasks/release_root.yml)
-acquires the [storage lock](../../../ansible/roles/platform/tasks/with_storage_lock.yml).
-For first release, [start_gitops](../../../ansible/roles/platform/tasks/start_gitops.yml)
-checks writers and claimless runner templates before and after storage
-verification. On cold recovery the [committed-source check](../../../ansible/roles/platform/files/forgejo_hold.py)
-checks the pinned renders, routes, modes, mail, PVC and credential mappings
-from the captured Git revision. A moved remote, lost lock, Argo owner,
-writer or missing hold stops release. Independently rule out off-cluster
-pollers. A fresh site and an existing root are not cold handoffs. Keep both
-applications held if any check is inconclusive.
-
-### Resume Forgejo
-
-On **both** live and cold replacements, recheck the destination binding and compare `.forgejo-identity` read-only with the independent record. Verify the [delivered keys](secrets-maintenance.md#forgejo-server-enrollment) against those exact versions. Never re-enroll a restore. Before any server start, enforce and test inbound and outbound isolation independently of the restored application. Withdrawing routes or declaring an unenforced NetworkPolicy is insufficient. If isolation is unavailable, stay stopped. Restore only the compatible server controller in private mode. Keep the Service, routes, LAN attachment, SSH alias and runner withdrawn. Verify data and SSH identity over a local port forward. If the production database changed, [reconcile restored access](secrets-maintenance.md#restored-forgejo-access), hooks and queues **before** permitting egress or reopening routes. Keep mail disabled and the runner last.
-
-- The disposable K3s rehearsal restored both pre-enrollment and pre-rotation
-  databases. The latter made a revoked registration valid again. Verify on
-  loopback before opening access. The drill used an External Secrets test
-  provider and a private Service. For a live hold, also verify an unrelated
-  [Gateway route](../architecture/networking.md#private-git-access) before
-  and after each transition. A working health URL alone does not establish
-  correct runner registration or queue state.
-- Inventory every runner eligible for the owner's repositories against the pre-maintenance revision and independent owner and UUID history. A backup can predate enrollment or revive a revoked identity. Stop on unknown registrations or uncertain history. Remove restored managed registrations. A retired or never commissioned runner must leave no eligible registration or poller.
-- For a commissioned runner, create exactly one fresh owner registration and [replace both delivered fields](secrets-maintenance.md#forgejo-runner-credentials). Privately compare the delivered pair to the new registration. Require rejection of superseded credentials and only the new UUID eligible. Keep access closed on partial delivery or any mismatch. Rehearse both pre-enrollment and pre-revocation restores on disposable data. A routine hold with unchanged data reuses the registration.
-- Restore normal serving, Service and routes on the primary alone with the LAN guard intact. Verify Git and unrelated Gateway traffic and review pending jobs. Restore the [LAN attachment](../apps/selfhosted/forgejo.md#direct-lan-ssh) separately, verify its SSH identity and ingress restrictions, then restore its alias. Resume the [commissioned runner](../apps/selfhosted/forgejo-runner.md) last. Require one disposable job to finish and both applications to reconcile. Remove test fixtures.
-
 ## Select a verified B2 generation
 
 During pool loss or a B2-only drill, isolate the production endpoint from the recovery target. Use the known bucket and its scoped `backup_b2` application key from 1Password. Staging uses the B2 key. Retrieve the password for the selected repository when connecting Velero or Kopia. Preserve the selected mirror receipt and enrollment outside the recovery target. B2 lifecycle retention bounds how far back a complete generation remains available. Check download and scratch capacity for the selected prefixes.
@@ -395,12 +290,7 @@ interruption, start again with another new destination.
 
 ## Verify and release writers
 
-Before a cold first release, [freeze all writers to master](../architecture/gitops-delivery.md#forgejo-during-cold-recovery)
-and verify the full held commit ID. Include it as a top-level string
-`frozen_master_sha` alongside `pool_guid` and `claims` in the private
-recovery file. Keep the freeze until the root and every selfhosted child
-report that revision and both Forgejo holds are confirmed. If it breaks,
-stop release and inspect for writes even if the root already exists.
+Before a cold first release, freeze merges until the root and all applications converge.
 
 - For every restored claim, walk the destination PVC UID and `.spec.volumeName` to the PV `claimRef` UID, `zfs.csi.openebs.io` `volumeHandle`, Ready OpenEBS `ZFSVolume`, and native `dpool/k8s/<handle>`. Record the current dataset GUID. The mover can bind a volume whose handle differs from `pvc-<destination UID>`. Confirm `Retain`, pool, node, ownership and mount permissions. Verify file checksums against an independent known-good manifest or a separately restored read-only reference of the same snapshot. Record one proof for each destination.
 - Test Atuin as above; open a scratch copy of the Paperless database, check SQLite integrity and read a known document plus its original file under `media`; start an isolated VictoriaMetrics instance against a writable clone of its data directory and query a known series across the backup timestamp’s preceding time window. Use application versions from Git, isolate external integrations and keep checks off production endpoints. Stop all verifiers before checkpointing. [Paperless mounts](../../../apps/selfhosted/paperless/values.yaml) · [VictoriaMetrics storage](../../../apps/platform-system/victoria-metrics/values.yaml)
@@ -483,7 +373,6 @@ stop release and inspect for writes even if the root already exists.
 
 - [KubeVirt paused start](https://github.com/kubevirt/kubevirt/blob/v1.10.0/pkg/virtctl/vm/start.go) and [unpause commands](https://kubevirt.io/user-guide/user_workloads/lifecycle/#pausing-and-unpausing-a-virtual-machine) for controlling early boot
 - [Hermes disconnected boot drill](https://github.com/edgard/home-ops/pull/685) for the isolation and SSH checks
-- [Forgejo recovery verifier](../../../apps/selfhosted/forgejo/recovery/verifier.pod.yaml)
 - [Platform foundation](../../../ansible/roles/platform/tasks/bootstrap.yml) and [handoff storage checks](../../../ansible/roles/platform/tasks/verify_storage.yml)
 - [Production chart values](../../../apps/backup-system/velero/values.yaml) and [recovery overlay](../../../apps/backup-system/velero/recovery-values.yaml)
 - [Backup filters](../../../apps/backup-system/velero/manifests/velero-appdata-policy.configmap.jsonnet)

@@ -26,7 +26,6 @@ resource "tailscale_acl" "policy" {
     },
     "acls" : [
       { "action" : "accept", "src" : ["*"], "dst" : ["${local.gateway}:80", "${local.gateway}:443"] },
-      { "action" : "accept", "src" : ["autogroup:owner"], "proto" : "tcp", "dst" : ["${local.gateway}:22"] },
       { "action" : "accept", "src" : ["*"], "dst" : ["${local.dns_server}:53"] },
       { "action" : "accept", "src" : ["autogroup:owner"], "proto" : "tcp", "dst" : ["tag:hermes:22", "tag:hermes:443"] },
     ],

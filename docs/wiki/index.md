@@ -107,8 +107,6 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Changedetection](apps/selfhosted/changedetection.md)
 - [Doop](apps/selfhosted/doop.md)
 - [Echo](apps/selfhosted/echo.md)
-- [Forgejo](apps/selfhosted/forgejo.md) — private Git hosting, enrollment and recovery.
-- [Forgejo Runner](apps/selfhosted/forgejo-runner.md) — trusted Linux workflows with Docker and Buildx.
 - [Hindsight](apps/selfhosted/hindsight.md) — private personal memory for Hermes.
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)

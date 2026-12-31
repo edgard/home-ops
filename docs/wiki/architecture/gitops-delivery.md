@@ -61,55 +61,9 @@ foundation verifies the mounted `dpool/media` and `dpool/backups` filesystems. I
 
 Restore from Velero into fresh claims on the held cluster. Check the bound PV, actual CSI handle, OpenEBS volume, held native snapshot and restored contents before handoff. Supply the verified per-claim JSON evidence through `PLATFORM_RECOVERY_FILE`. The [recovery runbook](../operations/velero-recovery.md) describes the verification and data required. For an explicitly empty installation, use `PLATFORM_NEW_APPDATA=true task platform:claims` and the empty-site handoff path. Before creating any claim, preparation checks the local Velero catalog, snapshots and the complete native and Kubernetes storage inventory. On retry it accepts compatible pending claims created for this installation, and verifies the binding and empty contents of its already bound claims. If an interrupted consumer already selected a node for a pending claim, let provisioning settle and inspect the resulting binding before retrying. An unexplained retained PV, OpenEBS volume or dataset requires inspection. A read-only consumer triggers binding for the new claims. The handoff independently verifies all bound filesystems and their contents.
 
-After restore, complete the [cold recovery steps](#forgejo-during-cold-recovery) below before running `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Full-cluster Velero restores acquire the same lock under the [cold-recovery lock procedure](../operations/velero-recovery.md#coordinate-cold-storage-operations). Handoff verifies the storage bindings and current owners before releasing the root Application. Keep merges paused from the start of first handoff until it completes. Immediately before creating the root, Ansible checks that remote `master` still names the revision whose storage it verified. The root and ApplicationSet then follow `master` independently.
+After confirming recovery evidence, run `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Full-cluster Velero restores acquire the same lock under the [cold-recovery lock procedure](../operations/velero-recovery.md#coordinate-cold-storage-operations). Handoff verifies the storage bindings and current owners before releasing the root Application. Keep merges paused from the start of first handoff until it completes. Immediately before creating the root, Ansible checks that remote `master` still names the revision whose storage it verified. The root and ApplicationSet then follow `master` independently.
 
 Foundation, claim preparation and handoff require a clean tracked checkout matching authenticated remote `master`. Each operation reads application metadata, Helm values and raw manifests from a private export of the captured Git commit. Handoff checks that the root synced that commit, each expected child belongs to the observed ApplicationSet, and External Secrets delivered fresh target keys.
-
-### Forgejo during cold recovery
-
-Before first handoff of **restored** data, merge the
-[runner withdrawal](../apps/selfhosted/forgejo-runner.md#operation-and-recovery)
-and [server hold](../apps/selfhosted/forgejo.md#release-and-hold) on `master`.
-Keep the server in `private` mode with its controller, Service, HTTPRoute and
-both mail switches off. Move the SSH TCPRoute outside `manifests/`. Keep both
-app descriptors, configuration, the Forgejo PVC, the six server key mappings
-and the commissioned runner mapping. If mail credentials are unavailable,
-[stage that mapping](../operations/secrets-maintenance.md#forgejo-mail).
-
-**Freeze every writer to remote `master` before starting handoff.** Block
-direct and force pushes, merges, merge queues, bots and administrator bypasses.
-Drain pending writes and independently verify the full held commit ID. Record
-it as the top-level string `frozen_master_sha` in the `PLATFORM_RECOVERY_FILE`
-JSON. This field attests to the freeze for that revision. Keep the freeze in
-force until handoff succeeds and you verify both holds. The storage lock
-cannot stop Git writes. Argo can fetch a newer commit immediately after the
-[remote check](../../../ansible/roles/platform/tasks/verify_remote_revision.yml).
-
-Under the storage lock, [first release](../../../ansible/roles/platform/tasks/start_gitops.yml)
-requires the recorded SHA to equal the captured commit and
-[renders every selfhosted app](../../../ansible/roles/platform/files/forgejo_hold.py)
-from that export. Both held charts must emit only their configuration.
-Sibling apps must reuse a held chart pin. Their renders and raw manifests
-must exclude Forgejo claim consumers, runner templates and registration
-references. Unsupported sources or inconclusive renders block root creation.
-The [writer checks](../../../ansible/roles/platform/tasks/first_release_idle.yml)
-examine claimless runner pods and controller templates before inspection and
-again after rendering. Even a scaled-down ReplicationController must have an
-inspectable template.
-
-After secret reconciliation, handoff rechecks the root, the
-[values and manifest revisions](../../../ansible/roles/platform/filter_plugins/forgejo.py)
-of every expected selfhosted child and remote `master` against the captured SHA.
-These checks can detect drift after release. They cannot prevent or undo it.
-If the freeze breaks or a check fails after root creation, keep writers frozen,
-fence workloads and pollers, and investigate any access to restored data before
-retrying. An empty installation or a matching existing root follows its own
-checks without the cold-release attestation.
-
-Keep both holds merged after handoff. Before starting restored code, fence
-outbound traffic independently of route withdrawal. Follow the
-[private recovery and revocation checks](../apps/selfhosted/forgejo-runner.md#recover-after-database-replacement)
-before reopening access. Resume polling last.
 
 ### Retry handoff
 
