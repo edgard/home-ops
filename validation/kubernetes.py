@@ -13,7 +13,6 @@ from validation import configmaps
 from validation.data import check_paperless, check_resources, check_velero_coverage
 from validation.helm import render_chart
 from validation.inputs import check_inputs
-from validation.kubevirt import vm_schema
 from validation.schemas import SchemaError, export
 from validation.sources import (
     SourceError,
@@ -173,9 +172,7 @@ def validate(root):
             rendered_apps[app.category, app.name] = documents
         check_inputs(inputs, inventory.configmaps)
         check_velero_coverage(rendered_apps, raw_documents)
-        export(
-            output / "schemas", sources + rendered + [vm_schema(root, version, inputs)]
-        )
+        export(output / "schemas", sources + rendered)
         template = "{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
         schema_args = [
             "kubeconform",
