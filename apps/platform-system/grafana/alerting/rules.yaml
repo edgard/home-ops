@@ -210,7 +210,6 @@ groups:
                     or app_expected("external-secrets")
                     or app_expected("flaresolverr")
                     or app_expected("grafana")
-                    or app_expected("hindsight")
                     or app_expected("homeassistant")
                     or app_expected("jellyfin")
                     or app_expected("k8s-gateway")

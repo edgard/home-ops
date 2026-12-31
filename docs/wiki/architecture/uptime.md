@@ -48,12 +48,6 @@ Use a unique, stable release label. Confirm that the rendered URL matches
 the HTTPRoute and that the application appears once in the collector's
 `/api/v1/targets` under the `uptime-apps` scrape pool, with `job="uptime"`.
 
-The Hindsight target is withdrawn while the API is stopped. Its
-[standalone Service](../../../apps/selfhosted/hindsight/stages/hindsight-uptime.service.yaml)
-selects the same API pods and declares the private health URL. For this pattern
-use a `*.service.yaml` manifest so the inventory generator includes the target.
-Check worker completion separately from HTTP health.
-
 The uptime dashboard lists affected targets first. Select a target name to
 open its probe history. Failed HTTP checks show the response code or
 “No response” when the probe received none. Filter by group to compare latency. A failed probe means the check ran and

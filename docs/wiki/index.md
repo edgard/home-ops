@@ -107,7 +107,6 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Changedetection](apps/selfhosted/changedetection.md)
 - [Doop](apps/selfhosted/doop.md)
 - [Echo](apps/selfhosted/echo.md)
-- [Hindsight](apps/selfhosted/hindsight.md) — private personal memory service.
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
 - [Renovate](apps/selfhosted/renovate-operator.md)

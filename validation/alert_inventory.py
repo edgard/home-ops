@@ -44,13 +44,6 @@ def scrape_targets(root, apps):
                 for service in app.values.get("service", {}).values()
                 if service.get("enabled", True) and "http" in service.get("ports", {})
             ]
-        # Charts without Service metadata hooks can opt in via a raw Service.
-        for path in sorted((app.path / "manifests").glob("*.service.y*ml")):
-            for doc in read_yaml(path, multiple=True):
-                if doc["kind"] == "Service" and any(
-                    port.get("name") == "http" for port in doc["spec"]["ports"]
-                ):
-                    services.append(doc["metadata"])
         for service in services:
             labels = service.get("labels", {})
             if labels.get(UPTIME_LABEL) == "true":
