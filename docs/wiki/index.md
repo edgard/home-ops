@@ -21,7 +21,7 @@ remain authoritative; verify the running system separately.
 - [Talos and platform bootstrap](architecture/talos-bootstrap.md) — node and foundational services.
 - [Networking and ingress](architecture/networking.md) — Gateway, DNS, Tailscale, and Multus.
 - [Secrets and credentials](architecture/secrets.md) — 1Password, External Secrets, and scoped CLI inputs.
-- [Storage and shared media](architecture/storage.md) — OpenEBS appdata, shared ZFS filesystems and workstation disks.
+- [Storage and shared media](architecture/storage.md) — OpenEBS appdata and shared ZFS filesystems.
 - [Backup and recovery](architecture/backup-recovery.md) — Kubernetes volumes, workstation snapshots and the B2 mirror.
 - [Uptime monitoring](architecture/uptime.md) — Grafana dashboards, alerts and probe checks.
 - [Terraform](architecture/terraform.md) — Cloudflare, Tailscale, and backend.
@@ -47,9 +47,9 @@ The app pages describe dependencies and unusual behavior. Read the linked
 
 ### Backup system
 
-- [Backup store and B2 mirror](apps/backup-system/backup-store.md) · [Manual mirror](apps/backup-system/backup-store.md#run-a-manual-mirror)
+- [Backup store and B2 mirror](apps/backup-system/backup-store.md)
 - [Velero](apps/backup-system/velero.md)
-- [Backup checks and workstation maintenance](apps/backup-system/backup-checks.md) · [Verify the offsite generation](apps/backup-system/backup-checks.md#confirm-the-offsite-generation)
+- [Backup checks and workstation maintenance](apps/backup-system/backup-checks.md)
 
 ### Home automation
 
@@ -66,10 +66,6 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Multus](apps/kube-system/multus.md)
 - [OpenEBS ZFS LocalPV](apps/kube-system/zfs-localpv.md)
 - [Storage maintenance](apps/kube-system/storage-maintenance.md)
-
-### KubeVirt
-
-- [KubeVirt](apps/kubevirt/kubevirt.md)
 
 ### Media
 
