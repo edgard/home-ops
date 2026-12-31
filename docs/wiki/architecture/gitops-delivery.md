@@ -1,7 +1,7 @@
 # GitOps delivery
 
 Purpose: explain how a repository change becomes a cluster application.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `706fd3b9` and this revision.
 
 Ansible installs foundational services and the Argo CD controller. The separate
 handoff applies the root Application, which installs namespaces, projects, and
@@ -36,13 +36,6 @@ Validation checks that the template forwards the whole list exactly once
 and omits the field for apps without rules. It checks both cases with and
 without a separate CRD source.
 
-The [KubeVirt child](../apps/kubevirt/kubevirt.md) uses server-side apply
-for the large operator CRD. The operator manifests precede the
-[KubeVirt resource](../../../apps/kubevirt/kubevirt/values.yaml) within
-that child. Sync waves do not order other children. On a fresh cluster,
-wait for the operator to install the VM APIs and webhooks before admitting
-guests. Check for failed syncs after the ApplicationSet's bounded retries.
-
 ## First installation and recovery
 
 Run `task platform:foundation` against the verified Talos node. It first installs
@@ -61,13 +54,11 @@ foundation verifies the mounted `dpool/media` and `dpool/backups` filesystems. I
 
 Restore from Velero into fresh claims on the held cluster. Check the bound PV, actual CSI handle, OpenEBS volume, held native snapshot and restored contents before handoff. Supply the verified per-claim JSON evidence through `PLATFORM_RECOVERY_FILE`. The [recovery runbook](../operations/velero-recovery.md) describes the verification and data required. For an explicitly empty installation, use `PLATFORM_NEW_APPDATA=true task platform:claims` and the empty-site handoff path. Before creating any claim, preparation checks the local Velero catalog, snapshots and the complete native and Kubernetes storage inventory. On retry it accepts compatible pending claims created for this installation, and verifies the binding and empty contents of its already bound claims. If an interrupted consumer already selected a node for a pending claim, let provisioning settle and inspect the resulting binding before retrying. An unexplained retained PV, OpenEBS volume or dataset requires inspection. A read-only consumer triggers binding for the new claims. The handoff independently verifies all bound filesystems and their contents.
 
-After confirming recovery evidence, run `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Full-cluster Velero restores acquire the same lock under the [cold-recovery lock procedure](../operations/velero-recovery.md#coordinate-cold-storage-operations). Handoff verifies the storage bindings and current owners before releasing the root Application. Keep merges paused from the start of first handoff until it completes. Immediately before creating the root, Ansible checks that remote `master` still names the revision whose storage it verified. The root and ApplicationSet then follow `master` independently.
+After restore, use `PLATFORM_HANDOFF_CONFIRM=true task platform:handoff` with the recovery evidence. For an empty installation, run `PLATFORM_NEW_APPDATA=true PLATFORM_HANDOFF_CONFIRM=true task platform:handoff`. The exclusive lock is `kube-system/platform-storage-lock`. Full-cluster Velero restores acquire the same lock under the [cold-recovery lock procedure](../operations/velero-recovery.md#coordinate-cold-storage-operations). Handoff verifies the storage bindings and current owners before releasing the root Application. Keep merges paused from the start of first handoff until it completes. Immediately before creating the root, Ansible checks that remote `master` still names the revision whose storage it verified. The root and ApplicationSet then follow `master` independently.
 
 Foundation, claim preparation and handoff require a clean tracked checkout matching authenticated remote `master`. Each operation reads application metadata, Helm values and raw manifests from a private export of the captured Git commit. Handoff checks that the root synced that commit, each expected child belongs to the observed ApplicationSet, and External Secrets delivered fresh target keys.
 
-### Retry handoff
-
-After resolving any abandoned lock, check whether the root was created. If handoff stopped before creating the root, correct the reported problem and rerun with the verified storage evidence. Reconfirm the freeze and recorded SHA before each cold attempt. Once the root exists, workloads can already be running. Inspect the root, child Applications, and current storage bindings before retrying. Keep the same merged revision for the retry. If `master` advanced, review the intervening storage and workload changes before retrying from the new merged checkout. An existing-root retry cannot prove that the original cold handoff was safe.
+After resolving any abandoned lock, check whether the root was created. If handoff stopped before creating the root, correct the reported problem and rerun with the original storage evidence. Once the root exists, workloads can already be running. Inspect the root, child Applications, and current storage bindings before retrying. Keep the same merged revision for the retry. If `master` advanced, review the intervening storage and workload changes before retrying from the new merged checkout.
 The [agent workflow](../agent-workflow.md) covers changes and validation.
 
 ## Investigate orphan warnings

@@ -3,9 +3,16 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Remove the virtualization operator
+
+Withdraw the operator after custom resource finalization.
+Keep the dedicated projects and namespaces until the last components
+are gone. Check [GitOps convergence](architecture/gitops-delivery.md)
+before removing those containers.
+
 ## [2026-12-31] revision | Withdraw the virtualization control plane
 
-[Keep the operator](apps/kubevirt/kubevirt.md) installed while it
+[Keep the operator](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/kubevirt/kubevirt.md) installed while it
 finalizes the custom resource after guest removal.
 
 ## [2026-12-31] revision | Retire the private memory service
@@ -28,7 +35,7 @@ stopping PostgreSQL. Remove the route and probe in the same revision.
 
 Retire the guest application, dedicated backup transfer, launch
 checks, network attachment and monitoring. Keep the original media,
-backup and application storage. [KubeVirt](apps/kubevirt/kubevirt.md)
+backup and application storage. [KubeVirt](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/kubevirt/kubevirt.md)
 remains installed for controlled removal.
 
 ## [2026-12-31] revision | Remove the halted VM
@@ -307,7 +314,7 @@ and how to confirm that Hermes recognizes the display.
 
 Documented [automatic startup](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#automatic-startup),
 the [private screen](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/workstations/hermes.md#share-the-screen) and
-planned stops for [upgrades](apps/kubevirt/kubevirt.md#storage-recovery-and-upgrades)
+planned stops for [upgrades](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/kubevirt/kubevirt.md#storage-recovery-and-upgrades)
 and [cold recovery](operations/velero-recovery.md#keep-workstation-storage-separate).
 
 ## [2026-12-27] revision | Verify the replacement runner and private packages
@@ -437,7 +444,7 @@ export](apps/backup-system/backup-checks.md#hermes-ssd-export).
 
 ## [2026-12-26] revision | Install KubeVirt
 
-Documented [operator ownership and upgrades](apps/kubevirt/kubevirt.md)
+Documented [operator ownership and upgrades](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/kubevirt/kubevirt.md)
 and [VM compatibility checks](architecture/validation.md).
 
 ## [2026-12-26] revision | Protect workstation storage

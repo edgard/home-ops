@@ -1,9 +1,4 @@
 apiVersion: 1
-deleteRules:
-  - orgId: 1
-    uid: hermes-health
-  - orgId: 1
-    uid: hermes-route
 groups:
   - orgId: 1
     name: Local monitoring
@@ -217,7 +212,6 @@ groups:
                     or app_expected("karakeep")
                     or app_expected("kube-state-metrics")
                     or app_expected("kubelet-csr-approver")
-                    or app_expected("kubevirt")
                     or app_expected("metrics-server")
                     or app_expected("multus")
                     or app_expected("node-exporter")
