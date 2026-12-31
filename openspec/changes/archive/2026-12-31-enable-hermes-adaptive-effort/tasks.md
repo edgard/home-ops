@@ -18,5 +18,5 @@
 
 ## 3. Live acceptance only with separate operator approval
 
-- [ ] 3.1 With guest approval, verify the pin, one restarted gateway and keyless startup. With ChatGPT approval, confirm a synthetic turn uses medium on the expected route.
-- [ ] 3.2 Only after privacy review and explicit Jev approval, enroll privately and restart. Use synthetic easy and hard turns in one chat. Check `/hae status` for fresh decisions within bounds, manual stand-down and off/auto recovery. Record sanitized outcomes only. Keep forced outages and escalation tests offline.
+- [x] 3.1 Verified the pin, keyless startup and medium on the expected ChatGPT route before enrollment. Confirmed one active gateway after the operator restart.
+- [x] 3.2 After privacy review and private enrollment, synthetic turns in one chat produced low, high, low in status and outgoing requests. Manual and off probes preserved effort without scoring; auto resumed scoring. Forced failures and escalation stayed offline.
