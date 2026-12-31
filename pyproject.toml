@@ -28,11 +28,6 @@ python-downloads = "never"
 [tool.ruff]
 target-version = "py314"
 
-# Both files are imported by the export service with Debian's system Python.
-[tool.ruff.per-file-target-version]
-"ansible/roles/hermes_backup/files/hermes_export.py" = "py313"
-"apps/backup-system/backup-checks/scripts/hermes_capture.py" = "py313"
-
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
 

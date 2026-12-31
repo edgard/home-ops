@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `beba907a` and this revision.
+Status: current. Reviewed against: `5b437562` and this revision.
 
 ## Setup without cluster access
 
@@ -112,12 +112,6 @@ with a fresh helper as needed. The [startup guard](../../../apps/selfhosted/hind
 checks private state and durable native refresh on remount. Hold on failure.
 
 ## Backup credentials
-
-For [Hermes capture](../apps/backup-system/backup-checks.md#hermes-ssd-export),
-enroll a separate `backup_hermes_transfer` item with its own Ed25519
-`id_ed25519` and pinned `known_hosts` entries. Rotate the matching guest
-public key and recheck read-only SFTP before resuming the job. Keep
-repository keys off the guest and verify a changed SSH fingerprint by console.
 
 Keep the gateway administrator, Velero and workstation S3 identities in separate Homelab items. Preserve both Kopia repository passwords independently of the cluster. `backup_b2` holds the single bucket-scoped key used by the nightly rclone mirror and offsite recovery. See the [backup store](../apps/backup-system/backup-store.md) and [workstation enrollment](../apps/backup-system/backup-checks.md) for field mappings and source registration.
 

@@ -35,15 +35,9 @@ for host requirements.
 
 ## Storage, recovery and upgrades
 
-The operator has no app-owned PVC. Reinstall it from Git and wait for the
-APIs and webhooks before admitting guests. Guest disks have their own
-[recovery procedure](../../operations/velero-recovery.md). There is no
-second node for live migration. Before a planned operator upgrade, drain
-guest work and verify a recovery point. Follow the [Hermes stop procedure](../workstations/hermes.md#stop-or-recover)
-to keep the guest halted in Git through the upgrade. Restore its normal
-run strategy afterwards and check the running launcher image. An
-[operator upgrade](https://kubevirt.io/user-guide/cluster_admin/updating_and_deletion/)
-can leave existing launchers on the previous release.
+There are no remaining virtual machines. Keep the operator running
+until the KubeVirt resource has finalized. Retain the former guest disks
+offline. Do not mount them to test the operator.
 
 ## Refresh the release
 

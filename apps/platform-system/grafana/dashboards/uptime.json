@@ -68,14 +68,14 @@
       "id": 6,
       "type": "table",
       "title": "Targets needing attention",
-      "description": "Select a target to inspect its history. hermes-route expects a direct anonymous 401. Probes remain visible during a planned hold. Failed HTTP checks show the response from the same probe sample. A blank HTTP result means no applicable result is available. When every reporting target is up, the table displays a summary row.",
+      "description": "Select a target to inspect its history. Failed HTTP checks show the response from the same probe sample. A blank HTTP result means no applicable result is available. When every reporting target is up, the table displays a summary row.",
       "datasource": {"type": "prometheus", "uid": "metrics"},
       "gridPos": {"x": 0, "y": 0, "w": 24, "h": 5},
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "metrics"},
-          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h])\n    or label_match(label_match(label_set(vector(1), \"job\", \"uptime\", \"group\", \"apps\", \"instance\", \"hermes-route\"), \"group\", \"^(${group:regex})$\"), \"instance\", \"^(${target:regex})$\"),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  result = probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"},\n  state = (last_over_time(result[90s]) and fresh) or (expected * 0 - 1),\n  http = probe_http_status_code{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"},\n  code = last_over_time(http[90s]) and (tlast_over_time(http[90s]) == tlast_over_time(result[90s])),\n  code_labels = count_values by (instance,group) (\"http_status\", code),\n  detail = label_replace(code_labels, \"http_status\", \"No response\", \"http_status\", \"^0$\")\n)\n((state == 0) * on(instance,group) group_left(http_status) detail)\nor on(instance,group) (state < 1)\nor label_set((count(state) > bool 0) unless on() (state < 1), \"group\", \"All reporting targets\")",
+          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h]),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  result = probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"},\n  state = (last_over_time(result[90s]) and fresh) or (expected * 0 - 1),\n  http = probe_http_status_code{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"},\n  code = last_over_time(http[90s]) and (tlast_over_time(http[90s]) == tlast_over_time(result[90s])),\n  code_labels = count_values by (instance,group) (\"http_status\", code),\n  detail = label_replace(code_labels, \"http_status\", \"No response\", \"http_status\", \"^0$\")\n)\n((state == 0) * on(instance,group) group_left(http_status) detail)\nor on(instance,group) (state < 1)\nor label_set((count(state) > bool 0) unless on() (state < 1), \"group\", \"All reporting targets\")",
           "format": "table",
           "range": false,
           "instant": true
@@ -149,7 +149,7 @@
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "metrics"},
-          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h])\n    or label_match(label_match(label_set(vector(1), \"job\", \"uptime\", \"group\", \"apps\", \"instance\", \"hermes-route\"), \"group\", \"^(${group:regex})$\"), \"instance\", \"^(${target:regex})$\"),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nsum(state == bool 1)",
+          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h]),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nsum(state == bool 1)",
           "format": "time_series",
           "range": false,
           "instant": true
@@ -179,14 +179,14 @@
       "id": 4,
       "type": "stat",
       "title": "Down",
-      "description": "Targets with a fresh failed probe. The Hermes route alerts after two minutes outside a hold. Other probes require five consecutive failures. The counts follow the selected groups and targets.",
+      "description": "Targets with a fresh failed probe. The alert waits for five consecutive failures. The counts follow the selected groups and targets.",
       "datasource": {"type": "prometheus", "uid": "metrics"},
       "gridPos": {"x": 8, "y": 5, "w": 8, "h": 3},
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "metrics"},
-          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h])\n    or label_match(label_match(label_set(vector(1), \"job\", \"uptime\", \"group\", \"apps\", \"instance\", \"hermes-route\"), \"group\", \"^(${group:regex})$\"), \"instance\", \"^(${target:regex})$\"),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nsum(state == bool 0)",
+          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h]),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nsum(state == bool 0)",
           "format": "time_series",
           "range": false,
           "instant": true
@@ -216,14 +216,14 @@
       "id": 5,
       "type": "stat",
       "title": "Unknown",
-      "description": "Targets without a successful scrape and probe result in the past 90 seconds. Includes hermes-route even before its first scrape and other targets seen in the past hour. The counts follow the selected groups and targets.",
+      "description": "Targets seen in the past hour without a successful scrape and probe result in the past 90 seconds. The counts follow the selected groups and targets.",
       "datasource": {"type": "prometheus", "uid": "metrics"},
       "gridPos": {"x": 16, "y": 5, "w": 8, "h": 3},
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "metrics"},
-          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h])\n    or label_match(label_match(label_set(vector(1), \"job\", \"uptime\", \"group\", \"apps\", \"instance\", \"hermes-route\"), \"group\", \"^(${group:regex})$\"), \"instance\", \"^(${target:regex})$\"),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nsum(state == bool -1)",
+          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h]),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nsum(state == bool -1)",
           "format": "time_series",
           "range": false,
           "instant": true
@@ -260,7 +260,7 @@
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "metrics"},
-          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h])\n    or label_match(label_match(label_set(vector(1), \"job\", \"uptime\", \"group\", \"apps\", \"instance\", \"hermes-route\"), \"group\", \"^(${group:regex})$\"), \"instance\", \"^(${target:regex})$\"),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nmax by (group, instance) (state)",
+          "expr": "WITH (\n  expected = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[1h]),\n  fresh = last_over_time(up{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) == 1,\n  state = (last_over_time(probe_success{job=\"uptime\", group=~\"${group:regex}\", instance=~\"${target:regex}\"}[90s]) and fresh) or (expected * 0 - 1)\n)\nmax by (group, instance) (state)",
           "format": "time_series",
           "range": true,
           "instant": false,

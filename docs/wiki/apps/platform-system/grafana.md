@@ -1,7 +1,7 @@
 # Grafana
 
 Purpose: serve host, workload and uptime dashboards and evaluate alerts against VictoriaMetrics.
-Status: current. Reviewed against: `39b5ae71` and this revision.
+Status: current. Reviewed against: `8b732886` and this revision.
 
 Use the private Gateway route for Grafana. Git provisions the dashboards, data source and alerting configuration. The appdata volume holds SQLite and UI state across pod replacements. Velero protects that claim for pool recovery. Open [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) directly and sign in. Anonymous access and public dashboard sharing are disabled.
 
@@ -12,6 +12,9 @@ snapshots the volume. Restore the whole claim and follow the
 [database checks](../../operations/velero-recovery.md#verify-and-release-writers)
 before starting Grafana. [SQLite WAL](https://sqlite.org/wal.html#the_wal_file)
 explains why the database and its log must stay together.
+
+Provision deletion of both retired guest alert rules and verify the
+remaining alerts directly before removing the temporary deletion entries.
 
 ## Dashboards and notifications
 
@@ -30,16 +33,6 @@ on shared controller and kube-state-metrics outages, while dependent rules show
 No Data. After a database restore, verify the rule UIDs before enabling notifications. See the
 [recovery checks](../../operations/velero-recovery.md#verify-and-release-writers) and the
 [monitoring runbook](../../architecture/uptime.md) for how to interpret the results.
-
-The [Hermes rules](../../../../apps/platform-system/grafana/alerting/rules.yaml)
-check verified source age under `hermes-export` separately from the capture
-CronJob. Only `hermes-route` alerts on a failed or missing private Webapp
-probe. It requires a successful scrape and probe within 90 seconds and
-waits two minutes before firing. The [uptime dashboard](../../../../apps/platform-system/grafana/dashboards/uptime.json)
-shows Unknown even before the first scrape and keeps showing results
-during a hold. Fresh capture suspension pauses the Hermes route, guest
-and capture alerts. See [workstation monitoring](../../architecture/uptime.md#hermes-workstation)
-for missing suspension data and post-boot checks.
 
 ## Credentials and access
 

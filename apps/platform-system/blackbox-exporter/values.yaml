@@ -66,16 +66,6 @@ configMaps:
             http:
               preferred_ip_protocol: ip4
               follow_redirects: true
-          hermes_401:
-            prober: http
-            timeout: 10s
-            http:
-              preferred_ip_protocol: ip4
-              valid_status_codes: [401]
-              follow_redirects: false
-              fail_if_not_ssl: true
-              tls_config:
-                insecure_skip_verify: false
           storage_200:
             prober: http
             timeout: 10s

@@ -1,7 +1,7 @@
 # Networking and ingress
 
 Purpose: connect the cluster's routes, local network, and external DNS sources.
-Status: current. Reviewed against: `f3a9d72d` and this revision.
+Status: current. Reviewed against: `a4058652` and this revision.
 
 Routed apps attach HTTPRoutes to the shared Envoy Gateway listener in
 `platform-system`. Cloudflare DNS is managed in Terraform, while the cluster
@@ -16,32 +16,6 @@ separate sources; a routed HTTPS endpoint and a direct LAN listener can coexist.
 The [Samba pod](../apps/selfhosted/samba.md) uses the node's reserved LAN
 address and TCP port 445. Kubernetes forwards that port to the pod. The service
 uses its own source restrictions, outside the HTTP Gateway and Tailscale routes.
-
-The [Hermes guest](../apps/workstations/hermes.md) uses a fixed virtual MAC
-to match Debian's generated network profile. Route `cluster.local` and
-ordinary DNS through the DHCP resolver. Leave Tailscale DNS acceptance
-disabled on the guest. The workstation joins Tailscale directly after enrollment.
-Only the owner's clients have direct tailnet access to the guest. Keep
-SSH on the guest's own name and require a key even inside the cluster.
-The [Hermes route](../../../apps/workstations/hermes/manifests/hermes.httproute.yaml)
-uses the shared Gateway for LAN and routed tailnet HTTPS. Those clients
-can reach sign-in. Only the registering Nous account can access the desktop.
-The [initial guest settings](../../../ansible/roles/hermes_guest/files/hermes.yml)
-trust forwarded headers from the node's Pod range. After network changes,
-check that range and the private guest address in the
-[owner's profile](../apps/workstations/hermes.md#owner-settings-and-plugins).
-
-The guest uses KubeVirt
-masquerade, so outbound traffic can reach destinations available to the
-launcher Pod, including LAN and cluster services. Verify actual reach from
-the guest before enrolling accounts. Tailnet rules do not isolate this egress.
-
-## Direct LAN SSH
-
-Reserve the [guest address](../apps/workstations/hermes.md) outside DHCP
-and verify the private SSH alias before use. The subnet router only
-advertises the Gateway and DNS addresses. Keep direct access separate
-from the shared Gateway web listeners.
 
 ## Media sign-in
 
@@ -100,7 +74,6 @@ publishes the Multus address to UniFi and Tailscale advertises a route to it.
 - [Multus network attachment](../../../apps/kube-system/multus/manifests/multus-lan-bridge.networkattachmentdefinition.yaml)
 - [Cloudflare DNS module](../../../terraform/cloudflare/dns.tf)
 - [Tailscale router values](../../../apps/platform-system/tailscale-router/values.yaml)
-- [Tailnet policy](../../../terraform/tailscale.tf)
 - [Jellyfin values](../../../apps/media/jellyfin/values.yaml)
 
 ## Related pages
