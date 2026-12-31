@@ -3,14 +3,20 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Retire the private memory service
+
+Remove the stopped application, database, dedicated credentials and
+delivery configuration. Keep the shared namespace and preserve retained
+volumes separately from [active application data](architecture/storage.md).
+
 ## [2026-12-31] revision | Stop the memory database
 
-Stop [PostgreSQL](apps/selfhosted/hindsight.md) after the API
+Stop [PostgreSQL](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md) after the API
 worker has exited and before releasing the application claim.
 
 ## [2026-12-31] revision | Withdraw the memory API
 
-[Hold the API and worker](apps/selfhosted/hindsight.md) before
+[Hold the API and worker](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md) before
 stopping PostgreSQL. Remove the route and probe in the same revision.
 
 ## [2026-12-31] revision | Retire the workstation environment
@@ -76,26 +82,26 @@ including text sharing, rotation and rollback.
 
 ## [2026-12-31] revision | Hindsight database capacity
 
-Documented [Hindsight sizing](apps/selfhosted/hindsight.md#database-capacity)
+Documented [Hindsight sizing](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#database-capacity)
 and [in-place appdata expansion](architecture/storage.md#appdata-expansion),
 including snapshot usage and how to handle a stalled resize.
 
 ## [2026-12-30] revision | Hindsight LLM concurrency
 
-Documented the [shared cap and idle rollout and rollback](apps/selfhosted/hindsight.md#llm-concurrency).
+Documented the [shared cap and idle rollout and rollback](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#llm-concurrency).
 The OpenSpec change `tune-hindsight-concurrency` raises the global limit to
 five so up to four consolidation calls can run while Retain and Reflect
 share the remaining slot.
 
 ## [2026-12-30] revision | Hindsight plan access
 
-Documented the [provider handoff](apps/selfhosted/hindsight.md#provider-handoff),
+Documented the [provider handoff](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#provider-handoff),
 [exclusive login](operations/secrets-maintenance.md#hindsight) and
 [DB-only recovery](operations/velero-recovery.md#recover-hindsight).
 
 ## [2026-12-29] revision | Hindsight models and CPU requests
 
-Documented [stage selection and rollout](apps/selfhosted/hindsight.md#provider-handoff),
+Documented [stage selection and rollout](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#provider-handoff),
 shared quota costs, extraction failures, timeouts and the combined API and
 PostgreSQL replacement with rollback to the previous settings.
 
@@ -115,25 +121,25 @@ guest filtering and private DNS with pinned client verification.
 ## [2026-12-29] revision | Hindsight shared OpenAI model
 
 Retention, consolidation and reflection inherit `gpt-6-luna` without overrides.
-Documented [brief API and embedded worker downtime](apps/selfhosted/hindsight.md#provider-handoff),
+Documented [brief API and embedded worker downtime](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#provider-handoff),
 read-only checks for rollout health, database and PVC identity and queue
 progress, and rollback by PR to `gpt-4o-mini` alone.
 
 ## [2026-12-29] revision | Hindsight private routing
 
-Updated [Hindsight access and verification](apps/selfhosted/hindsight.md#access-and-verification)
+Updated [Hindsight access and verification](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#access-and-verification)
 for tenant-wide bank administration, token-free private endpoints, read-only
 route checks and rollback to the previous allowlist.
 
 ## [2026-12-28] revision | Hindsight database access
 
 Removed the API-only ingress policy and updated the
-[PostgreSQL access checks](apps/selfhosted/hindsight.md#access-and-verification)
+[PostgreSQL access checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md#access-and-verification)
 to verify internal ClusterIP exposure and password authentication.
 
 ## [2026-12-28] revision | Hindsight personal memory
 
-Added [private API access and acceptance](apps/selfhosted/hindsight.md),
+Added [private API access and acceptance](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/hindsight.md),
 [credential rotation](operations/secrets-maintenance.md#hindsight) and
 [isolated database recovery](operations/velero-recovery.md#recover-hindsight).
 The [alert inventory](../../validation/alert_inventory.py) now includes
