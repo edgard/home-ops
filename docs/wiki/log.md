@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Hermes adaptive effort
+
+Documented [bounded effort and owner migration](apps/workstations/hermes.md#adaptive-effort)
+and the [optional scoring credential](architecture/secrets.md#workstation-sign-ins),
+including text sharing, rotation and rollback.
+
 ## [2026-12-31] revision | Hindsight database capacity
 
 Documented [Hindsight sizing](apps/selfhosted/hindsight.md#database-capacity)

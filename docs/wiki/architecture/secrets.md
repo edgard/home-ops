@@ -1,7 +1,7 @@
 # Secrets and credentials
 
 Purpose: explain 1Password value ownership, operator access and Kubernetes delivery.
-Status: current. Reviewed against: `f86c8171` and this revision.
+Status: current. Reviewed against: `cbfacfaa` and this revision.
 
 The `Homelab` vault holds one item per workload or operator credential. Use
 the item name referenced by its consumers and use the concealed field named by the consumer. Most items use `value`; backup items use named credential and password fields. Optional notes belong on the same item. OpenTofu and the
@@ -47,7 +47,13 @@ disable automatic credential borrowing and model fallback chains.
 The [owner can edit these settings](../apps/workstations/hermes.md#owner-settings-and-plugins).
 Recheck them before signing in again after a provider change.
 Both tools run as the same Linux user and can read that user's files.
-Decline imports and keep API keys out of the guest.
+Decline imports. The sole API key exception is optional
+[Jev effort scoring](../apps/workstations/hermes.md#enroll-or-remove-jev).
+Jev can receive current task text, including pasted secrets. It cannot
+replace ChatGPT for answers. Only the operator transfers `TYPESAFE_API_KEY`
+from 1Password over pinned SSH stdin to the private Hermes profile.
+Keep it out of provisioning, Codex configuration, diagnostics and SSD
+exports. Revoke on exposure and enroll separately after recovery.
 
 After enrollment or recovery, check these boundaries privately.
 
