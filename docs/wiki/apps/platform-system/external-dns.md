@@ -14,9 +14,8 @@ UniFi holds the DNS records. The controller tracks ownership with TXT records.
 ## Networking and monitoring
 
 HTTPRoutes supply the shared Gateway address. The `crd` source instead
-publishes the [Forgejo SSH](../selfhosted/forgejo.md#direct-lan-ssh)
-and [Hermes SSH](../workstations/hermes.md#stage-lan-ssh)
-A records directly to UniFi. Neither requires an HTTPRoute or Cloudflare record.
+publishes the [guest SSH](../workstations/hermes.md#stage-lan-ssh)
+A record directly to UniFi.
 
 ## Operational note
 

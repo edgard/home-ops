@@ -38,61 +38,10 @@ the guest before enrolling accounts. Tailnet rules do not isolate this egress.
 
 ## Direct LAN SSH
 
-Reserve the [Forgejo pod](../apps/selfhosted/forgejo.md) and
-[Hermes guest](../apps/workstations/hermes.md) IP/MAC pairs outside the
-DHCP pool before attaching them. Their dedicated `git-ssh.edgard.org` and
-`hermes-ssh.edgard.org` names select TCP 22 without a tunnel. Verify the
-[private aliases](../apps/platform-system/external-dns.md) before client cutover. Keep the
-web names on Envoy and the existing owner SSH paths when off the LAN:
-neither new address is advertised by the subnet router. Removing a DNS
-record or a Gateway route does not close a direct LAN listener.
-
-## Private Git access
-
-The migration hold withdraws both Git routes and the dedicated LAN alias.
-Port 22 on the shared Gateway has no backend. The following describes the
-active configuration for rollback.
-
-The [HTTPS route](../../../apps/selfhosted/forgejo/values.yaml) keeps the web UI
-and Git over HTTPS on `git.edgard.org` on both networks. Forgejo's
-[`SSH_DOMAIN`](../../../apps/selfhosted/forgejo/config/app.ini) selects the
-[private LAN alias](../../../apps/selfhosted/forgejo/stages/forgejo-ssh.dnsendpoint.yaml)
-for displayed SSH clone URLs.
-
-| Client network | Web and Git over HTTPS (443) | Git over SSH (22) |
-| --- | --- | --- |
-| LAN | Shared Gateway | `git-ssh.edgard.org` directly to `192.168.1.242` or Gateway fallback |
-| Tailscale | Shared web grant | Owner only via `git.edgard.org` on the Gateway |
-
-The [subnet router](../../../apps/platform-system/tailscale-router/values.yaml)
-advertises `192.168.1.241/32` to Tailscale. The [tailnet ACL](terraform.md#forgejo-ssh)
-applies to that path. Resolving the LAN alias over split DNS gives no route
-to `192.168.1.242`. Off LAN the owner must manually use
-`git@git.edgard.org:owner/repo.git` for SSH. This also works on the LAN
-if the alias fails. Existing Gateway remotes remain valid.
-Forgejo enforces repository permissions and SSH key checks on both paths.
-
-The [Gateway](../../../apps/platform-system/envoy-gateway/manifests/envoy-gateway.gateway.yaml)
-reserves TCP port 22 for a TCPRoute in `selfhosted`. Envoy routes raw TCP
-by port. Every name pointing to the Gateway address
-therefore reaches the same SSH server when the route is active. Verify the
-Forgejo host key independently and keep key authentication required on the LAN.
-
-The [ApplicationSet](../../../argocd/appsets/apps.appset.yaml) selects flat
-manifests. The [Forgejo TCPRoute](../../../apps/selfhosted/forgejo/stages/forgejo.tcproute.yaml)
-attaches to `forgejo-ssh` and
-forwards to port 2222 of the Forgejo Service. The Service maps 2222 to SSH on 22.
-For a hold remove the dedicated SSH record and LAN attachment as well as
-both routes. Verify the [hold](../operations/velero-recovery.md) after sync.
-
-Check the listener is programmed and the route reports `Accepted` and
-`ResolvedRefs` for the intended parent. Verify both SSH names against the
-same independent host key pin and compare refs. Test Gateway SSH from the
-LAN and owner tailnet, confirm non-owner tailnet denial and check that
-the router still excludes `192.168.1.242`. Follow the
-[Forgejo rollout and rollback steps](../apps/selfhosted/forgejo.md#direct-lan-ssh)
-to revert only `SSH_DOMAIN` if the advertised URL fails.
-Reject unknown keys and check other HTTPS routes after a Gateway change.
+Reserve the [guest address](../apps/workstations/hermes.md) outside DHCP
+and verify the private SSH alias before use. The subnet router only
+advertises the Gateway and DNS addresses. Keep direct access separate
+from the shared Gateway web listeners.
 
 ## Media sign-in
 

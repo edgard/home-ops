@@ -3,15 +3,22 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Retire the private Git service and runner
+
+Remove the held applications, their credential mappings and Git-only
+recovery checks. Withdraw SSH from the [Gateway](apps/platform-system/envoy-gateway.md)
+while preserving its web listeners and the shared LAN bridge.
+The old volume remains subject to its retention policy.
+
 ## [2026-12-31] revision | Withdraw Git service during migration
 
-[Hold the Git server](apps/selfhosted/forgejo.md#release-and-hold)
+[Hold the Git server](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#release-and-hold)
 after moving clients. Keep the volume and enrollment while checking for
 remaining writers. The shared web listeners continue to serve other apps.
 
 ## [2026-12-31] revision | Hold the source runner
 
-[Stop polling](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
+[Stop polling](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#operation-and-recovery)
 during migration. Keep the Git server, its routes and storage available
 for the final comparison.
 
@@ -62,7 +69,7 @@ PostgreSQL replacement with rollback to the previous settings.
 
 ## [2026-12-29] revision | Forgejo SSH clone URLs
 
-Documented the [advertised LAN SSH alias](apps/selfhosted/forgejo.md#direct-lan-ssh),
+Documented the [advertised LAN SSH alias](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#direct-lan-ssh),
 host key checks and rollback of `SSH_DOMAIN` alone. HTTPS and the
 [manual Gateway SSH path](architecture/networking.md#private-git-access)
 for the owner off LAN stay on `git.edgard.org`.
@@ -70,7 +77,7 @@ for the owner off LAN stay on `git.edgard.org`.
 ## [2026-12-29] revision | Dedicated LAN SSH
 
 Documented [separate LAN SSH addresses](architecture/networking.md#direct-lan-ssh),
-primary-only recovery, [Forgejo ingress filtering](apps/selfhosted/forgejo.md#direct-lan-ssh),
+primary-only recovery, [Forgejo ingress filtering](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#direct-lan-ssh),
 guest filtering and private DNS with pinned client verification.
 
 ## [2026-12-29] revision | Hindsight shared OpenAI model
@@ -128,7 +135,7 @@ the decision to resume restored schedules.
 
 ## [2026-12-27] revision | Enable production Forgejo mail
 
-Updated [production mail settings](apps/selfhosted/forgejo.md#outbound-mail)
+Updated [production mail settings](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#outbound-mail)
 and distinguished them from initial setup and recovery.
 
 ## [2026-12-27] revision | Plan default cluster administration for enrolled Hermes
@@ -145,7 +152,7 @@ from administrator credentials and guest enrollment.
 ## [2026-12-27] revision | Stage optional Forgejo mail
 
 Added the mail ExternalSecret to the deployment manifests without enabling
-SMTP or mounting its credentials. Documented [activation and delivery checks](apps/selfhosted/forgejo.md#outbound-mail),
+SMTP or mounting its credentials. Documented [activation and delivery checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#outbound-mail),
 [independent credential rotation](operations/secrets-maintenance.md#forgejo-mail)
 and [mail-free recovery](operations/velero-recovery.md#recover-forgejo).
 
@@ -195,7 +202,7 @@ Documented [first-run defaults and plugin management](apps/workstations/hermes.m
 ## [2026-12-27] revision | Verify Forgejo SSH on the LAN
 
 Recorded the [LAN and Tailscale access paths](architecture/networking.md#private-git-access)
-for HTTPS and SSH, the [LAN transfer checks](apps/selfhosted/forgejo.md)
+for HTTPS and SSH, the [LAN transfer checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md)
 and the remaining cross-network tests.
 
 ## [2026-12-27] revision | Route Hermes through the private Gateway
@@ -213,39 +220,39 @@ and how to stop and check both the gateway and desktop during upgrades.
 
 ## [2026-12-27] revision | Verify Forgejo recovery and scheduled backup coverage
 
-Recorded the [live rehearsal](apps/selfhosted/forgejo.md#recovery-rehearsal),
+Recorded the [live rehearsal](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#recovery-rehearsal),
 isolated copy checks and how to associate the daily upload with a later
 verified B2 generation. The offsite check and SSH client tests remain open.
 
 ## [2026-12-27] revision | Resume Forgejo Actions after the staged return
 
-Restored the original [runner registration](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
-after [private checks and route verification](apps/selfhosted/forgejo.md#release-and-hold).
+Restored the original [runner registration](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#operation-and-recovery)
+after [private checks and route verification](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#release-and-hold).
 The database and keys were retained. No replacement registration was needed.
 
 ## [2026-12-27] revision | Restore Forgejo client routing and uptime checks
 
 Restored the original [routes](architecture/networking.md#private-git-access)
 and generated uptime expectation after private checks on the original claim.
-Leave the [runner](apps/selfhosted/forgejo-runner.md) stopped until Git and
+Leave the [runner](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md) stopped until Git and
 the owner registration pass verification.
 
 ## [2026-12-27] revision | Start Forgejo on loopback after the stopped backup
 
-Enabled only the [server controller](apps/selfhosted/forgejo.md#release-and-hold)
+Enabled only the [server controller](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#release-and-hold)
 on the original claim. Leave the client routes and runner off while checking
 the installation, recovery samples and registration.
 
 ## [2026-12-27] revision | Withdraw Forgejo for a stopped backup
 
-Held the [server](apps/selfhosted/forgejo.md), [client routes](architecture/networking.md#private-git-access)
-and [poller](apps/selfhosted/forgejo-runner.md). Preserve this revision for
+Held the [server](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md), [client routes](architecture/networking.md#private-git-access)
+and [poller](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md). Preserve this revision for
 the stopped backup and return through the private stage.
 
 ## [2026-12-27] revision | Pause Forgejo Actions before the stopped backup
 
-Held the [runner](apps/selfhosted/forgejo-runner.md) with its registration
-intact. Keep [Git](apps/selfhosted/forgejo.md) available until the queue is
+Held the [runner](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md) with its registration
+intact. Keep [Git](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md) available until the queue is
 empty and the runner is absent across two reconciliations.
 
 ## [2026-12-27] revision | Sequence the Hermes desktop after clock sync
@@ -262,7 +269,7 @@ and [cold recovery](operations/velero-recovery.md#keep-workstation-storage-separ
 
 ## [2026-12-27] revision | Verify the replacement runner and private packages
 
-Recorded the [held replacement, cache and registry checks](apps/selfhosted/forgejo-runner.md#held-replacement-and-private-registry)
+Recorded the [held replacement, cache and registry checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#held-replacement-and-private-registry)
 and clarified the [Gateway check](operations/velero-recovery.md#resume-forgejo)
 during staged recovery.
 
@@ -273,22 +280,22 @@ for a lingering user whose runtime directory exists while services are stopped.
 
 ## [2026-12-27] revision | Resume the Forgejo runner after two reconciliations
 
-Released the [original registration](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
-after [private Git](apps/selfhosted/forgejo.md) stayed available during
+Released the [original registration](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#operation-and-recovery)
+after [private Git](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md) stayed available during
 the runner hold. Added checks for a replacement pod and its cache.
 
 ## [2026-12-27] revision | Verify Forgejo recovery and runner isolation
 
-Recorded [upgrade and rollback tests](apps/selfhosted/forgejo.md#upgrade-rehearsal),
-[runner isolation and compatibility](apps/selfhosted/forgejo-runner.md#recovery-and-job-isolation-results)
+Recorded [upgrade and rollback tests](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#upgrade-rehearsal),
+[runner isolation and compatibility](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#recovery-and-job-isolation-results)
 and [registration recovery](operations/velero-recovery.md#resume-forgejo).
 The tests used synthetic credentials for recovery and failure injection.
 
 ## [2026-12-26] revision | Hold Actions before Forgejo maintenance
 
-Withdrew the [poller](apps/selfhosted/forgejo-runner.md) while retaining
+Withdrew the [poller](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md) while retaining
 its credential mapping. Clarified [cold handoff checks](operations/velero-recovery.md#hold-and-replace-production-data)
-and [the two holds](apps/selfhosted/forgejo.md#release-and-hold).
+and [the two holds](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#release-and-hold).
 
 ## [2026-12-26] revision | Enroll the daily Hermes capture
 
@@ -305,7 +312,7 @@ for the selected workstation export.
 
 ## [2026-12-26] revision | Verify Docker workflows on Talos
 
-Recorded [amd64 runner checks](apps/selfhosted/forgejo-runner.md#kubernetes-checks-on-amd64)
+Recorded [amd64 runner checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#kubernetes-checks-on-amd64)
 for checkout, Docker builds, queueing, cleanup, resource use and the
 private bridge needed by the exporter health probe.
 
@@ -317,39 +324,39 @@ with a bounded read-only recovery option.
 
 ## [2026-12-26] revision | Activate the Forgejo runner
 
-Updated [private Git hosting](apps/selfhosted/forgejo.md) and
-[runner operation](apps/selfhosted/forgejo-runner.md) for a single owner
+Updated [private Git hosting](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md) and
+[runner operation](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md) for a single owner
 registration with two Linux labels and one Docker daemon.
 
 ## [2026-12-26] revision | Enroll the Forgejo runner
 
 Documented [first registration](operations/secrets-maintenance.md#forgejo-runner-credentials)
-and [credential delivery](apps/selfhosted/forgejo-runner.md#commission-the-runner)
-with polling held. Separated [HTTPS commissioning](apps/selfhosted/forgejo.md#acceptance)
+and [credential delivery](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md#commission-the-runner)
+with polling held. Separated [HTTPS commissioning](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#acceptance)
 from later SSH enrollment.
 
 ## [2026-12-26] revision | Verify private Forgejo access
 
-Recorded [checks for DNS and disabled signup](apps/selfhosted/forgejo.md#acceptance)
+Recorded [checks for DNS and disabled signup](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md#acceptance)
 after verifying both Gateway routes and the health probe.
 
 ## [2026-12-26] revision | Route private Forgejo traffic
 
-Updated [Forgejo](apps/selfhosted/forgejo.md) and [private Git access](architecture/networking.md#private-git-access)
+Updated [Forgejo](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md) and [private Git access](architecture/networking.md#private-git-access)
 for HTTPS, SSH and the routed health probe. The runner remains held.
 
 ## [2026-12-26] revision | Start Forgejo on loopback
 
-Updated the [enrollment and private checks](apps/selfhosted/forgejo.md)
+Updated the [enrollment and private checks](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md)
 for the first server start, including the idle pod admission check.
 Client routes and Actions polling remain disabled.
 
 ## [2026-12-26] revision | Stage private Forgejo hosting and Actions
 
-Documented [server enrollment](apps/selfhosted/forgejo.md), [SSH routing](architecture/networking.md),
+Documented [server enrollment](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo.md), [SSH routing](architecture/networking.md),
 [credentials](operations/secrets-maintenance.md#forgejo-server-enrollment),
 [monitoring](architecture/uptime.md), [isolated recovery](operations/velero-recovery.md#recover-forgejo)
-and [trusted Docker jobs](apps/selfhosted/forgejo-runner.md). Both controllers
+and [trusted Docker jobs](https://github.com/edgard/home-ops/blob/b10c3833b21ff938f68112968b7d52a3f0baad6b/docs/wiki/apps/selfhosted/forgejo-runner.md). Both controllers
 start on hold pending operator verification.
 
 ## [2026-12-26] revision | Keep Ansible lint running during Galaxy outages
