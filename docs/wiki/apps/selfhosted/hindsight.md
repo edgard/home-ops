@@ -1,11 +1,13 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `bcee5cca` and this revision.
+Status: current. Reviewed against: `83a831b4` and this revision.
 
 **Retirement hold.** The API and embedded worker are scaled to zero.
 The route and uptime target are withdrawn. Keep PostgreSQL available
 for the last aggregate queue and ownership check.
+
+PostgreSQL is stopped. Keep both retained volumes offline.
 
 ## Before rollout
 

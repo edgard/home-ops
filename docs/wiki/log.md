@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Stop the memory database
+
+Stop [PostgreSQL](apps/selfhosted/hindsight.md) after the API
+worker has exited and before releasing the application claim.
+
 ## [2026-12-31] revision | Withdraw the memory API
 
 [Hold the API and worker](apps/selfhosted/hindsight.md) before
