@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Hermes auxiliary effort
+
+Fresh profiles keep free-only routing and leave auxiliary effort to Hermes
+and its callers. Documented the [offline observation](apps/workstations/hermes.md#independent-model-sessions)
+and [optional removal and rollback](apps/workstations/hermes.md#remove-legacy-auxiliary-effort-pins)
+for existing profiles.
+
 ## [2026-12-31] revision | Hermes adaptive effort
 
 Documented [bounded effort and owner migration](apps/workstations/hermes.md#adaptive-effort)
