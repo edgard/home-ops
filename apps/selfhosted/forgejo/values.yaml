@@ -16,25 +16,13 @@ defaultPodOptions:
 
 controllers:
   main:
-    enabled: &running true
+    enabled: &running false
     type: deployment
     replicas: 1
     strategy: Recreate
     annotations:
       configmap.reloader.stakater.com/reload: "forgejo-bootstrap,forgejo-mode"
       secret.reloader.stakater.com/reload: "forgejo-credentials"
-    pod:
-      annotations:
-        k8s.v1.cni.cncf.io/networks: |-
-          [
-            {
-              "name": "multus-lan-bridge",
-              "namespace": "kube-system",
-              "ips": ["192.168.1.242/24"],
-              "gateway": ["192.168.1.1"],
-              "mac": "02:42:c0:a8:01:f2"
-            }
-          ]
     initContainers:
       lan-guard:
         enabled: *running # Keep the held enrollment render free of init containers.
@@ -105,7 +93,7 @@ controllers:
           - pod
           - "$(MODE)"
         env:
-          FORGEJO_MAIL_ENABLED: "true"
+          FORGEJO_MAIL_ENABLED: "false"
           POD_IP:
             valueFrom:
               fieldRef:
@@ -163,7 +151,7 @@ controllers:
 
 service:
   main:
-    enabled: true
+    enabled: false
     controller: main
     forceRename: forgejo
     labels:
@@ -179,7 +167,7 @@ service:
 
 route:
   main:
-    enabled: true
+    enabled: false
     parentRefs:
       - name: gateway
         namespace: platform-system
@@ -234,7 +222,7 @@ persistence:
           - path: /keys
             readOnly: true
   mail:
-    enabled: true
+    enabled: false
     type: custom
     volumeSpec:
       secret:
@@ -263,4 +251,4 @@ configMaps:
   mode:
     forceRename: forgejo-mode
     data:
-      mode: serve
+      mode: private
