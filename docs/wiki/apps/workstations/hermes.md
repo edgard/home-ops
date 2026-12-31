@@ -1,7 +1,7 @@
 # Hermes workstation
 
 Purpose: operate the persistent Debian workstation shared by Hermes and its operator.
-Status: current. Reviewed against: `a8a84720` and this revision.
+Status: current. Reviewed against: `b6dfb3d0` and this revision.
 
 Open [Hermes](https://hermes.edgard.org) on the home network or through
 Tailscale when away. Sign in with the Nous Portal account that registered
@@ -19,6 +19,10 @@ independent operator account before halting the VM.
 The VM is held at `Halted`. Preserve the existing claims, launch
 guards and disk identities. Confirm that no launcher remains before
 retiring the network and storage bindings.
+
+The VM object is withdrawn. Keep both retained claims and the launcher
+guards until the VM, instance, launcher and all disk consumers are absent.
+The provisioning guidance below is inactive during retirement.
 
 ## Automatic startup
 
