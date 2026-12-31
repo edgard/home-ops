@@ -1,7 +1,7 @@
 # Hindsight
 
 Purpose: retain, recall and reflect on personal memory in the Hermes bank independently of the workstation.
-Status: current. Reviewed against: `a41a47c4` and this revision.
+Status: current. Reviewed against: `850e745e` and this revision.
 
 ## Before rollout
 
@@ -122,6 +122,15 @@ before restoring global `openai`, Reflect `openai-responses`, explicit key
 reference and prior startup checks by PR. Keep the grant PVC protected.
 Recheck the safe window before restart and repeat acceptance on either path.
 Provider recovery needs no database restore.
+
+## Database capacity
+
+Size the [DB claim](../../../../apps/selfhosted/hindsight/manifests/hindsight-db.persistentvolumeclaim.yaml)
+for PostgreSQL data, WAL and blocks retained by hourly snapshots.
+[Expand in place](../../architecture/storage.md#appdata-expansion) and leave
+the grant claim and workloads unchanged. Verify authenticated recall and
+aggregate queue progress without writing or replaying work. If recovery is
+uncertain, hold further changes and keep the larger request and recovery points.
 
 ## Diagnosis and rollback
 
