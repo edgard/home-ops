@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Remove the halted VM
+
+Remove the [VM object](apps/workstations/hermes.md) before retiring
+the dedicated launch checks, claim bindings and network configuration.
+
 ## [2026-12-31] revision | Halt the workstation
 
 [Keep the virtual machine stopped](apps/workstations/hermes.md)
