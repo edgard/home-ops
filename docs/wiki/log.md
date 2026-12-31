@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Hindsight database capacity
+
+Documented [Hindsight sizing](apps/selfhosted/hindsight.md#database-capacity)
+and [in-place appdata expansion](architecture/storage.md#appdata-expansion),
+including snapshot usage and how to handle a stalled resize.
+
 ## [2026-12-30] revision | Hindsight LLM concurrency
 
 Documented the [shared cap and idle rollout and rollback](apps/selfhosted/hindsight.md#llm-concurrency).

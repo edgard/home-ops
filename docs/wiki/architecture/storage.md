@@ -1,7 +1,7 @@
 # Storage and shared media
 
 Purpose: explain appdata provisioning and the two shared filesystem mounts.
-Status: current. Reviewed against: `f0700333` and this revision.
+Status: current. Reviewed against: `850e745e` and this revision.
 
 OpenEBS provisions a ZFS filesystem under `dpool/k8s` when a Pod first
 consumes a managed claim. The default class retains the dataset after PVC
@@ -24,6 +24,16 @@ restore evidence before creating anything or retrying. Never switch to an
 empty site to bypass a missing claim. Only explicitly authorized empty-site
 preparation may return absent appdata claims for creation. The media claim
 is mandatory. Check the backup store binding whenever its claim exists.
+
+## Appdata expansion
+
+The [thin-provisioned class](../../../apps/kube-system/zfs-localpv/manifests/zfs-localpv-appdata.storageclass.yaml)
+allows expansion without reserving pool space. [Recursive snapshots](../apps/kube-system/storage-maintenance.md)
+retain changed blocks against the dataset quota. Check pool and parent
+headroom, snapshot usage, quota and mounted free space before and after
+increasing the existing PVC request through GitOps. Verify the same binding
+and dataset. If expansion stalls, keep the larger request and investigate
+CSI and ZFS. Never shrink or replace the claim or prune recovery points.
 
 ## Workstation disks
 
