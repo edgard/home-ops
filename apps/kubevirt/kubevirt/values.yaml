@@ -3,19 +3,12 @@ global:
   createDefaultServiceAccount: false
 controllers: {}
 rawResources:
-  kubevirt:
-    forceRename: kubevirt
+  retirement:
+    forceRename: retirement
     manifest:
-      apiVersion: kubevirt.io/v1
-      kind: KubeVirt
+      apiVersion: v1
+      kind: ConfigMap
       metadata:
         namespace: kubevirt
-        annotations:
-          argocd.argoproj.io/sync-wave: "1"
-      spec:
-        imageTag: v1.10.0
-        infra:
-          replicas: 1
-        configuration:
-          developerConfiguration:
-            useEmulation: false
+      data:
+        hold: Wait for custom resource finalization before removing the operator.

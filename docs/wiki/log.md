@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Withdraw the virtualization control plane
+
+[Keep the operator](apps/kubevirt/kubevirt.md) installed while it
+finalizes the custom resource after guest removal.
+
 ## [2026-12-31] revision | Retire the private memory service
 
 Remove the stopped application, database, dedicated credentials and
