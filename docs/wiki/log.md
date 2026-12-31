@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2026-12-31] revision | Hold the source runner
+
+[Stop polling](apps/selfhosted/forgejo-runner.md#operation-and-recovery)
+during migration. Keep the Git server, its routes and storage available
+for the final comparison.
+
 ## [2026-12-31] revision | Retire Hermes adaptive effort
 
 Set high defaults for Hermes main chat, Codex CLI and Plan mode. Replaced
