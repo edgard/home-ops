@@ -170,6 +170,23 @@ def run_tofu(env, *, apply):
 
     run("init", "-input=false", "-lockfile=readonly", "-no-color")
     run("validate", "-no-color")
+    # Resolve the ephemeral provider input only for plan and apply. Keep the
+    # other providers' credentials out of the GitHub CLI process.
+    try:
+        token = subprocess.run(
+            ["gh", "auth", "token", "--hostname", "github.com"],
+            env=local_settings(env),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        ).stdout.strip()
+    except OSError, subprocess.SubprocessError:
+        raise SystemExit("Check the GitHub CLI session with gh auth status.") from None
+    if not token:
+        raise SystemExit("The GitHub CLI returned an empty token.")
+    env = env | {"TF_VAR_github_token": token}
     plan = ("plan", "-input=false", "-no-color", "-detailed-exitcode")
     if not apply:
         run(*plan, expected=(0, 2), display=True)

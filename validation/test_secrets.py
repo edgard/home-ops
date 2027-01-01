@@ -58,6 +58,30 @@ def test_child_receives_only_requested_material_verbatim(cli):
             cli.command_environment(host, scope)
 
 
+def test_github_token_is_scoped_to_tofu_plan_and_apply(cli, monkeypatch):
+    from types import SimpleNamespace
+
+    calls = {}
+
+    def run(argv, *, env, **kwargs):
+        if argv[0] == "gh":
+            assert "AWS_SECRET_ACCESS_KEY" not in env
+            assert "TF_VAR_cloudflare_api_token" not in env
+            assert kwargs["capture_output"]
+            return SimpleNamespace(stdout="synthetic-token\n")
+        calls[argv[1]] = env.get("TF_VAR_github_token")
+        return SimpleNamespace(returncode=2 if argv[1] == "plan" else 0)
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    cli.run_tofu(
+        {"AWS_SECRET_ACCESS_KEY": "backend", "TF_VAR_cloudflare_api_token": "dns"},
+        apply=True,
+    )
+    assert calls == dict(
+        init=None, validate=None, plan="synthetic-token", apply="synthetic-token"
+    )
+
+
 def test_provider_requires_every_scoped_field(module_loader, monkeypatch):
     from types import SimpleNamespace
 

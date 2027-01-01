@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `332cfdfe` and this revision.
+Status: current. Reviewed against: `f3781258` and this revision.
 
 ## Setup without cluster access
 
@@ -35,7 +35,7 @@ startup files, `.envrc`, commands saved to history, and Git.
 | `talos` | `task talos:gen` and `task cluster:create` read the existing Talos identity. |
 | `platform` | Foundation, claim preparation, handoff and token rotation read the ESO bootstrap token from `op://Personal/_home-ops-eso/token`. |
 | `cluster` | `task secrets:check scope=cluster` verifies that the Talos identity and the ESO bootstrap token both resolve. |
-| `terraform` | `task tf:plan` and `task tf:apply` read the B2, Cloudflare and Tailscale inputs. The GitHub provider uses the local GitHub CLI session separately. |
+| `terraform` | `task tf:plan` and `task tf:apply` read the B2, Cloudflare and Tailscale inputs. The GitHub and REST providers use the local GitHub CLI session separately. |
 
 The [scope files](../../../ansible/roles/cli_secrets/files) hold references only.
 In `Homelab`, store credentials in the fields named by their consumers. Most items use a concealed `value` field. The multi-field backup items are described below. The [router](../apps/platform-system/tailscale-router.md#operational-note) has a dedicated Tailscale OAuth client. Keep OpenTofu’s client ID and secret separate. OpenTofu and cert-manager use separate Cloudflare credentials.
@@ -52,6 +52,9 @@ Grafana's persisted administrator account also requires the
 For OpenTofu, install the GitHub CLI (`brew install gh`) and sign in with
 `gh auth login` if needed. Verify [repository access](../architecture/terraform.md#github-ownership)
 with `gh auth status` and run `task tf:plan` to verify backend and provider access.
+The [scoped command](../../../ansible/roles/cli_secrets/files/scoped.py)
+reads the active github.com token for the REST provider after validation.
+Keep that token out of environment files and plan logs.
 
 ## Backup credentials
 

@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Manage GitHub Actions and check private reporting
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership)
+and [operator credentials](operations/secrets-maintenance.md) with fork
+approval, retention, private reporting and the REST provider's token scope.
+
 ## [2027-01-01] revision | Link contributor and security guidance
 
 Updated the [Git workflow](agent-workflow.md#git-workflow) with the public
