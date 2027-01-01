@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Standardize default branch protection
+
+Documented the [shared ruleset](architecture/terraform.md#github-ownership)
+and the GitHub Actions check required before adding a repository.
+
 ## [2027-01-01] revision | Align public repository defaults
 
 Documented the [shared merge, Actions and Dependabot settings](architecture/terraform.md#github-ownership)

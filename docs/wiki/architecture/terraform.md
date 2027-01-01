@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `3646f2ff` and this revision.
+Status: current. Reviewed against: `61a60ea7` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -30,9 +30,18 @@ Dependabot settings](../../../terraform/github/settings.tf). Workflows, deployme
 environments, secret values, app installations, labels and settings outside
 these resources remain independently managed.
 
-All repositories in the inventory use squash merges with the PR title and
-an empty commit body. Auto-merge is available per PR. Each repository's
-ruleset still determines its required checks and review policy.
+The [default branch ruleset](../../../terraform/github/rulesets.tf) applies
+to every repository in the inventory, including administrators. It blocks
+deletion and force pushes and requires linear history. Changes go through
+an up-to-date pull request with all review conversations resolved. No
+approving review is required. Only squash merges are allowed, with the PR
+title and an empty commit body by default. Auto-merge is available per PR.
+
+Before adding a repository, verify that GitHub Actions reports a single
+`Quality Gate` check on every pull request. Each repository's workflow
+aggregates its own checks, as in the [home-ops workflow](../../../.github/workflows/ci.yml).
+Keep this job name stable. If the base branch advances, update the PR
+branch and wait for the new check before merging.
 
 Pin actions to full commit SHAs before adding a repository. The default
 `GITHUB_TOKEN` is read-only and cannot create or approve pull requests.
