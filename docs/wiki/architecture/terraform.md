@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `93d29e55` and this revision.
+Status: current. Reviewed against: `73a93047` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -50,20 +50,28 @@ default branch. All three block administrator bypass. Keep the Pages source and 
 [Routesmith release workflow](https://github.com/edgard/routesmith/blob/master/.github/workflows/release.yml)
 in sync with that branch if it changes.
 
-Provision the exporter's environment and branch policy before using it in
-the release job. Set `RELEASE_PLEASE_TOKEN` directly in that environment,
-outside OpenTofu. After the job succeeds on the default branch, remove the
-repository secret of the same name. An environment secret takes precedence
-but leaves a repository copy accessible to other workflows until removed.
+Keep the exporter's `RELEASE_PLEASE_TOKEN` only in its protected environment,
+outside OpenTofu. Rotate it there and verify the Release Please job on
+the default branch. A repository copy would expose it to other workflows.
 
 The [release tag ruleset](../../../terraform/github/rulesets.tf) lets
 Routesmith and iperf3_exporter create version tags such as `v1.2.3`,
 `1.2.3` and `v1.2.3-rc.1`, then blocks updates and deletion. Publish a
-new version to correct a release. Tag protection leaves release assets
-editable. The [exporter workflow](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/release.yml)
-attaches files after Release Please publishes. To enable
-[immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases),
-change the exporter to upload all assets to a draft and publish it last.
+new version to correct a release.
+
+Manage [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+in GitHub separately from the OpenTofu tag rules. The setting protects
+future publications. Existing releases retain their original status.
+Verify it with `gh api repos/edgard/REPO/immutable-releases --jq .enabled`,
+substituting the repository name.
+
+[Routesmith](https://github.com/edgard/routesmith/blob/master/docs/release.md#review-and-publish)
+requires manual review of its six draft assets. For the
+[exporter](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/release.yml),
+deploy the draft workflow before enabling immutability. It must verify the
+two archives and checksum file before publication. Keep the setting enabled
+when rolling forward. A workflow that uploads after publication would leave
+an incomplete release that cannot be repaired in place.
 
 Pin actions to full commit SHAs before adding a repository. The default
 `GITHUB_TOKEN` is read-only and cannot create or approve pull requests.

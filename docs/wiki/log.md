@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Document immutable release rollout
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership)
+with release verification, publication order and the environment-only token.
+
 ## [2027-01-01] revision | Extend security and dependency coverage
 
 Updated [Renovate coverage](apps/selfhosted/renovate-operator.md),
