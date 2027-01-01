@@ -34,3 +34,25 @@ resource "github_repository_ruleset" "default" {
     }
   }
 }
+
+resource "github_repository_ruleset" "release_tags" {
+  for_each = toset(["iperf3_exporter", "routesmith"])
+
+  repository  = github_repository.public[each.key].name
+  name        = "Release Tag Protection"
+  target      = "tag"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      # The exporter has published both prefixed and unprefixed versions.
+      include = ["refs/tags/v[0-9]*.[0-9]*.[0-9]*", "refs/tags/[0-9]*.[0-9]*.[0-9]*"]
+      exclude = []
+    }
+  }
+
+  rules {
+    update   = true
+    deletion = true
+  }
+}

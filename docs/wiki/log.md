@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Protect deployments and release tags
+
+Documented the [deployment branch policies and version tag rules](architecture/terraform.md#github-ownership)
+and how to correct a published release.
+
 ## [2027-01-01] revision | Standardize default branch protection
 
 Documented the [shared ruleset](architecture/terraform.md#github-ownership)
