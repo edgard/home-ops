@@ -1,7 +1,7 @@
 # Source catalog
 
 Purpose: locate the evidence used to build and maintain this wiki.
-Status: current. Reviewed against: `f2e6b486` and this revision.
+Status: current. Reviewed against: `bed1d3ee` and this revision.
 
 The immutable starting snapshot is Git commit
 [`2b1488a2`](https://github.com/edgard/home-ops/tree/2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b).
@@ -24,7 +24,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | External infrastructure | [Terraform](../../terraform) and [provider lock](../../terraform/.terraform.lock.hcl) | [Terraform](architecture/terraform.md) |
 | Enforced contracts | [Test guide](../../validation/README.md), [Python metadata](../../pyproject.toml), [Python lock](../../uv.lock), [native adapters and safety checks](../../validation), and [CI](../../.github/workflows/ci.yml) | [Validation](architecture/validation.md) |
 | Dependency maintenance | [Renovate configuration](../../.renovaterc.json5) and [CronJob configuration](../../apps/selfhosted/renovate-operator/values.yaml) | [Renovate](apps/selfhosted/renovate-operator.md), [Talos installer](decisions/talos-image-factory.md) |
-| Planning records | [OpenSpec configuration](../../openspec/config.yaml) and [change proposals, including archived ones](../../openspec/changes) | [Agent workflow](agent-workflow.md#openspec) |
+| Planning | [OpenSpec configuration](../../openspec/config.yaml), [shared skills](../../.agents/skills), [specs](../../openspec/specs) and [changes and archives](../../openspec/changes) | [Agent workflow](agent-workflow.md#openspec) |
 
 ## Decision evidence
 

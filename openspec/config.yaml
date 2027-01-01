@@ -1,5 +1,6 @@
 ---
 schema: spec-driven
+skillsScope: project
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.

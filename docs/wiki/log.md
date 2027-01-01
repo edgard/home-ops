@@ -3,6 +3,16 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] review | January semantic review
+
+Compared linked source changes through `bed1d3ee` with the wiki. Checked
+the 47 applications against the catalog and found no orphan pages. The
+guidance on backup deadlines, media sign-in, Telegram delivery, Renovate
+retries and the Galaxy fallback still matches the sources.
+
+Updated the [agent workflow](agent-workflow.md#openspec) and
+[source catalog](sources.md) for the OpenSpec skills shared by Codex and Pi.
+
 ## [2026-12-26] revision | Keep Ansible lint running during Galaxy outages
 
 Documented the [CI fallback](architecture/validation.md) and its offline
