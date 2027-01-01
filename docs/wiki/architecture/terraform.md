@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `332cfdfe` and this revision.
+Status: current. Reviewed against: `3646f2ff` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -29,6 +29,17 @@ protection and the existing Pages site. The module also manages the declared
 Dependabot settings](../../../terraform/github/settings.tf). Workflows, deployment
 environments, secret values, app installations, labels and settings outside
 these resources remain independently managed.
+
+All repositories in the inventory use squash merges with the PR title and
+an empty commit body. Auto-merge is available per PR. Each repository's
+ruleset still determines its required checks and review policy.
+
+Pin actions to full commit SHAs before adding a repository. The default
+`GITHUB_TOKEN` is read-only and cannot create or approve pull requests.
+Declare write permissions on the jobs that publish releases or upload scans.
+Automation that opens PRs needs a separate credential. Dependabot alerts
+are enabled while automatic security update PRs stay off. GitHub generates
+the [dependency graph when alerts are enabled](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts).
 
 For an existing repository, import its resources before applying policy changes.
 Check the full plan for imports only, then verify an empty plan. The repository
