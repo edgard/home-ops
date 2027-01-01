@@ -32,6 +32,11 @@ tasks:
     cmds:
       - task --list
 
+  setup:
+    desc: Prepare the development environment
+    cmds:
+      - task: deps
+
   deps:
     desc: Synchronize locked Python dependencies and pinned Ansible collections
     env:

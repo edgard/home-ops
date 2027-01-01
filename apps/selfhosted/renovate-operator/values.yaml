@@ -71,6 +71,12 @@ configMaps:
     data:
       renovate.yaml: |-
         rebaseWhen: behind-base-branch
+        minimumReleaseAge: 3 days
+        minimumReleaseAgeBehaviour: timestamp-optional
+        vulnerabilityAlerts:
+          minimumReleaseAge: null
+          schedule: ["at any time"]
+          updateNotScheduled: true
         repositories:
           # Keep the homelab's manager, grouping and review rules in .renovaterc.json5.
           - edgard/home-ops
@@ -93,6 +99,13 @@ configMaps:
                 automergeType: pr
                 schedule: ["* * * * 0,2-6"]
                 updateNotScheduled: false
+              - &shared
+                matchManagers: [github-actions]
+                matchPackageNames: [edgard/.github]
+                groupName: Shared GitHub workflows and actions
+                automerge: false
+                schedule: ["at any time"]
+                updateNotScheduled: true
           - repository: edgard/dotfiles
             requireConfig: optional
             enabledManagers: [github-actions, "custom.regex"]
@@ -113,6 +126,7 @@ configMaps:
                 matchManagers: [github-actions, custom.regex]
                 matchUpdateTypes: [minor, patch, digest, pinDigest]
                 groupName: CI and release tools
+              - *shared
               - matchManagers: [gomod]
                 matchDepTypes: [require]
                 matchUpdateTypes: [minor, patch]
@@ -121,6 +135,14 @@ configMaps:
                 automergeType: pr
                 schedule: ["* * * * 0,2-6"]
                 updateNotScheduled: false
+              - matchManagers: [gomod]
+                matchDepTypes: [require]
+                matchCurrentVersion: '/^v?0\./'
+                matchUpdateTypes: [minor]
+                automerge: false
+                groupName: null
+                schedule: ["at any time"]
+                updateNotScheduled: true
             customManagers:
               - customType: regex
                 managerFilePatterns: [.github/workflows/ci.yml]
@@ -141,6 +163,7 @@ configMaps:
               schedule: ["* * * * 1"]
             packageRules:
               - *tools
+              - *shared
               - matchManagers: [cargo]
                 matchUpdateTypes: [minor, patch]
                 groupName: Rust dependencies
@@ -157,3 +180,18 @@ configMaps:
                   - 'Use Rust (?<currentValue>[0-9.]+) with rustfmt'
                 datasourceTemplate: rust-version
                 depNameTemplate: rust
+          - repository: edgard/.github
+            requireConfig: optional
+            enabledManagers: [github-actions, "custom.regex"]
+            extends: *defaults
+            customManagers:
+              - customType: regex
+                managerFilePatterns: [.github/actions/attest-release/action.yml]
+                matchStrings: ['syft-version: (?<currentValue>v[0-9.]+)']
+                datasourceTemplate: github-releases
+                depNameTemplate: anchore/syft
+              - customType: regex
+                managerFilePatterns: [.github/actions/setup-task/action.yml]
+                matchStrings: ['version: (?<currentValue>[0-9.]+)']
+                datasourceTemplate: github-releases
+                depNameTemplate: go-task/task

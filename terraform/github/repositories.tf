@@ -1,5 +1,9 @@
 locals {
   repositories = {
+    ".github" = {
+      description = "Shared GitHub workflows and community guidelines"
+      topics      = ["github-actions", "reusable-workflows"]
+    }
     home-ops = {
       description = "Home infra and lab configuration"
       topics      = ["ansible", "argocd", "gitops", "homelab", "k8s-at-home", "kubernetes", "terraform"]

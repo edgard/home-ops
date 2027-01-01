@@ -1,7 +1,7 @@
 # Renovate
 
-Purpose: one self-hosted Renovate CronJob maintains dependencies across five public repositories.
-Status: current. Reviewed against: `93d29e55` and this revision.
+Purpose: one self-hosted Renovate CronJob maintains dependencies across six public repositories.
+Status: current. Reviewed against: `23e2c76d` and this revision.
 
 ## Dependencies
 
@@ -28,16 +28,25 @@ the CronJob's last successful time and its Job logs to diagnose missed updates.
 Review generated PR behavior and credentials after changing the runner.
 
 Autodiscovery and onboarding are disabled. The runner requires the existing
-home-ops configuration. The other four repositories use the mounted settings
-without needing a local file. All five use SHA-pinned actions, rebase stale
+home-ops configuration. The other five repositories use the mounted settings
+without needing a local file. All six use SHA-pinned actions, rebase stale
 branches and submit updates through the required Quality Gate.
 
 | Repository | Update policy |
 |---|---|
-| home-ops | The repository rules below govern infrastructure, CI and lockfiles. |
+| home-ops | The repository rules below govern infrastructure, CI and lockfiles. Review pre-1.0 Python and provider minor upgrades separately. |
+| .github | Review changes to shared workflows and actions, including the Task and Syft versions in the composite actions. |
 | dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions and homepage Python requirements manually. |
-| iperf3_exporter | Group direct Go module minor and patch updates for automerge. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
+| iperf3_exporter | Group direct Go module minor and patch updates for automerge, except for pre-1.0 minor changes requiring separate review. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
 | routesmith | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
+
+The runner waits three days for routine updates with a release timestamp.
+Sources without timestamps stay eligible. Vulnerability alerts bypass the
+delay and schedule. Preserve stricter project rules and review majors according
+to each repository's policy. Renovate tracks the `# master` comments after
+full commit pins to [the shared repository](https://github.com/edgard/.github).
+Review changes to the shared actions and workflow together in each consumer.
+Compare the pinned revision before merging, especially for release jobs.
 
 The dotfiles regex reads exact npm versions in both strings and source
 objects in the Pi settings modifier. The homepage uses Renovate's native
@@ -128,6 +137,7 @@ defines the upstream compatibility boundary.
 - [Repository Renovate configuration](../../../../.renovaterc.json5)
 - [Exporter PR workflow](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/ci.yml)
 - [Routesmith PR workflow](https://github.com/edgard/routesmith/blob/master/.github/workflows/ci.yml)
+- [Release age](https://docs.renovatebot.com/configuration-options/#minimumreleaseage) describes timestamp support and vulnerability exceptions.
 - [Renovate self-hosted settings](https://docs.renovatebot.com/self-hosted-configuration/#requireconfig) describe how the runner processes repositories without a local file.
 - [CI toolchain](../../../../.github/actions/setup-toolchain/action.yml)
 - [Taskfile interpreter default](../../../../Taskfile.yaml)

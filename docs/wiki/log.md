@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Share CI and extend repository management
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership),
+[validation](architecture/validation.md), [contributor workflow](agent-workflow.md),
+[Renovate](apps/selfhosted/renovate-operator.md) and
+[credential rotation](operations/secrets-maintenance.md#github-automation)
+for the shared repository, pinned CI, release attestations and update policy.
+
 ## [2027-01-01] revision | Check PR titles, workflows and CodeQL results
 
 Updated [validation](architecture/validation.md), [GitHub ownership](architecture/terraform.md#github-ownership)

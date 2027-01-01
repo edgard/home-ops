@@ -232,6 +232,25 @@
       enabled: false,
     },
 
+    {
+      description: "Isolate potentially breaking pre-1.0 Python and provider upgrades",
+      matchManagers: ["pep621", "terraform"],
+      matchCurrentVersion: "/^v?0\\./",
+      matchUpdateTypes: ["minor"],
+      automerge: false,
+      groupName: null,
+      labels: ["renovate/manual-review"],
+    },
+
+    {
+      description: "Review shared checks and Task setup together",
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["edgard/.github"],
+      groupName: "Shared GitHub workflows and actions",
+      automerge: false,
+      labels: ["renovate/manual-review"],
+    },
+
     // Apply after the review rules so manual updates stay eligible every day.
     {
       description: "Reserve Mondays for lockfile maintenance",
