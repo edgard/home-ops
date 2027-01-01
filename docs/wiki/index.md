@@ -24,7 +24,7 @@ remain authoritative; verify the running system separately.
 - [Storage and shared media](architecture/storage.md) — OpenEBS appdata and shared ZFS filesystems.
 - [Backup and recovery](architecture/backup-recovery.md) — Kubernetes volumes, workstation snapshots and the B2 mirror.
 - [Uptime monitoring](architecture/uptime.md) — Grafana dashboards, alerts and probe checks.
-- [Terraform](architecture/terraform.md) — Cloudflare, Tailscale, and backend.
+- [Terraform](architecture/terraform.md) — Cloudflare, Tailscale, GitHub and shared state.
 - [Validation and PR gate](architecture/validation.md) — native checks, pytest, and CI.
 
 ## Decisions
