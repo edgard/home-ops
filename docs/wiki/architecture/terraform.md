@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `61a60ea7` and this revision.
+Status: current. Reviewed against: `c35c517d` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -26,9 +26,10 @@ The [explicit inventory](../../../terraform/github/repositories.tf) owns
 repository settings, topics, default branches, secret scanning, push
 protection and the existing Pages site. The module also manages the declared
 [rulesets](../../../terraform/github/rulesets.tf), [Actions permissions and
-Dependabot settings](../../../terraform/github/settings.tf). Workflows, deployment
-environments, secret values, app installations, labels and settings outside
-these resources remain independently managed.
+Dependabot settings](../../../terraform/github/settings.tf), and
+[deployment environments and branch policies](../../../terraform/github/deployments.tf).
+Workflows, secret values, app installations, labels and settings outside these
+resources remain independently managed.
 
 The [default branch ruleset](../../../terraform/github/rulesets.tf) applies
 to every repository in the inventory, including administrators. It blocks
@@ -42,6 +43,21 @@ Before adding a repository, verify that GitHub Actions reports a single
 aggregates its own checks, as in the [home-ops workflow](../../../.github/workflows/ci.yml).
 Keep this job name stable. If the base branch advances, update the PR
 branch and wait for the new check before merging.
+
+The homepage `github-pages` and Routesmith `desktop-release` environments
+accept deployments only from their repository's default branch. Neither
+allows an administrator bypass. Keep the Pages source and the
+[Routesmith release workflow](https://github.com/edgard/routesmith/blob/master/.github/workflows/release.yml)
+in sync with that branch if it changes.
+
+The [release tag ruleset](../../../terraform/github/rulesets.tf) lets
+Routesmith and iperf3_exporter create version tags such as `v1.2.3`,
+`1.2.3` and `v1.2.3-rc.1`, then blocks updates and deletion. Publish a
+new version to correct a release. Tag protection leaves release assets
+editable. The [exporter workflow](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/release.yml)
+attaches files after Release Please publishes. To enable
+[immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases),
+change the exporter to upload all assets to a draft and publish it last.
 
 Pin actions to full commit SHAs before adding a repository. The default
 `GITHUB_TOKEN` is read-only and cannot create or approve pull requests.
