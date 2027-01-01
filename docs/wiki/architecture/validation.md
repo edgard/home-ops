@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `ab95bc37` and this revision.
+Status: current. Reviewed against: `1a2a504e` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -61,6 +61,10 @@ and Ansible collections. Tests performs locked Python synchronization without
 collections or native/operator CLIs. Format still needs OpenTofu for formatting.
 CI uploads available JUnit results after the Tests job, including on failure.
 Quality Gate requires Format, Lint and Tests to succeed.
+
+The [weekly CodeQL scan](../../../.github/workflows/codeql.yml) analyzes GitHub
+Actions and Python on the default branch. Each language reports separately
+to code scanning. The scheduled scan runs independently of the PR gate.
 
 If Ansible Galaxy returns HTTP 5xx, the [CI toolchain](../../../.github/actions/setup-toolchain/action.yml)
 installs `kubernetes.core` from the commit behind its signed upstream tag.

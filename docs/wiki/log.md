@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Schedule CodeQL
+
+Documented the [weekly Actions and Python scan](architecture/validation.md)
+and its separation from the existing pull request checks.
+
 ## [2027-01-01] revision | Adopt existing GitHub settings
 
 Documented [GitHub ownership in the shared OpenTofu state](architecture/terraform.md#github-ownership)
