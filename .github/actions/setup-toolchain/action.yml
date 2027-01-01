@@ -25,11 +25,7 @@ runs:
         esac
 
     - name: Set Up Task
-      uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-      with:
-        # renovate: datasource=github-releases depName=go-task/task
-        version: 3.55.0
-        max-retries: 5
+      uses: edgard/.github/.github/actions/setup-task@d3de909714bddce55395f02770b5c0fd69871997 # master
 
     - name: Set Up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

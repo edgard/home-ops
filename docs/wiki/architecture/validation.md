@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `3bb028db` and this revision.
+Status: current. Reviewed against: `23e2c76d` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -67,7 +67,12 @@ The [title and workflow checks](../../../CONTRIBUTING.md#check-workflows)
 validate the proposed squash title, lint workflow syntax and embedded shell
 scripts, and run offline zizmor on workflows and local actions. Medium and
 high findings block the job. Editing a PR reruns the checks.
-Quality Gate requires this job, Format, Lint, Tests and Dependency Review.
+The [shared checks](https://github.com/edgard/.github/blob/master/.github/workflows/pr-checks.yml)
+run against the caller's checkout without inherited secrets. Quality Gate
+requires their combined result alongside Format, Lint and Tests. The
+[toolchain](../../../.github/actions/setup-toolchain/action.yml) uses the same
+shared revision for Task setup. Update both references together. A local
+`task setup` runs the existing dependency installation.
 
 [CodeQL](../../../.github/workflows/codeql.yml) analyzes Actions, JavaScript/TypeScript
 and Python on pull requests targeting `master`, weekly and on manual request.

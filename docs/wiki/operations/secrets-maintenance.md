@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `f3781258` and this revision.
+Status: current. Reviewed against: `23e2c76d` and this revision.
 
 ## Setup without cluster access
 
@@ -55,6 +55,32 @@ with `gh auth status` and run `task tf:plan` to verify backend and provider acce
 The [scoped command](../../../ansible/roles/cli_secrets/files/scoped.py)
 reads the active github.com token for the REST provider after validation.
 Keep that token out of environment files and plan logs.
+
+## GitHub automation
+
+The maintainer owns two separate automation credentials. Keep values out of
+OpenTofu, pull requests, test output and issue reports.
+
+- Scope Renovate to the [runner inventory](../apps/selfhosted/renovate-operator.md).
+  Grant read access to metadata and Dependabot alerts and read/write access to
+  contents, commit statuses, issues, pull requests and workflows. Select only
+  those repositories. Add access before extending the runner configuration.
+  Update the existing Homelab password item referenced by the
+  [ExternalSecret](../../../apps/selfhosted/renovate-operator/manifests/renovate-operator-credentials.externalsecret.yaml).
+  Confirm ESO reconciliation and a successful scan of every repository.
+- Scope Release Please to the exporter with metadata read and contents, issues
+  and pull requests read/write. Replace only the
+  [protected environment secret](../architecture/terraform.md#github-ownership).
+  Check the next default-branch run and the next release PR. Confirm the
+  release PR starts CI before removing the old credential.
+
+On rotation, retain the previous working credential privately until the new
+one passes those checks. Restore it in the same location if validation fails.
+Revoke a confirmed compromised credential immediately. Review installed GitHub
+Apps and OAuth grants during access changes. Keep Argo CD repository access
+independent. If moving to a GitHub App, test short-lived installation tokens
+against a single repository first and verify PR checks, workflow updates and
+release permissions before replacing the current credentials.
 
 ## Backup credentials
 

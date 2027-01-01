@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `3bb028db` and this revision.
+Status: current. Reviewed against: `23e2c76d` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -43,7 +43,13 @@ import each existing common label into
 `repository:name` as its import ID. Verify an empty plan before changing
 metadata. The lifecycle rule blocks deletion while the resource is configured.
 
-Each repository keeps its issue forms on the default branch. The
+The public [shared repository](https://github.com/edgard/.github) follows the
+same repository, label, Actions and default branch policies. It supplies
+[default community files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)
+for repositories without a local override, including private repositories.
+The five projects link shared contribution guidance and inherit the code of
+conduct. They retain local security policies, PR templates and issue forms.
+A local issue template directory replaces the entire shared set. The
 [bug report](../../../.github/ISSUE_TEMPLATE/01-bug.yml) and
 [feature request](../../../.github/ISSUE_TEMPLATE/02-feature.yml) apply
 `bug` and `enhancement` respectively. Create these labels before enabling
@@ -100,6 +106,14 @@ deploy the draft workflow before enabling immutability. It must verify the
 two archives and checksum file before publication. Keep the setting enabled
 when rolling forward. A workflow that uploads after publication would leave
 an incomplete release that cannot be repaired in place.
+
+Both release workflows use the pinned
+[attestation action](https://github.com/edgard/.github/blob/master/.github/actions/attest-release/action.yml)
+for build provenance and the source dependency SBOM. The exporter also signs
+the GHCR index by digest before promotion. Verify new publications using the
+[desktop instructions](https://github.com/edgard/routesmith/blob/master/docs/release.md)
+or the [exporter instructions](https://github.com/edgard/iperf3_exporter#installation).
+A successful Release Please run alone does not establish that assets were published.
 
 Pin actions to full commit SHAs before adding a repository. The default
 `GITHUB_TOKEN` is read-only and cannot create or approve pull requests.
