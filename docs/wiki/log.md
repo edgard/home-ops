@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Extend security and dependency coverage
+
+Updated [Renovate coverage](apps/selfhosted/renovate-operator.md),
+[CodeQL languages](architecture/validation.md) and the
+[exporter release environment](architecture/terraform.md#github-ownership).
+
 ## [2027-01-01] revision | Require dependency review on pull requests
 
 Documented the [four checks behind Quality Gate](architecture/validation.md)

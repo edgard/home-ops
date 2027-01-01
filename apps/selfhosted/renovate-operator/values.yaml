@@ -76,7 +76,7 @@ configMaps:
           - edgard/home-ops
           - repository: edgard/homepage
             requireConfig: optional
-            enabledManagers: [github-actions]
+            enabledManagers: [github-actions, pip_requirements]
             extends: &defaults
               - config:recommended
               - ":disableDependencyDashboard"
@@ -95,9 +95,14 @@ configMaps:
                 updateNotScheduled: false
           - repository: edgard/dotfiles
             requireConfig: optional
-            enabledManagers: [github-actions]
+            enabledManagers: [github-actions, "custom.regex"]
             extends: *defaults
             packageRules: *ci
+            customManagers:
+              - customType: regex
+                managerFilePatterns: [home/dot_pi/agent/modify_settings.json]
+                matchStrings: ['"npm:(?<depName>(?:@[\w.-]+/)?[\w.-]+)@(?<currentValue>\d+\.\d+\.\d+)"']
+                datasourceTemplate: npm
           - repository: edgard/iperf3_exporter
             requireConfig: optional
             enabledManagers: [github-actions, gomod, dockerfile, "custom.regex"]
@@ -139,6 +144,11 @@ configMaps:
               - matchManagers: [cargo]
                 matchUpdateTypes: [minor, patch]
                 groupName: Rust dependencies
+              # Pre-1.0 minor releases can break features in unrelated grouped updates.
+              - matchManagers: [cargo]
+                matchCurrentVersion: '/^0\./'
+                matchUpdateTypes: [minor]
+                groupName: null
             customManagers:
               - customType: regex
                 managerFilePatterns: [.github/workflows/release.yml, CONTRIBUTING.md]

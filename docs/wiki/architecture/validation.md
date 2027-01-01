@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `70ab5d54` and this revision.
+Status: current. Reviewed against: `93d29e55` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -66,7 +66,8 @@ vulnerabilities in runtime, development and unclassified dependencies.
 Quality Gate requires Format, Lint, Tests and Dependency Review to succeed.
 
 The [weekly CodeQL scan](../../../.github/workflows/codeql.yml) analyzes GitHub
-Actions and Python on the default branch. Maintainers can also run it manually
+Actions, JavaScript/TypeScript and Python on the default branch.
+Maintainers can also run it manually
 from the Actions tab. Each language reports separately to code scanning.
 CodeQL runs independently of the PR gate.
 
