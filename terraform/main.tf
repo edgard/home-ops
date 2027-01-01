@@ -56,7 +56,7 @@ provider "github" {
 provider "restful" {
   base_url      = "https://api.github.com"
   create_method = "PUT"
-  # These endpoints represent settings. Never send DELETE to a repository URL.
+  # Never send DELETE for a setting. Retire bindings with destroy = false.
   delete_method = "POST"
   security = {
     http = { token = { token = var.github_token } }

@@ -3,7 +3,7 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
-## [2027-01-01] revision | Manage GitHub Actions and secret scanning policies
+## [2027-01-01] revision | Manage GitHub Actions and check private reporting
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership)
 and [operator credentials](operations/secrets-maintenance.md) with fork

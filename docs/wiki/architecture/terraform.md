@@ -107,21 +107,22 @@ contributors. This approval lets CI run and is separate from PR review.
 See [GitHub's Actions permissions API](https://docs.github.com/en/rest/actions/permissions)
 for the two settings.
 
-The REST provider also manages generic secret detection. The pinned
-[GitHub provider](https://github.com/integrations/terraform-provider-github/blob/v6.13.0/github/resource_github_repository.go)
-declares the non-provider patterns field but omits it from repository reads
-and writes. Recheck that behavior before transferring ownership. Keep the
-REST patch limited to that field. [Validity checks](https://docs.github.com/en/code-security/concepts/secret-security/validity-checks)
-remain off in GitHub because they send detected credentials to issuers.
+The [repository resource](../../../terraform/github/repositories.tf) manages
+secret scanning and push protection. Keep generic secret patterns outside
+OpenTofu until GitHub supports them for this inventory. During adoption
+the [non-provider patterns API](https://github.blog/changelog/2024-07-23-enable-secret-scanning-for-non-provider-patterns-on-repositories-with-the-rest-api/)
+returned HTTP 200 but left the setting disabled. Verify the returned status
+and a fresh read before adding it. [Validity checks](https://docs.github.com/en/code-security/concepts/secret-security/validity-checks)
+remain off because they send detected credentials to issuers.
 OpenTofu checks private reporting on each repository. If the check fails,
 restore private reporting in GitHub so the security policy links work.
 
-When onboarding an existing repository, import the REST settings with
+When onboarding an existing repository, import both Actions settings with
 the [provider's JSON import IDs](https://github.com/magodo/terraform-provider-restful/blob/v0.26.0/docs/resources/resource.md#import-id).
 Use the endpoint path for both `id` and `path`. In `body`, select only the
-managed fields with null leaf values. The generic secret setting shares
-the repository URL. Never delete that endpoint. To retire a setting,
-remove its state binding without destroying the remote object.
+managed fields (`days` or `approval_policy`) with null values. To retire a
+setting, use a [removed block](https://opentofu.org/docs/language/resources/syntax/)
+with `destroy = false` and verify the plan only forgets that binding.
 
 For an existing repository, import its resources before applying policy changes.
 Check the full plan for imports only, then verify an empty plan. The repository
