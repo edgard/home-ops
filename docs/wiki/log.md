@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Link contributor and security guidance
+
+Updated the [Git workflow](agent-workflow.md#git-workflow) with the public
+contribution guide and the private vulnerability reporting policy.
+
 ## [2027-01-01] revision | Standardize issue labels and forms
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership)
