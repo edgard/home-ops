@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `f3781258` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -25,6 +25,10 @@ builds a new plan for that invocation and applies it without a prompt when
 changes exist. Its private temporary plan is removed on exit.
 
 ## GitHub ownership
+
+The [scheduled audit](../apps/selfhosted/github-drift.md) uses dedicated
+read-only credentials and this same state. Its targeted GitHub plan reports
+drift. Use the full operator plan to review changes before applying them.
 
 The [explicit inventory](../../../terraform/github/repositories.tf) owns
 repository settings, topics, default branches, secret scanning, push

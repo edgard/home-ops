@@ -1,7 +1,7 @@
 # Secrets maintenance and recovery
 
 Purpose: provision, rotate and recover credentials delivered through 1Password.
-Status: current. Reviewed against: `f3781258` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 ## Setup without cluster access
 
@@ -49,6 +49,10 @@ Kubernetes access. Then verify the affected application's login, request or
 backup operation. Direct reads otherwise run on a six-hour interval. Updating
 Grafana's persisted administrator account also requires the
 [Grafana procedure](../apps/platform-system/grafana.md#credentials-and-access).
+The [GitHub audit](../apps/selfhosted/github-drift.md#provision-before-deployment)
+uses its own read-only B2 and GitHub credentials in `github_drift`. After
+rotation verify a new Job before retiring the previous keys.
+
 For OpenTofu, install the GitHub CLI (`brew install gh`) and sign in with
 `gh auth login` if needed. Verify [repository access](../architecture/terraform.md#github-ownership)
 with `gh auth status` and run `task tf:plan` to verify backend and provider access.

@@ -103,6 +103,7 @@ The app pages describe dependencies and unusual behavior. Read the linked
 - [Changedetection](apps/selfhosted/changedetection.md)
 - [Doop](apps/selfhosted/doop.md)
 - [Echo](apps/selfhosted/echo.md)
+- [GitHub drift detection](apps/selfhosted/github-drift.md)
 - [Karakeep](apps/selfhosted/karakeep.md)
 - [Paperless](apps/selfhosted/paperless.md)
 - [Renovate](apps/selfhosted/renovate-operator.md)

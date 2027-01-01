@@ -35,7 +35,7 @@ def test_dependency_no_data_has_one_notification_owner(alert_config):
     (route,) = notifications["policies"][0]["routes"]
     assert route["mute_time_intervals"] == [notifications["muteTimes"][0]["name"]]
     names = []
-    for uid in ("backup-overdue", "argocd-application-state"):
+    for uid in ("backup-overdue", "argocd-application-state", "github-jobs-overdue"):
         rule, _ = rules[uid]
         assert rule["noDataState"] == "NoData"
         assert rule["execErrState"] == "Error"

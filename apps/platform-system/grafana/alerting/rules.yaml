@@ -166,6 +166,36 @@ groups:
                 label_move(overdue and expected, "cronjob", "instance")
                   and on() (last_over_time(up{job="kube-state-metrics"}[90s]) == 1)
           - *positive
+      - uid: github-jobs-overdue
+        title: GitHub maintenance overdue
+        condition: B
+        for: 15m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "Check the CronJob and its latest Job logs in selfhosted. Resolve drift manually."
+        data:
+          - refId: A
+            datasourceUid: metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: |
+                WITH (
+                  daily(cj) = label_set(vector(30h), "namespace", "selfhosted", "cronjob", cj),
+                  expected = daily("github-drift") or daily("renovate-home-ops"),
+                  by_job(q) = max by(namespace, cronjob) (q),
+                  success = by_job(default_rollup(kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="selfhosted"}[90s])),
+                  created = by_job(default_rollup(kube_cronjob_created{job="kube-state-metrics",namespace="selfhosted"}[90s])),
+                  suspend = by_job(default_rollup(kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="selfhosted"}[90s])),
+                  overdue = ((time() - (success or created) > bool expected) and (suspend == 0))
+                    or (expected * 0 + 1)
+                )
+                label_move(overdue, "cronjob", "instance")
+                  and on() (last_over_time(up{job="kube-state-metrics"}[90s]) == 1)
+          - *positive
       - uid: argocd-application-state
         title: Argo CD application needs attention
         condition: B
@@ -204,6 +234,7 @@ groups:
                     or app_expected("external-dns")
                     or app_expected("external-secrets")
                     or app_expected("flaresolverr")
+                    or app_expected("github-drift")
                     or app_expected("grafana")
                     or app_expected("homeassistant")
                     or app_expected("jellyfin")

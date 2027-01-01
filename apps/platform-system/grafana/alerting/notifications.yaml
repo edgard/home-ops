@@ -16,7 +16,7 @@ templates:
       {{- else if eq $rule "Monitoring scrape missing" -}}
       {{ if $firing }}🟡{{ else }}🟢{{ end }} <b>{{ $target }} · {{ if $firing }}Monitoring data missing{{ else }}Samples resumed{{ end }}</b>
       {{ if $firing }}Check the VictoriaMetrics scrape for {{ else }}Fresh samples received from {{ end }}{{ .Labels.job | printf "%.60s" | html }}.
-      {{- else if or (eq $rule "Backup overdue") (eq $rule "Argo CD application needs attention") -}}
+      {{- else if or (eq $rule "Backup overdue") (eq $rule "Argo CD application needs attention") (eq $rule "GitHub maintenance overdue") -}}
       {{ if $firing }}🔴{{ else }}🟢{{ end }} <b>{{ $target }} · {{ if $firing }}{{ $rule | html }}{{ else }}Alert cleared{{ end }}</b>
       {{ if $firing }}{{ .Annotations.summary | printf "%.120s" | html }}{{ end }}
       {{- else if or (eq $rule "DatasourceNoData") (eq $rule "DatasourceError") -}}
@@ -76,5 +76,5 @@ policies:
       - receiver: Telegram
         object_matchers:
           - [alertname, "=", DatasourceNoData]
-          - [rulename, "=~", "Backup overdue|Argo CD application needs attention"]
+          - [rulename, "=~", "Backup overdue|Argo CD application needs attention|GitHub maintenance overdue"]
         mute_time_intervals: [shared-scrape-no-data]

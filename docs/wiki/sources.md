@@ -1,7 +1,7 @@
 # Source catalog
 
 Purpose: locate the evidence used to build and maintain this wiki.
-Status: current. Reviewed against: `bed1d3ee` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 The immutable starting snapshot is Git commit
 [`2b1488a2`](https://github.com/edgard/home-ops/tree/2b1488a25dc2af9e6c4d35c0960cba3306b6ec7b).
@@ -21,6 +21,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | Backup and offsite replication | [Velero, VersityGW and Kopia jobs](../../apps/backup-system) | [Backup architecture](architecture/backup-recovery.md), [recovery runbook](operations/velero-recovery.md) |
 | Bootstrap and operations | [Ansible](../../ansible) and [Taskfile](../../Taskfile.yaml) | [Talos](architecture/talos-bootstrap.md), [recovery](architecture/backup-recovery.md) |
 | Secrets and CLI inputs | [CLI scope files](../../ansible/roles/cli_secrets/files), [1Password store](../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml), [platform tasks](../../ansible/roles/platform/tasks) | [Secrets](architecture/secrets.md), [maintenance](operations/secrets-maintenance.md) |
+| GitHub policy audit | [Scheduled checks](../../apps/selfhosted/github-drift) | [GitHub drift detection](apps/selfhosted/github-drift.md) |
 | External infrastructure | [Terraform](../../terraform) and [provider lock](../../terraform/.terraform.lock.hcl) | [Terraform](architecture/terraform.md) |
 | Enforced contracts | [Test guide](../../validation/README.md), [Python metadata](../../pyproject.toml), [Python lock](../../uv.lock), [native adapters and safety checks](../../validation), and [CI](../../.github/workflows/ci.yml) | [Validation](architecture/validation.md) |
 | Dependency maintenance | [Renovate configuration](../../.renovaterc.json5) and [CronJob configuration](../../apps/selfhosted/renovate-operator/values.yaml) | [Renovate](apps/selfhosted/renovate-operator.md), [Talos installer](decisions/talos-image-factory.md) |

@@ -1,0 +1,78 @@
+---
+global:
+  createDefaultServiceAccount: false
+
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsUser: 12022
+    runAsGroup: 12022
+    runAsNonRoot: true
+    fsGroup: 12022
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  audit:
+    forceRename: github-drift
+    type: cronjob
+    cronjob:
+      schedule: "23 7 * * *"
+      timeZone: Europe/Warsaw
+      concurrencyPolicy: Forbid
+      startingDeadlineSeconds: 10800
+      activeDeadlineSeconds: 1800
+      backoffLimit: 0
+    initContainers:
+      source:
+        image:
+          repository: ghcr.io/opentofu/opentofu
+          tag: 1.13.14
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            cp /usr/local/bin/tofu /work/tofu
+            git clone --quiet --depth 1 --no-tags --branch master https://github.com/edgard/home-ops.git /work/home-ops
+            git -C /work/home-ops rev-parse HEAD
+        env: &work
+          HOME: /work
+          TMPDIR: /work
+        securityContext: &security
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+    containers:
+      audit:
+        image:
+          repository: python
+          tag: 3.15-alpine
+        command:
+          - python
+          - -IBu
+          - /scripts/audit.py
+        env: *work
+        envFrom:
+          - secretRef:
+              name: github-drift
+        securityContext: *security
+
+persistence:
+  work:
+    type: emptyDir
+    globalMounts:
+      - path: /work
+  scripts:
+    type: configMap
+    name: github-drift
+    globalMounts:
+      - path: /scripts
+        readOnly: true
+  renovate:
+    type: configMap
+    name: renovate-operator
+    globalMounts:
+      - path: /renovate
+        readOnly: true

@@ -1,7 +1,7 @@
 # Uptime and cluster monitoring
 
 Purpose: operate the in-cluster Grafana dashboards, probes and production alerts.
-Status: current. Reviewed against: `5b437562` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 Grafana sends notifications through [Telegram](../apps/platform-system/grafana.md#dashboards-and-notifications) and hosts the [Service uptime](https://grafana.edgard.org/d/uptime/service-uptime) dashboard. All three dashboards require sign-in. Monitoring and notification delivery depend on the single
 node and working internet access.
@@ -25,7 +25,14 @@ the root Application and allows initial enrollment and an intentional
 controller scale-down during a restore. The scrape rule owns controller and
 kube-state-metrics outage notifications. During those outages Grafana shows
 No Data for dependent rules and suppresses their duplicate No Data notifications.
-A fresh CronJob suspension report keeps that job quiet during maintenance.
+A fresh suspension report keeps backup jobs quiet during maintenance.
+
+The [GitHub maintenance alert](../../../apps/platform-system/grafana/alerting/rules.yaml)
+covers the [drift audit](../apps/selfhosted/github-drift.md) and
+[Renovate](../apps/selfhosted/renovate-operator.md). Missing or suspended
+jobs and overdue successes are actionable. A new job gets one run window
+from creation. Inspect the latest scheduled Job in `selfhosted` and its logs.
+The alert tracks successful schedules, so it can arrive hours after a failure.
 
 For the B2 mirror, check both the last successful Job and the age of
 `home_ops_b2_snapshot_timestamp_seconds`. A retry can publish older data.

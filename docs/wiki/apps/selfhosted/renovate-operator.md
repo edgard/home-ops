@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: one self-hosted Renovate CronJob maintains dependencies across five public repositories.
-Status: current. Reviewed against: `93d29e55` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 ## Dependencies
 
@@ -22,6 +22,8 @@ branches and PRs. The next Job can recreate its local state.
 
 The runner connects to GitHub and the upstream package registries. Inspect
 the CronJob's last successful time and its Job logs to diagnose missed updates.
+The [GitHub audit](github-drift.md) mounts this application's ConfigMap by
+name to check the repository list. Grafana alerts on overdue runs.
 
 ## Operational note
 

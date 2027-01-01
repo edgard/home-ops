@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Audit GitHub configuration drift
+
+Added the [read-only audit](apps/selfhosted/github-drift.md), dedicated
+credential setup, operator verification and [CronJob monitoring](architecture/uptime.md)
+for the audit and Renovate. Linked the shared OpenTofu state boundary.
+
 ## [2027-01-01] revision | Manage GitHub Actions and check private reporting
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership)
