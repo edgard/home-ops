@@ -1,3 +1,11 @@
+variable "github_token" {
+  description = "GitHub CLI token for repository policy endpoints"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  nullable    = false
+}
+
 variable "cloudflare_api_token" {
   description = "Cloudflare API token"
   type        = string

@@ -1,14 +1,18 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `6bda3064` and this revision.
+Status: current. Reviewed against: `f3781258` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
 resources. `task tf:plan` and `task tf:apply` use `op run` for backend,
 Cloudflare and Tailscale credentials from the 1Password Homelab vault.
-The GitHub provider uses the signed-in GitHub CLI. Check `gh auth status`
+Both GitHub providers use the signed-in GitHub CLI. Check `gh auth status`
 and confirm the active account has admin access to the managed repositories.
+Use OpenTofu 1.11 or newer. The [scoped command](../../../ansible/roles/cli_secrets/files/scoped.py)
+passes the CLI token to the REST provider through a sensitive
+[ephemeral variable](../../../terraform/variables.tf) for plan and apply.
+OpenTofu omits that variable from saved plans and state.
 Credential variables are sensitive. The
 root module accepts the zone ID as a nonsensitive input and marks it sensitive
 when passing it to the Cloudflare module. OpenTofu masks sensitive attributes
@@ -96,6 +100,29 @@ Automation that opens PRs needs a separate credential. Dependabot alerts
 are enabled while automatic security update PRs stay off. GitHub generates
 the [dependency graph when alerts are enabled](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts).
 
+The [additional policies](../../../terraform/github/policies.tf) keep
+Actions logs and artifacts for 90 days by default. Review changes from
+external forks before approving their workflow runs, including repeat
+contributors. This approval lets CI run and is separate from PR review.
+See [GitHub's Actions permissions API](https://docs.github.com/en/rest/actions/permissions)
+for the two settings.
+
+The REST provider also manages generic secret detection. The pinned
+[GitHub provider](https://github.com/integrations/terraform-provider-github/blob/v6.13.0/github/resource_github_repository.go)
+declares the non-provider patterns field but omits it from repository reads
+and writes. Recheck that behavior before transferring ownership. Keep the
+REST patch limited to that field. [Validity checks](https://docs.github.com/en/code-security/concepts/secret-security/validity-checks)
+remain off in GitHub because they send detected credentials to issuers.
+OpenTofu checks private reporting on each repository. If the check fails,
+restore private reporting in GitHub so the security policy links work.
+
+When onboarding an existing repository, import the REST settings with
+the [provider's JSON import IDs](https://github.com/magodo/terraform-provider-restful/blob/v0.26.0/docs/resources/resource.md#import-id).
+Use the endpoint path for both `id` and `path`. In `body`, select only the
+managed fields with null leaf values. The generic secret setting shares
+the repository URL. Never delete that endpoint. To retire a setting,
+remove its state binding without destroying the remote object.
+
 For an existing repository, import its resources before applying policy changes.
 Check the full plan for imports only, then verify an empty plan. The repository
 resource blocks destruction while its lifecycle rule is present. Use an up-to-date
@@ -128,6 +155,7 @@ for unexpected writes to unchanged records, as seen in the earlier
 - [Maintenance runbook](../operations/secrets-maintenance.md)
 - [Terraform root module](../../../terraform/main.tf)
 - [GitHub module](../../../terraform/github/main.tf) and [provider authentication](https://registry.terraform.io/providers/integrations/github/latest/docs#github-cli-authentication)
+- [Repository policy endpoints](../../../terraform/github/policies.tf)
 - [Provider lock](../../../terraform/.terraform.lock.hcl)
 - [Renovate update rules](../../../.renovaterc.json5)
 - [Cloudflare provider source](../../../terraform/cloudflare/main.tf) and [DNS records](../../../terraform/cloudflare/dns.tf)
