@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `aceee851` and this revision.
+Status: current. Reviewed against: `bed1d3ee` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -72,6 +72,16 @@ index; wiki pages guide navigation, while current configuration and tests
 settle current facts.
 
 ### OpenSpec
+
+Codex and Pi share the [OpenSpec skills](../../.agents/skills) checked into
+this repository. Keep the `openspec` CLI on your PATH. A fresh checkout needs
+no global skills or initialization. Use `$openspec` in Codex or
+`/skill:openspec` in Pi after trusting the checkout.
+
+After upgrading the CLI, preview changes with `openspec update --dry-run`.
+Run `openspec update` to refresh the skills and review the diff before
+committing. To regenerate the shared set explicitly, run
+`openspec init --scope project --tools codex,pi --profile core` at the repo root.
 
 When planning with OpenSpec, read the relevant pages from the [wiki index](index.md)
 and name any affected pages in the change's tasks. During implementation, update
@@ -205,6 +215,7 @@ to force-push, use `--force-with-lease` on a feature branch.
 - [pytest configuration](../../pyproject.toml) defines the serial offline test suite.
 - [Pull request workflow](../../.github/workflows/ci.yml) defines the CI jobs.
 - [Pull request template](../../.github/pull_request_template.md) prompts for wiki impact.
+- [OpenSpec configuration](../../openspec/config.yaml) sets project scope. The [tool list](../../.agents/skills/.openspec-target) identifies the agents sharing the skills.
 - [OpenSpec guide for existing projects](https://github.com/Fission-AI/OpenSpec/blob/main/docs/existing-projects.md) explains how archived changes update the main specs.
 - [ApplicationSet](../../argocd/appsets/apps.appset.yaml) defines app discovery.
 - [VictoriaMetrics scrapes](../../apps/platform-system/victoria-metrics/manifests/victoria-metrics-scrape.configmap.jsonnet) define application Service discovery and explicit infrastructure probes.
