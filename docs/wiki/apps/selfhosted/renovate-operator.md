@@ -1,15 +1,16 @@
 # Renovate
 
-Purpose: a self-hosted Renovate CronJob creates dependency updates for this repository.
-Status: current. Reviewed against: `422cf59e` and this revision.
+Purpose: one self-hosted Renovate CronJob maintains dependencies across five public repositories.
+Status: current. Reviewed against: `58b299b7` and this revision.
 
 ## Dependencies
 
 The application retains the Argo CD release name `renovate-operator`.
 Its app-template chart renders the `renovate-home-ops` CronJob in `selfhosted`.
-Each Job runs Renovate against `edgard/home-ops` with the existing GitHub
-credential supplied by the ExternalSecret. Kubernetes schedules runs in
-Europe/Warsaw and prevents overlapping scheduled Jobs.
+Each Job reads the [repository list and shared settings](../../../../apps/selfhosted/renovate-operator/values.yaml)
+from a read-only ConfigMap at `/config/renovate.yaml`. The ExternalSecret supplies
+the GitHub credential. Kubernetes schedules runs in Europe/Warsaw and prevents
+overlapping scheduled Jobs.
 
 ## Data and recovery
 
@@ -25,6 +26,27 @@ the CronJob's last successful time and its Job logs to diagnose missed updates.
 ## Operational note
 
 Review generated PR behavior and credentials after changing the runner.
+
+Autodiscovery and onboarding are disabled. The runner requires the existing
+home-ops configuration. The other four repositories use the mounted settings
+without needing a local file. All five use SHA-pinned actions, rebase stale
+branches and submit updates through the required Quality Gate.
+
+| Repository | Update policy |
+|---|---|
+| home-ops | The repository rules below govern infrastructure, CI and lockfiles. |
+| dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors manually. |
+| iperf3_exporter | Group direct Go module minor and patch updates for automerge. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
+| routesmith | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. The PR workflow checks formatting and metadata only. |
+
+Routine automerge branches use Tuesday through Sunday. The shared tool
+rules cover the exporter's `govulncheck` command, the lint version in its
+README and the Rust toolchain in both the release workflow and contributor
+guide. When adding a repository, check the bot's access and validate the
+rendered config with the pinned image. Use `--dry-run=lookup` to check
+repository discovery and dependency lookups without creating PRs.
+
+## Home-ops policy
 
 The [repository Renovate configuration](../../../../.renovaterc.json5) combines
 built-in managers for Actions, Python project metadata/uv locks, Ansible
@@ -99,6 +121,9 @@ defines the upstream compatibility boundary.
 ## Sources
 
 - [Repository Renovate configuration](../../../../.renovaterc.json5)
+- [Exporter PR workflow](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/ci.yml)
+- [Routesmith PR workflow](https://github.com/edgard/routesmith/blob/master/.github/workflows/ci.yml)
+- [Renovate self-hosted settings](https://docs.renovatebot.com/self-hosted-configuration/#requireconfig) describe how the runner processes repositories without a local file.
 - [CI toolchain](../../../../.github/actions/setup-toolchain/action.yml)
 - [Taskfile interpreter default](../../../../Taskfile.yaml)
 - [Python project metadata](../../../../pyproject.toml)
