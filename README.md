@@ -21,7 +21,9 @@ Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [1Passw
 
 ## Contribute
 
-Read [AGENTS.md](AGENTS.md) for the pull request workflow. After installing the [local tools](docs/wiki/agent-workflow.md#local-setup), use these commands to set up the checkout, list tasks and validate a change.
+See the [contribution guide](CONTRIBUTING.md) for the pull request workflow and the [security policy](SECURITY.md) for private reports.
+
+After installing the [local tools](docs/wiki/agent-workflow.md#local-setup), use these commands to set up the checkout, list tasks and validate a change.
 
 ```sh
 task deps

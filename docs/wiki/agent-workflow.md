@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `332cfdfe` and this revision.
+Status: current. Reviewed against: `4f860694` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -206,6 +206,10 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 - s6-overlay: run as root + SETUID/SETGID; ports <1024: +NET_BIND_SERVICE
 
 ## Git Workflow
+
+The [contribution guide](../../CONTRIBUTING.md) covers public issues and
+pull requests. Follow the [security policy](../../SECURITY.md) to report
+suspected vulnerabilities privately.
 
 Branch from `master` and submit changes through a pull request. If you need
 to force-push, use `--force-with-lease` on a feature branch.
