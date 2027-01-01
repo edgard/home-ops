@@ -33,8 +33,10 @@ CLI. Offline credential checks use synthetic inputs. Kubernetes validation downl
 providers in a temporary directory with the backend disabled and the committed
 provider lock read-only.
 
-CI keeps Format, Lint, Tests, and Quality Gate. All profiles synchronize the same
-Python lock; only Lint installs go-jsonnet, Ansible collections and Kubernetes validators.
+CI runs Format, Lint, Tests and Dependency Review before Quality Gate. The
+first three jobs synchronize the same Python lock. Dependency Review uses
+GitHub's dependency graph. Only Lint installs go-jsonnet, Ansible collections
+and Kubernetes validators.
 Format also needs OpenTofu for formatting. Tests needs no operator CLI, native
 Kubernetes CLI, collection installation, credentials, or live services. JUnit
 results are retained even on failure; Quality Gate requires every job to succeed.

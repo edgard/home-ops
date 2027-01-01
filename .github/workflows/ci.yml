@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set Up Toolchain
         uses: ./.github/actions/setup-toolchain
@@ -39,6 +41,8 @@ jobs:
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set Up Toolchain
         uses: ./.github/actions/setup-toolchain
@@ -55,6 +59,8 @@ jobs:
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set Up Toolchain
         uses: ./.github/actions/setup-toolchain
@@ -86,6 +92,16 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-scopes: runtime, development, unknown
+          retry-on-snapshot-warnings: true
+
   quality-gate:
     name: Quality Gate
     runs-on: ubuntu-latest
@@ -94,6 +110,7 @@ jobs:
       - format
       - lint
       - tests
+      - dependency-review
     if: ${{ always() }}
     steps:
       - name: Check Job Results

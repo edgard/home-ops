@@ -185,6 +185,7 @@ def check_inputs(documents, manifests):
         meta = doc["metadata"]
         ns = meta.get("namespace", ns)
         name, kind = meta["name"], doc["kind"]
+        api_group = doc["apiVersion"].rpartition("/")[0]
         if (pod := pod_spec(doc)) is not None:
             pods.append((ns, app, doc, pod))
         if kind in ("ConfigMap", "Secret"):
@@ -201,13 +202,13 @@ def check_inputs(documents, manifests):
                     raise SourceError(f"Duplicate delivery: {ns}/{name}")
                 merges[ns, kind, name] = keys
                 continue
-        elif kind == "Certificate" and doc["apiVersion"].startswith("cert-manager.io/"):
+        elif kind == "Certificate" and api_group == "cert-manager.io":
             name, kind, keys = (
                 doc["spec"]["secretName"],
                 "Secret",
                 {"tls.crt", "tls.key"},
             )
-        elif kind == "ServiceAccount" and doc["apiVersion"].startswith("talos.dev/"):
+        elif kind == "ServiceAccount" and api_group == "talos.dev":
             kind, keys = "Secret", {"talosconfig"}
         elif (ns, kind, name) == ("argocd", "Job", "argocd-redis-secret-init"):
             if pod["containers"][0].get("command") != [

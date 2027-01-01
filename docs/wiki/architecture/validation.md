@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `1a2a504e` and this revision.
+Status: current. Reviewed against: `70ab5d54` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -56,15 +56,19 @@ snapshots, mutation matrices, or tests of the test harness. Broad workload-secur
 route-coverage, startup/probe, and app feature/API assertions are no longer part
 of the permanent gate; configured safeguards remain in manifests and review.
 
-CI preserves Format, Lint, Tests, and Quality Gate. Lint installs Kubernetes tools
+The [PR workflow](../../../.github/workflows/ci.yml) runs with read-only
+repository access. Checkouts leave no stored Git credentials. Lint installs Kubernetes tools
 and Ansible collections. Tests performs locked Python synchronization without
 collections or native/operator CLIs. Format still needs OpenTofu for formatting.
 CI uploads available JUnit results after the Tests job, including on failure.
-Quality Gate requires Format, Lint and Tests to succeed.
+Dependency Review checks GitHub's dependency graph for newly introduced
+vulnerabilities in runtime, development and unclassified dependencies.
+Quality Gate requires Format, Lint, Tests and Dependency Review to succeed.
 
 The [weekly CodeQL scan](../../../.github/workflows/codeql.yml) analyzes GitHub
-Actions and Python on the default branch. Each language reports separately
-to code scanning. The scheduled scan runs independently of the PR gate.
+Actions and Python on the default branch. Maintainers can also run it manually
+from the Actions tab. Each language reports separately to code scanning.
+CodeQL runs independently of the PR gate.
 
 If Ansible Galaxy returns HTTP 5xx, the [CI toolchain](../../../.github/actions/setup-toolchain/action.yml)
 installs `kubernetes.core` from the commit behind its signed upstream tag.
