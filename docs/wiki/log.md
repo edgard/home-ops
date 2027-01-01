@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Check PR titles, workflows and CodeQL results
+
+Updated [validation](architecture/validation.md), [GitHub ownership](architecture/terraform.md#github-ownership)
+and the [Git workflow](agent-workflow.md#git-workflow) for the new CI checks,
+community guidance and rollout of CodeQL merge protection.
+
 ## [2027-01-01] revision | Manage GitHub Actions and check private reporting
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership)

@@ -58,9 +58,11 @@ runs:
 
     - name: Set Up Project Dependencies
       shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
       run: |
         uv sync --locked --python python
-        if [ "${{ inputs.profile }}" = lint ]; then
+        if [ "$PROFILE" = lint ]; then
           galaxy=(.venv/bin/ansible-galaxy collection install -p .ansible/collections)
           log=$(mktemp)
           trap 'rm -f "$log"' EXIT
@@ -96,7 +98,6 @@ runs:
         awk '$2 == "vmalert-tool-prod"' sums | sha256sum --check --status
         ./vmalert-tool-prod -version 2>&1 | grep -F -- "tags-$version-"
         install -m 755 vmalert-tool-prod "$RUNNER_TEMP/vmalert-tool"
-        echo "VMALERT_TOOL=$RUNNER_TEMP/vmalert-tool" >> "$GITHUB_ENV"
 
     - name: Set Up pluto
       if: ${{ inputs.profile == 'lint' }}

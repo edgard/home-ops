@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `93d29e55` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -63,13 +63,16 @@ collections or native/operator CLIs. Format still needs OpenTofu for formatting.
 CI uploads available JUnit results after the Tests job, including on failure.
 Dependency Review checks GitHub's dependency graph for newly introduced
 vulnerabilities in runtime, development and unclassified dependencies.
-Quality Gate requires Format, Lint, Tests and Dependency Review to succeed.
+The [title and workflow checks](../../../CONTRIBUTING.md#check-workflows)
+validate the proposed squash title, lint workflow syntax and embedded shell
+scripts, and run offline zizmor on workflows and local actions. Medium and
+high findings block the job. Editing a PR reruns the checks.
+Quality Gate requires this job, Format, Lint, Tests and Dependency Review.
 
-The [weekly CodeQL scan](../../../.github/workflows/codeql.yml) analyzes GitHub
-Actions, JavaScript/TypeScript and Python on the default branch.
-Maintainers can also run it manually
-from the Actions tab. Each language reports separately to code scanning.
-CodeQL runs independently of the PR gate.
+[CodeQL](../../../.github/workflows/codeql.yml) analyzes Actions, JavaScript/TypeScript
+and Python on pull requests targeting `master`, weekly and on manual request.
+The [default branch ruleset](terraform.md#github-ownership) evaluates CodeQL
+results separately from Quality Gate.
 
 If Ansible Galaxy returns HTTP 5xx, the [CI toolchain](../../../.github/actions/setup-toolchain/action.yml)
 installs `kubernetes.core` from the commit behind its signed upstream tag.

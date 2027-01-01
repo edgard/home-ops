@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `4f860694` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -208,7 +208,9 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 ## Git Workflow
 
 The [contribution guide](../../CONTRIBUTING.md) covers public issues and
-pull requests. Follow the [security policy](../../SECURITY.md) to report
+pull requests. Use a Conventional Commit PR title for the squash commit.
+The [code of conduct](../../CODE_OF_CONDUCT.md) applies to project discussions.
+Follow the [security policy](../../SECURITY.md) to report
 suspected vulnerabilities privately.
 
 Branch from `master` and submit changes through a pull request. If you need
