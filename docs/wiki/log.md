@@ -3,6 +3,12 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Adopt existing GitHub settings
+
+Documented [GitHub ownership in the shared OpenTofu state](architecture/terraform.md#github-ownership)
+and the [GitHub CLI session](operations/secrets-maintenance.md#operator-commands-and-ordinary-rotations)
+used alongside the existing 1Password scope.
+
 ## [2027-01-01] review | January semantic review
 
 Compared linked source changes through `bed1d3ee` with the wiki. Checked

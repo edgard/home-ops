@@ -7,6 +7,10 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "5.30.0"
     }
+    github = {
+      source  = "integrations/github"
+      version = "6.13.0"
+    }
     tailscale = {
       source  = "tailscale/tailscale"
       version = "0.30.0"
@@ -39,4 +43,12 @@ module "cloudflare" {
 
   # DNS resources store the zone ID as a sensitive attribute in state.
   zone_id = sensitive(var.cloudflare_zone_id)
+}
+
+provider "github" {
+  owner = "edgard"
+}
+
+module "github" {
+  source = "./github"
 }

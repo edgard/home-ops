@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `bed1d3ee` and this revision.
+Status: current. Reviewed against: `332cfdfe` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -98,7 +98,7 @@ facts.
 apps/<category>/<app>/{app.yaml,values.yaml,manifests/}
 argocd/appsets/          # Auto-discovers apps/*/*/app.yaml
 ansible/                 # Local orchestration, inventory, roles, role defaults, and Talos bootstrap inputs
-terraform/               # Cloudflare/Tailscale infra
+terraform/               # Cloudflare, Tailscale and GitHub
 ```
 
 ## Conventions
@@ -196,6 +196,7 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 - 1Password stores values in the Homelab vault. ESO uses a read-only service account. Operators sign in to the CLI to resolve bootstrap and Terraform inputs.
 - The Backblaze B2 S3-compatible backend receives credentials through the Terraform scope.
 - Cloudflare: DNS management
+- GitHub: [public repository settings](architecture/terraform.md#github-ownership) through OpenTofu
 - Tailscale: VPN networking (192.168.1.0/24)
 
 ## Gotchas
