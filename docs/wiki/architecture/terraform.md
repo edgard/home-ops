@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `73a93047` and this revision.
+Status: current. Reviewed against: `6bda3064` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -28,8 +28,24 @@ protection and the existing Pages site. The module also manages the declared
 [rulesets](../../../terraform/github/rulesets.tf), [Actions permissions and
 Dependabot settings](../../../terraform/github/settings.tf), and
 [deployment environments and branch policies](../../../terraform/github/deployments.tf).
-Workflows, secret values, app installations, labels and settings outside these
+Workflows, secret values, app installations and settings outside these
 resources remain independently managed.
+
+OpenTofu manages the [nine common issue labels](../../../terraform/github/labels.tf)
+individually. Project labels such as `renovate/manual-review` and the exporter's
+`autorelease: pending` stay under local control. Before extending the inventory,
+import each existing common label into
+`module.github.github_issue_label.common["repository:name"]` using the same
+`repository:name` as its import ID. Verify an empty plan before changing
+metadata. The lifecycle rule blocks deletion while the resource is configured.
+
+Each repository keeps its issue forms on the default branch. The
+[bug report](../../../.github/ISSUE_TEMPLATE/01-bug.yml) and
+[feature request](../../../.github/ISSUE_TEMPLATE/02-feature.yml) apply
+`bug` and `enhancement` respectively. Create these labels before enabling
+the forms. Keep blank issues available and point the
+[private reporting link](../../../.github/ISSUE_TEMPLATE/config.yml) at
+the repository's own security advisory form.
 
 The [default branch ruleset](../../../terraform/github/rulesets.tf) applies
 to every repository in the inventory, including administrators. It blocks
