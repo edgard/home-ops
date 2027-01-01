@@ -7,7 +7,15 @@ Search [existing issues](https://github.com/edgard/home-ops/issues) first. Use t
 for public feedback. For a suspected vulnerability, follow the
 [security policy](SECURITY.md) and report it privately.
 
+Follow the [code of conduct](CODE_OF_CONDUCT.md) in project discussions.
+
 ## Open a pull request
+
+Use a [Conventional Commit](https://www.conventionalcommits.org/) title such as
+`fix(api): handle missing inputs` or `docs: explain setup`. The title becomes the
+squash commit subject. Choose `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+`refactor`, `revert`, `style` or `test`. A scope is optional. Put `!` before
+the colon for a breaking change. CI checks the title again after edits.
 
 Work on a branch based on `master`. Keep the change focused, explain why
 it helps and link any related issue. Open the PR against `master`. In the PR
@@ -35,3 +43,10 @@ checks and when to keep a permanent test.
 Update affected [wiki pages](docs/wiki/AGENTS.md) in the same PR and list the
 pages you reviewed. Explain how to verify infrastructure changes without
 requiring access to the live cluster. Flag any storage or recovery impact.
+
+## Check workflows
+
+Run `actionlint -shellcheck shellcheck` and
+`zizmor --offline --min-severity medium .github` from the repository root.
+Quality Gate requires both checks. The [PR workflow](.github/workflows/ci.yml)
+pins the tool images by digest.

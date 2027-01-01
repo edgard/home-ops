@@ -24,6 +24,14 @@ resource "github_repository_ruleset" "default" {
       required_review_thread_resolution = true
     }
 
+    required_code_scanning {
+      required_code_scanning_tool {
+        tool                      = "CodeQL"
+        alerts_threshold          = "errors"
+        security_alerts_threshold = "high_or_higher"
+      }
+    }
+
     required_status_checks {
       strict_required_status_checks_policy = true
 

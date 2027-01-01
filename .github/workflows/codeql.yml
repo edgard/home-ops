@@ -1,7 +1,10 @@
 ---
-name: Weekly CodeQL
+name: CodeQL
 
 on:
+  pull_request:
+    branches:
+      - master
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * 2"
@@ -9,6 +12,10 @@ on:
 permissions:
   contents: read
   security-events: write
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   analyze:

@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `f3781258` and this revision.
+Status: current. Reviewed against: `3bb028db` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -57,6 +57,14 @@ deletion and force pushes and requires linear history. Changes go through
 an up-to-date pull request with all review conversations resolved. No
 approving review is required. Only squash merges are allowed, with the PR
 title and an empty commit body by default. Auto-merge is available per PR.
+
+The same ruleset requires CodeQL results. It blocks new security findings
+rated high or critical and other findings rated as errors. Before applying
+this rule, merge the relevant scanning workflows, verify default-branch
+analyses and check that a PR reports CodeQL results for each repository.
+Refresh older PR branches so that they run the new checks. See
+[GitHub’s merge protection guidance](https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection)
+for how GitHub evaluates findings in changed lines.
 
 Before adding a repository, verify that GitHub Actions reports a single
 `Quality Gate` check on every pull request. Each repository's workflow
