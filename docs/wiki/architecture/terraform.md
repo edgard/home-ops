@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `23e2c76d` and this revision.
+Status: current. Reviewed against: `218c077c` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -35,13 +35,16 @@ Dependabot settings](../../../terraform/github/settings.tf), and
 Workflows, secret values, app installations and settings outside these
 resources remain independently managed.
 
-OpenTofu manages the [nine common issue labels](../../../terraform/github/labels.tf)
-individually. Project labels such as `renovate/manual-review` and the exporter's
-`autorelease: pending` stay under local control. Before extending the inventory,
-import each existing common label into
-`module.github.github_issue_label.common["repository:name"]` using the same
-`repository:name` as its import ID. Verify an empty plan before changing
-metadata. The lifecycle rule blocks deletion while the resource is configured.
+OpenTofu manages the [common and project-specific issue labels](../../../terraform/github/labels.tf)
+individually. Project labels include accessibility in the shared repository,
+manual review in home-ops and the exporter's dependency and Release Please
+labels. Preserve the existing repository, name, color and description when
+adopting a label. Import existing labels into
+`module.github.github_issue_label.common["repository:name"]` or
+`module.github.github_issue_label.project["repository:name"]` using
+`repository:name` as the import ID. Only the first colon separates the
+repository and name. Verify an empty plan before changing metadata.
+The lifecycle rules protect managed labels from deletion.
 
 The public [shared repository](https://github.com/edgard/.github) follows the
 same repository, label, Actions and default branch policies. It supplies
@@ -93,14 +96,17 @@ Routesmith and iperf3_exporter create version tags such as `v1.2.3`,
 `1.2.3` and `v1.2.3-rc.1`, then blocks updates and deletion. Publish a
 new version to correct a release.
 
-Manage [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+Enable [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
 in GitHub separately from the OpenTofu tag rules. The setting protects
 future publications. Existing releases retain their original status.
+The [policy checks](../../../terraform/github/policies.tf) stop a plan when
+either release repository has immutability disabled. Restore the setting in
+GitHub before proceeding. The check uses the same inventory as tag protection.
 Verify it with `gh api repos/edgard/REPO/immutable-releases --jq .enabled`,
 substituting the repository name.
 
 [Routesmith](https://github.com/edgard/routesmith/blob/master/docs/release.md#review-and-publish)
-requires manual review of its six draft assets. For the
+requires manual review of its installers, checksum manifest and signature bundle. For the
 [exporter](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/release.yml),
 deploy the draft workflow before enabling immutability. It must verify the
 two archives and checksum file before publication. Keep the setting enabled
@@ -136,6 +142,12 @@ the [non-provider patterns API](https://github.blog/changelog/2024-07-23-enable-
 returned HTTP 200 but left the setting disabled. Verify the returned status
 and a fresh read before adding it. [Validity checks](https://docs.github.com/en/code-security/concepts/secret-security/validity-checks)
 remain off because they send detected credentials to issuers.
+OpenTofu checks GitHub's CodeQL default setup for each repository. It requires
+the listed languages in dotfiles, homepage and iperf3_exporter, allowing
+additional languages. The shared repository, home-ops and Routesmith use
+[advanced workflows](validation.md) and must keep default setup disabled.
+Confirm actual scan results separately after workflow changes.
+
 OpenTofu checks private reporting on each repository. If the check fails,
 restore private reporting in GitHub so the security policy links work.
 

@@ -25,7 +25,7 @@ runs:
         esac
 
     - name: Set Up Task
-      uses: edgard/.github/.github/actions/setup-task@d3de909714bddce55395f02770b5c0fd69871997 # master
+      uses: edgard/.github/.github/actions/setup-task@b1674931983a53bc6115d69407801f4a087d8391 # master
 
     - name: Set Up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

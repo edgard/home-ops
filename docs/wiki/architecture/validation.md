@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `23e2c76d` and this revision.
+Status: current. Reviewed against: `218c077c` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -71,11 +71,15 @@ The [shared checks](https://github.com/edgard/.github/blob/master/.github/workfl
 run against the caller's checkout without inherited secrets. Quality Gate
 requires their combined result alongside Format, Lint and Tests. The
 [toolchain](../../../.github/actions/setup-toolchain/action.yml) uses the same
-shared revision for Task setup. Update both references together. A local
+shared revision for Task setup. Update all shared pins together, including CodeQL. A local
 `task setup` runs the existing dependency installation.
 
 [CodeQL](../../../.github/workflows/codeql.yml) analyzes Actions, JavaScript/TypeScript
-and Python on pull requests targeting `master`, weekly and on manual request.
+and Python on pull requests targeting `master`, pushes to `master`, weekly
+and on manual request. The caller defines the trigger and language matrix.
+The [shared analysis workflow](https://github.com/edgard/.github/blob/master/.github/workflows/analyze.yml)
+owns the runners, pinned actions and per-language categories. Verify each
+category on the PR and on the resulting default-branch commit.
 The [default branch ruleset](terraform.md#github-ownership) evaluates CodeQL
 results separately from Quality Gate.
 

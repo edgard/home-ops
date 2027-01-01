@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Verify GitHub policies and share CodeQL analysis
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership) for
+project labels, CodeQL setup checks, immutable releases and desktop assets.
+Updated [validation](architecture/validation.md) for shared scans on PRs and
+merged commits. Reviewed the January semantic review already recorded below.
+
 ## [2027-01-01] revision | Share CI and extend repository management
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership),
