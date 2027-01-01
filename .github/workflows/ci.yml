@@ -100,7 +100,7 @@ jobs:
           if-no-files-found: ignore
 
   shared:
-    uses: edgard/.github/.github/workflows/pr-checks.yml@d3de909714bddce55395f02770b5c0fd69871997 # master
+    uses: edgard/.github/.github/workflows/pr-checks.yml@b1674931983a53bc6115d69407801f4a087d8391 # master
 
   quality-gate:
     name: Quality Gate

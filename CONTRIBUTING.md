@@ -29,6 +29,7 @@ to install the tools and run `task setup` (an alias for `task deps`). Keep tempo
 ## Check your change
 
 Run `task fmt`, review the diff, then run `task check` before committing.
+Use `task lint` and `task test` for focused validation.
 For wiki changes, also run `task test -- validation/test_wiki.py`.
 The [validation guide](validation/README.md#development-cycle) explains focused
 checks and when to keep a permanent test.

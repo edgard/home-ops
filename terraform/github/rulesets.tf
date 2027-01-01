@@ -43,8 +43,12 @@ resource "github_repository_ruleset" "default" {
   }
 }
 
+locals {
+  release_repositories = toset(["iperf3_exporter", "routesmith"])
+}
+
 resource "github_repository_ruleset" "release_tags" {
-  for_each = toset(["iperf3_exporter", "routesmith"])
+  for_each = local.release_repositories
 
   repository  = github_repository.public[each.key].name
   name        = "Release Tag Protection"
