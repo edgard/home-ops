@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `c35c517d` and this revision.
+Status: current. Reviewed against: `93d29e55` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -44,11 +44,17 @@ aggregates its own checks, as in the [home-ops workflow](../../../.github/workfl
 Keep this job name stable. If the base branch advances, update the PR
 branch and wait for the new check before merging.
 
-The homepage `github-pages` and Routesmith `desktop-release` environments
-accept deployments only from their repository's default branch. Neither
-allows an administrator bypass. Keep the Pages source and the
+The homepage `github-pages`, Routesmith `desktop-release` and iperf3_exporter
+`release-please` environments accept deployments only from their repository's
+default branch. All three block administrator bypass. Keep the Pages source and the
 [Routesmith release workflow](https://github.com/edgard/routesmith/blob/master/.github/workflows/release.yml)
 in sync with that branch if it changes.
+
+Provision the exporter's environment and branch policy before using it in
+the release job. Set `RELEASE_PLEASE_TOKEN` directly in that environment,
+outside OpenTofu. After the job succeeds on the default branch, remove the
+repository secret of the same name. An environment secret takes precedence
+but leaves a repository copy accessible to other workflows until removed.
 
 The [release tag ruleset](../../../terraform/github/rulesets.tf) lets
 Routesmith and iperf3_exporter create version tags such as `v1.2.3`,

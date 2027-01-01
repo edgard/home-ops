@@ -1,7 +1,8 @@
 locals {
   deployment_environments = {
-    homepage   = "github-pages"
-    routesmith = "desktop-release"
+    homepage        = "github-pages"
+    iperf3_exporter = "release-please"
+    routesmith      = "desktop-release"
   }
 }
 

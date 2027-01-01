@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: one self-hosted Renovate CronJob maintains dependencies across five public repositories.
-Status: current. Reviewed against: `58b299b7` and this revision.
+Status: current. Reviewed against: `93d29e55` and this revision.
 
 ## Dependencies
 
@@ -35,9 +35,14 @@ branches and submit updates through the required Quality Gate.
 | Repository | Update policy |
 |---|---|
 | home-ops | The repository rules below govern infrastructure, CI and lockfiles. |
-| dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors manually. |
+| dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions and homepage Python requirements manually. |
 | iperf3_exporter | Group direct Go module minor and patch updates for automerge. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
-| routesmith | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. The PR workflow checks formatting and metadata only. |
+| routesmith | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
+
+The dotfiles regex reads exact npm versions in both strings and source
+objects in the Pi settings modifier. The homepage uses Renovate's native
+Python requirements manager. For Rust updates, check that Cargo resolves
+the locked dependency graph before merging.
 
 Routine automerge branches use Tuesday through Sunday. The shared tool
 rules cover the exporter's `govulncheck` command, the lint version in its
