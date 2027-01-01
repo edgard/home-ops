@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Extend Renovate to five public repositories
+
+Documented the [shared runner and per-repository review rules](apps/selfhosted/renovate-operator.md#operational-note)
+and the distinction between runner settings and the home-ops configuration.
+
 ## [2027-01-01] revision | Protect deployments and release tags
 
 Documented the [deployment branch policies and version tag rules](architecture/terraform.md#github-ownership)
