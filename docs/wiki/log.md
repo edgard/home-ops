@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Align public repository defaults
+
+Documented the [shared merge, Actions and Dependabot settings](architecture/terraform.md#github-ownership)
+and the distinction between repository defaults and branch rules.
+
 ## [2027-01-01] revision | Schedule CodeQL
 
 Documented the [weekly Actions and Python scan](architecture/validation.md)

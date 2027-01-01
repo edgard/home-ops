@@ -1,12 +1,8 @@
 locals {
   repositories = {
     home-ops = {
-      description        = "Home infra and lab configuration"
-      topics             = ["ansible", "argocd", "gitops", "homelab", "k8s-at-home", "kubernetes", "terraform"]
-      allow_auto_merge   = true
-      allow_rebase_merge = false
-      squash_message     = "BLANK"
-      pin_actions        = true
+      description = "Home infra and lab configuration"
+      topics      = ["ansible", "argocd", "gitops", "homelab", "k8s-at-home", "kubernetes", "terraform"]
     }
     iperf3_exporter = {
       description = "Simple server that probes iPerf3 endpoints and exports results via HTTP for Prometheus consumption"
@@ -23,9 +19,8 @@ locals {
       ]
     }
     dotfiles = {
-      description          = "This is my dotfile repo. There are many like it, but this one is mine."
-      topics               = ["chezmoi", "dotfiles"]
-      vulnerability_alerts = true
+      description = "This is my dotfile repo. There are many like it, but this one is mine."
+      topics      = ["chezmoi", "dotfiles"]
     }
     homepage = {
       description = "Personal homepage website"
@@ -49,12 +44,12 @@ resource "github_repository" "public" {
 
   allow_merge_commit          = false
   allow_squash_merge          = true
-  allow_rebase_merge          = lookup(each.value, "allow_rebase_merge", true)
-  allow_auto_merge            = lookup(each.value, "allow_auto_merge", false)
+  allow_rebase_merge          = false
+  allow_auto_merge            = true
   allow_update_branch         = true
   delete_branch_on_merge      = true
   squash_merge_commit_title   = "PR_TITLE"
-  squash_merge_commit_message = lookup(each.value, "squash_message", "PR_BODY")
+  squash_merge_commit_message = "BLANK"
   web_commit_signoff_required = false
 
   security_and_analysis {
