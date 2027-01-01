@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Standardize issue labels and forms
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership)
+with label imports, project-specific exceptions and private reporting links.
+
 ## [2027-01-01] revision | Document immutable release rollout
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership)
