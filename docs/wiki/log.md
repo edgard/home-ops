@@ -3,6 +3,11 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-01] revision | Require dependency review on pull requests
+
+Documented the [four checks behind Quality Gate](architecture/validation.md)
+and manual runs of the independent weekly CodeQL workflow.
+
 ## [2027-01-01] revision | Extend Renovate to five public repositories
 
 Documented the [shared runner and per-repository review rules](apps/selfhosted/renovate-operator.md#operational-note)
