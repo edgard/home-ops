@@ -70,6 +70,8 @@ configMaps:
   main:
     data:
       renovate.yaml: |-
+        # Only the read-only, administrator-supplied helper can run after updates.
+        allowedCommands: ['^python3 -I -S /config/vendor-hls[.]py$']
         rebaseWhen: behind-base-branch
         minimumReleaseAge: 3 days
         minimumReleaseAgeBehaviour: timestamp-optional
@@ -82,15 +84,16 @@ configMaps:
           - edgard/home-ops
           - repository: edgard/homepage
             requireConfig: optional
-            enabledManagers: [github-actions, pip_requirements]
+            enabledManagers: [github-actions, pip_requirements, npm]
             extends: &defaults
               - config:recommended
               - ":disableDependencyDashboard"
               - ":semanticCommits"
               - ":timezone(Europe/Warsaw)"
               - helpers:pinGitHubActionDigestsToSemver
-            packageRules: &ci
-              - matchManagers: [github-actions]
+            packageRules:
+              - &ci
+                matchManagers: [github-actions]
                 matchDepTypes: [action]
                 matchFileNames: [.github/workflows/ci.yml]
                 matchUpdateTypes: [minor, patch, digest, pinDigest]
@@ -106,11 +109,22 @@ configMaps:
                 automerge: false
                 schedule: ["at any time"]
                 updateNotScheduled: true
+              - matchManagers: [npm]
+                matchPackageNames: [hls.js]
+                matchFileNames: [_scripts/package.json]
+                automerge: false
+                postUpgradeTasks:
+                  installTools: {python: {}}
+                  commands: [python3 -I -S /config/vendor-hls.py]
+                  fileFilters:
+                    - krakow-webcam/index.html
+                    - krakow-webcam/vendor/hls.min.js
+                    - krakow-webcam/vendor/hls.LICENSE.txt
           - repository: edgard/dotfiles
             requireConfig: optional
             enabledManagers: [github-actions, "custom.regex"]
             extends: *defaults
-            packageRules: *ci
+            packageRules: [*ci, *shared]
             customManagers:
               - customType: regex
                 managerFilePatterns: [home/dot_pi/agent/modify_settings.json]
@@ -174,10 +188,9 @@ configMaps:
                 groupName: null
             customManagers:
               - customType: regex
-                managerFilePatterns: [.github/workflows/release.yml, CONTRIBUTING.md]
+                managerFilePatterns: [.github/workflows/release.yml]
                 matchStrings:
                   - "RUSTUP_TOOLCHAIN: '(?<currentValue>[0-9.]+)'"
-                  - 'Use Rust (?<currentValue>[0-9.]+) with rustfmt'
                 datasourceTemplate: rust-version
                 depNameTemplate: rust
           - repository: edgard/.github
@@ -195,3 +208,63 @@ configMaps:
                 matchStrings: ['version: (?<currentValue>[0-9.]+)']
                 datasourceTemplate: github-releases
                 depNameTemplate: go-task/task
+      vendor-hls.py: |-
+        """Refresh only the webcam assets from the locked hls.js npm archive."""
+        import base64
+        import hashlib
+        import io
+        import json
+        import re
+        import tarfile
+        from http.client import HTTPSConnection
+        from pathlib import Path
+
+        def checked_file(name):
+            path = Path.cwd() / name
+            if path.resolve(strict=True) != path or not path.is_file():
+                raise SystemExit(f"Expected a regular checkout file at {name}")
+            return path
+
+        def integrity(algorithm, data):
+            digest = hashlib.new(algorithm, data).digest()
+            return algorithm + "-" + base64.b64encode(digest).decode("ascii")
+
+        def read_member(archive, name):
+            member = archive.getmember("package/" + name)
+            if not member.isfile() or not 0 < member.size <= 2_000_000:
+                raise SystemExit(f"Unexpected npm archive member {name}")
+            return archive.extractfile(member).read()
+
+        lock = checked_file("_scripts/package-lock.json")
+        page = checked_file("krakow-webcam/index.html")
+        bundle = checked_file("krakow-webcam/vendor/hls.min.js")
+        notice = checked_file("krakow-webcam/vendor/hls.LICENSE.txt")
+        package = json.loads(lock.read_bytes())["packages"]["node_modules/hls.js"]
+        version = package["version"]
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or package["license"] != "Apache-2.0":
+            raise SystemExit("Review the hls.js version and license")
+
+        registry = HTTPSConnection("registry.npmjs.org", timeout=30)
+        registry.request("GET", f"/hls.js/-/hls.js-{version}.tgz")
+        response = registry.getresponse()
+        data = response.read(16_000_000)
+        if response.status != 200 or integrity("sha512", data) != package["integrity"]:
+            raise SystemExit("Could not verify the locked hls.js package")
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+            script = read_member(archive, "dist/hls.min.js")
+            license_text = read_member(archive, "LICENSE")
+
+        # Preserve the complete Apache license after the package's copyright notice.
+        marker = b"\n\n                                 Apache License\n"
+        _, separator, terms = notice.read_bytes().partition(marker)
+        sri = integrity("sha384", script)
+        html, count = re.subn(
+            r'src="vendor/hls\.min\.js\?v=[0-9.]+" integrity="sha384-[A-Za-z0-9+/=]+"',
+            f'src="vendor/hls.min.js?v={version}" integrity="{sri}"',
+            page.read_text(encoding="utf-8"),
+        )
+        if not separator or count != 1:
+            raise SystemExit("Review the webcam HTML or Apache license")
+        bundle.write_bytes(script)
+        notice.write_bytes(license_text.rstrip() + separator + terms)
+        page.write_text(html, encoding="utf-8")

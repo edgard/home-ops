@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: one self-hosted Renovate CronJob maintains dependencies across six public repositories.
-Status: current. Reviewed against: `23e2c76d` and this revision.
+Status: current. Reviewed against: `999136f5` and this revision.
 
 ## Dependencies
 
@@ -35,8 +35,8 @@ branches and submit updates through the required Quality Gate.
 | Repository | Update policy |
 |---|---|
 | home-ops | The repository rules below govern infrastructure, CI and lockfiles. Review pre-1.0 Python and provider minor upgrades separately. |
-| .github | Review changes to shared workflows and actions, including the Task and Syft versions in the composite actions. |
-| dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions and homepage Python requirements manually. |
+| .github | Review changes to shared workflows and actions, including the Task, Syft and Cosign versions in the composite actions. |
+| dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions, homepage Python requirements and the vendored hls.js player manually. |
 | iperf3_exporter | Group direct Go module minor and patch updates for automerge, except for pre-1.0 minor changes requiring separate review. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
 | routesmith | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
 
@@ -49,16 +49,35 @@ Review changes to the shared actions and workflow together in each consumer.
 Compare the pinned revision before merging, especially for release jobs.
 
 The dotfiles regex reads exact npm versions in both strings and source
-objects in the Pi settings modifier. The homepage uses Renovate's native
-Python requirements manager. For Rust updates, check that Cargo resolves
-the locked dependency graph before merging.
+objects in the Pi settings modifier. The homepage uses the Python requirements
+and npm managers. The Actions manager tracks both the Cosign installer and
+the `cosign-release` input in the
+[shared action](https://github.com/edgard/.github/blob/master/.github/actions/setup-cosign/action.yml).
+For Rust updates, check that Cargo resolves the locked dependency graph before
+merging.
 
 Routine automerge branches use Tuesday through Sunday. The shared tool
 rules cover the exporter's `govulncheck` command, the lint version in its
-README and the Rust toolchain in both the release workflow and contributor
-guide. When adding a repository, check the bot's access and validate the
+README and the Rust toolchain in the Routesmith release workflow.
+When adding a repository, check the bot's access and validate the
 rendered config with the pinned image. Use `--dry-run=lookup` to check
 repository discovery and dependency lookups without creating PRs.
+
+## Homepage player updates
+
+The homepage pins hls.js in its [npm manifest](https://github.com/edgard/homepage/blob/master/_scripts/package.json)
+and lockfile. Only updates to that dependency request the post-upgrade command
+`python3 -I -S /config/vendor-hls.py`. The global allowlist matches this exact
+command. Renovate installs Python on demand in its slim image. The read-only
+ConfigMap supplies the script. Keep shell execution disabled and keep checkout
+scripts out of the allowlist.
+
+The helper verifies the npm archive against the lockfile's SHA-512 digest,
+copies the player and notice, preserves the Apache terms and refreshes the
+cache key and browser integrity hash. Review the three generated files alongside
+the npm changes. If the helper fails, inspect the archive layout, declared
+license and the script tag. Run `task setup` and `task check` in the homepage
+checkout before merging. See the [player instructions](https://github.com/edgard/homepage#webcam-player-updates).
 
 ## Home-ops policy
 

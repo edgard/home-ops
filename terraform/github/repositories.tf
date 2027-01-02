@@ -27,8 +27,9 @@ locals {
       topics      = ["chezmoi", "dotfiles"]
     }
     homepage = {
-      description = "Personal homepage website"
-      topics      = ["github-pages", "personal", "website"]
+      description  = "Personal homepage website"
+      homepage_url = "https://www.edgard.org"
+      topics       = ["github-pages", "personal", "website"]
     }
   }
 }
@@ -36,10 +37,11 @@ locals {
 resource "github_repository" "public" {
   for_each = local.repositories
 
-  name        = each.key
-  description = each.value.description
-  topics      = each.value.topics
-  visibility  = "public"
+  name         = each.key
+  description  = each.value.description
+  homepage_url = try(each.value.homepage_url, null)
+  topics       = each.value.topics
+  visibility   = "public"
 
   has_issues      = true
   has_wiki        = false
