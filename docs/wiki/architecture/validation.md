@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `2a23a35a` and this revision.
+Status: current. Reviewed against: `989c5641` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -76,17 +76,25 @@ Quality Gate job passes the results of Format, Lint, Tests and the shared
 workflow to the [gate action](https://github.com/edgard/.github/blob/master/.github/actions/quality-gate/action.yml).
 It runs even after failure and requires every dependency to succeed. The
 [toolchain](../../../.github/actions/setup-toolchain/action.yml) uses the same
-shared revision for Task setup. Update all shared pins together, including CodeQL. A local
+shared revision for Task setup. Update all shared pins together. A local
 `task setup` runs the existing dependency installation.
 
-[CodeQL](../../../.github/workflows/codeql.yml) analyzes Actions, JavaScript/TypeScript
-and Python on pull requests targeting `master`, pushes to `master`, weekly
-and on manual request. The caller defines the trigger and language matrix.
-The [shared analysis workflow](https://github.com/edgard/.github/blob/master/.github/workflows/analyze.yml)
-owns the runners, pinned actions and per-language categories. Verify each
-category on the PR and on the resulting default-branch commit.
-The [default branch ruleset](terraform.md#github-ownership) evaluates CodeQL
-results separately from Quality Gate.
+## Code scanning
+
+[GitHub CodeQL default setup](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types)
+analyzes Actions, JavaScript/TypeScript and Python in home-ops. GitHub runs
+scans on pushes to protected or default branches, same-repository pull requests
+targeting those branches, and weekly while the repository is active. The
+automatic pull request trigger excludes forks. Check scan coverage before
+merging an outside contribution.
+
+The [default branch ruleset](terraform.md#github-ownership) requires CodeQL
+results independently of Quality Gate. Check the latest commit in GitHub's
+code scanning analyses for all three languages. Older workflow entries can
+remain in Actions history. Current managed results use the
+`dynamic/github-code-scanning/codeql` workflow.
+
+## Troubleshooting validation
 
 If Ansible Galaxy returns HTTP 5xx, the [CI toolchain](../../../.github/actions/setup-toolchain/action.yml)
 installs `kubernetes.core` from the commit behind its signed upstream tag.

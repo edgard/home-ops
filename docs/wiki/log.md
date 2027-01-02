@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-02] revision | Use GitHub-managed CodeQL
+
+Updated [validation](architecture/validation.md#code-scanning) and
+[GitHub ownership](architecture/terraform.md#github-ownership) for the
+managed scans and required languages across all six public repositories.
+The ruleset continues to require CodeQL separately from Quality Gate.
+Checked the January semantic review already recorded below.
+
 ## [2027-01-02] revision | Move dependency policies into each repository
 
 Updated [Renovate](apps/selfhosted/renovate-operator.md) and

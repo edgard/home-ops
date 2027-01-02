@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `999136f5` and this revision.
+Status: current. Reviewed against: `989c5641` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -71,7 +71,7 @@ title and an empty commit body by default. Auto-merge is available per PR.
 
 The same ruleset requires CodeQL results. It blocks new security findings
 rated high or critical and other findings rated as errors. Before applying
-this rule, merge the relevant scanning workflows, verify default-branch
+this rule, enable GitHub default setup, verify default-branch
 analyses and check that a PR reports CodeQL results for each repository.
 Refresh older PR branches so that they run the new checks. See
 [GitHub’s merge protection guidance](https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection)
@@ -146,11 +146,22 @@ the [non-provider patterns API](https://github.blog/changelog/2024-07-23-enable-
 returned HTTP 200 but left the setting disabled. Verify the returned status
 and a fresh read before adding it. [Validity checks](https://docs.github.com/en/code-security/concepts/secret-security/validity-checks)
 remain off because they send detected credentials to issuers.
-OpenTofu checks GitHub's CodeQL default setup for each repository. It requires
-the listed languages in dotfiles, homepage and iperf3_exporter, allowing
-additional languages. The shared repository, home-ops and Routesmith use
-[advanced workflows](validation.md) and must keep default setup disabled.
-Confirm actual scan results separately after workflow changes.
+
+All six public repositories use [GitHub CodeQL default setup](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types).
+The [OpenTofu check](../../../terraform/github/policies.tf) reads each repository's
+setup and requires the following languages. GitHub may add languages or aliases.
+
+| Repository | Required analyses |
+|---|---|
+| .github | Actions |
+| dotfiles, home-ops, homepage | Actions, JavaScript/TypeScript, Python |
+| iperf3_exporter | Actions, Go, Python |
+| routesmith | Actions, Python, Rust, Swift |
+
+When adding a repository, enable default setup in GitHub and include it in
+`codeql_languages`. Wait for the initial scan to finish before checking the
+plan. Verify [actual scan results](validation.md#code-scanning) on the default
+branch and a pull request before relying on merge protection.
 
 OpenTofu checks private reporting on each repository. If the check fails,
 restore private reporting in GitHub so the security policy links work.

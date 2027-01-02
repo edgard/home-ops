@@ -49,10 +49,13 @@ data "restful_resource" "immutable_releases" {
 }
 
 locals {
-  default_codeql = {
+  codeql_languages = {
+    ".github"       = ["actions"]
     dotfiles        = ["actions", "javascript-typescript", "python"]
+    home-ops        = ["actions", "javascript-typescript", "python"]
     homepage        = ["actions", "javascript-typescript", "python"]
     iperf3_exporter = ["actions", "go", "python"]
+    routesmith      = ["actions", "python", "rust", "swift"]
   }
 }
 
@@ -64,11 +67,11 @@ data "restful_resource" "codeql" {
 
   lifecycle {
     postcondition {
-      condition = contains(keys(local.default_codeql), each.key) ? (
+      condition = (
         self.output.state == "configured" &&
-        alltrue([for language in local.default_codeql[each.key] : contains(self.output.languages, language)])
-      ) : self.output.state == "not-configured"
-      error_message = "Check CodeQL setup and required languages for ${each.key}. Advanced workflows require default setup to be off."
+        alltrue([for language in local.codeql_languages[each.key] : contains(self.output.languages, language)])
+      )
+      error_message = "Enable GitHub CodeQL default setup and check the required languages for ${each.key}."
     }
   }
 }
