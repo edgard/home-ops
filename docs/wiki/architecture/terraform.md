@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `031d313c` and this revision.
+Status: current. Reviewed against: `999136f5` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -28,7 +28,10 @@ changes exist. Its private temporary plan is removed on exit.
 
 The [explicit inventory](../../../terraform/github/repositories.tf) owns
 repository settings, topics, default branches, secret scanning, push
-protection and the existing Pages site. The module also manages the declared
+protection and the existing Pages site. The `homepage` entry sets GitHub's
+website link to [www.edgard.org](https://www.edgard.org). Keep it aligned
+with the separately managed Pages custom domain.
+The module also manages the declared
 [rulesets](../../../terraform/github/rulesets.tf), [Actions permissions and
 Dependabot settings](../../../terraform/github/settings.tf), and
 [deployment environments and branch policies](../../../terraform/github/deployments.tf).
@@ -112,7 +115,9 @@ two archives and checksum file before publication. Keep the setting enabled
 when rolling forward. A workflow that uploads after publication would leave
 an incomplete release that cannot be repaired in place.
 
-Both release workflows use the pinned
+Both projects install the same pinned [Cosign CLI](https://github.com/edgard/.github/blob/master/.github/actions/setup-cosign/action.yml)
+for signing and verification. Each project defines its own trusted workflow
+identity and publication checks. Both release workflows use the pinned
 [attestation action](https://github.com/edgard/.github/blob/master/.github/actions/attest-release/action.yml)
 for build provenance and the source dependency SBOM. The exporter also signs
 the GHCR index by digest before promotion. Verify new publications using the

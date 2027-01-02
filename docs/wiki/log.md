@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-02] revision | Share release tooling and verify the webcam player
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership)
+for the homepage website link and [shared Cosign setup](https://github.com/edgard/.github/pull/4).
+Updated [Renovate](apps/selfhosted/renovate-operator.md) for verified hls.js
+updates, Cosign tracking and the Routesmith release toolchain. Checked the
+January semantic review already recorded below.
+
 ## [2027-01-02] revision | Inherit community files and share the quality gate
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership),
