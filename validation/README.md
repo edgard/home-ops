@@ -11,7 +11,7 @@ here together; pytest does not run Helm or contact a cluster.
 | `task generate` / `task generate:check` | Refresh Grafana inventories / check drift and render file-backed ConfigMaps |
 | `task fmt` / `task fmt:check` | Format / check YAML, Python, and Terraform |
 | `task lint` | Native syntax, schema, workflow, Ansible, OpenTofu, and Kubernetes validation |
-| `task lint:config` | Check Task and Renovate schemas and parse the mounted YAML and Python helper |
+| `task lint:config` | Check Task and Renovate schemas and parse the mounted runner configuration |
 | `task lint:kubernetes` | Render every app, then run kubeconform, Pluto, workload input checks and data guards |
 | `task test` | Run the small serial offline suite |
 | `task test -- validation/test_wiki.py` | Check wiki links and app-page coverage |

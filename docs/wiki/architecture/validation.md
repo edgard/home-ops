@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `989c5641` and this revision.
+Status: current. Reviewed against: `c7ab0548` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -70,8 +70,8 @@ high findings block the job. Editing a PR reruns the checks.
 The [shared checks](https://github.com/edgard/.github/blob/master/.github/workflows/pr-checks.yml)
 run against the caller's checkout without inherited secrets. They validate
 the [repository policy](../../../.renovate.json) and run offline dependency
-extraction. Lint checks both files mounted by the [Renovate runner](../apps/selfhosted/renovate-operator.md)
-and CI validates its global configuration with the runner's image version. The local
+extraction. Lint parses the [Renovate runner's](../apps/selfhosted/renovate-operator.md)
+mounted YAML. CI validates it with the deployed Renovate image version. The local
 Quality Gate job passes the results of Format, Lint, Tests and the shared
 workflow to the [gate action](https://github.com/edgard/.github/blob/master/.github/actions/quality-gate/action.yml).
 It runs even after failure and requires every dependency to succeed. The
