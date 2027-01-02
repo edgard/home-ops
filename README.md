@@ -21,7 +21,18 @@ Set up the [operator tools](docs/wiki/agent-workflow.md#local-setup) and [1Passw
 
 ## Contribute
 
-See the [contribution guide](CONTRIBUTING.md) for the pull request workflow and the [security policy](SECURITY.md) for private reports.
+Follow the [shared contribution guide](https://github.com/edgard/.github/blob/master/CONTRIBUTING.md) and [security policy](https://github.com/edgard/.github/blob/master/SECURITY.md).
+[Report a vulnerability privately](https://github.com/edgard/home-ops/security/advisories/new).
+Use a minimal configuration with placeholder values. Remove credentials,
+private hostnames, network details and personal data. Keep state files, plans,
+kubeconfigs and raw cluster logs out of the report.
+
+Start with the [repository rules](AGENTS.md). Name the affected workload,
+manifest or OpenTofu resource and describe deployment, verification and recovery.
+Argo CD may apply merged changes automatically. Follow the
+[validation guide](validation/README.md#development-cycle) for temporary files
+and permanent tests. Include affected [wiki pages](docs/wiki/AGENTS.md) in the
+same PR, list the pages reviewed and run `task test -- validation/test_wiki.py`.
 
 After installing the [local tools](docs/wiki/agent-workflow.md#local-setup), use these commands to set up the checkout, list tasks and validate a change.
 

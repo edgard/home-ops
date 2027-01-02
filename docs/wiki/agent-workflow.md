@@ -1,7 +1,7 @@
 # Home Ops agent workflow
 
 Purpose: repository conventions for people and agents changing the homelab.
-Status: current. Reviewed against: `23e2c76d` and this revision.
+Status: current. Reviewed against: `031d313c` and this revision.
 Paths in this page are relative to the repository root.
 
 GitOps Talos Kubernetes homelab (single-node, local-only). Changes via PR only.
@@ -86,7 +86,7 @@ committing. To regenerate the shared set explicitly, run
 When planning with OpenSpec, read the relevant pages from the [wiki index](index.md)
 and name any affected pages in the change's tasks. During implementation, update
 pages whose explanation changes in the same PR. Record the pages checked or
-updated under **Wiki review** in the [PR template](../../.github/pull_request_template.md).
+updated under **Documentation** in the [shared PR template](https://github.com/edgard/.github/blob/master/.github/pull_request_template.md).
 OpenSpec records agreed behavior and acceptance scenarios in `openspec/specs/`
 as changes are archived. Use the wiki for rationale and operator guidance, and
 follow its source links to the current manifests and tasks for configuration
@@ -207,11 +207,12 @@ GitOps homelab using ArgoCD for deployment synchronization. Apps are auto-discov
 
 ## Git Workflow
 
-The [contribution guide](../../CONTRIBUTING.md) covers public issues and
+The [shared contribution guide](https://github.com/edgard/.github/blob/master/CONTRIBUTING.md) covers public issues and
 pull requests. Use a Conventional Commit PR title for the squash commit.
 The [code of conduct](https://github.com/edgard/.github/blob/master/CODE_OF_CONDUCT.md) applies to project discussions.
-Follow the [security policy](../../SECURITY.md) to report
-suspected vulnerabilities privately.
+Follow the [security policy](https://github.com/edgard/.github/blob/master/SECURITY.md) and send
+[private reports](https://github.com/edgard/home-ops/security/advisories/new)
+to this repository.
 
 Branch from `master` and submit changes through a pull request. If you need
 to force-push, use `--force-with-lease` on a feature branch.
@@ -221,7 +222,7 @@ to force-push, use `--force-with-lease` on a feature branch.
 - [Taskfile](../../Taskfile.yaml) defines the CLI commands and local gates.
 - [pytest configuration](../../pyproject.toml) defines the serial offline test suite.
 - [Pull request workflow](../../.github/workflows/ci.yml) defines the CI jobs.
-- [Pull request template](../../.github/pull_request_template.md) prompts for wiki impact.
+- [Shared pull request template](https://github.com/edgard/.github/blob/master/.github/pull_request_template.md) prompts for documentation impact.
 - [OpenSpec configuration](../../openspec/config.yaml) sets project scope. The [tool list](../../.agents/skills/.openspec-target) identifies the agents sharing the skills.
 - [OpenSpec guide for existing projects](https://github.com/Fission-AI/OpenSpec/blob/main/docs/existing-projects.md) explains how archived changes update the main specs.
 - [ApplicationSet](../../argocd/appsets/apps.appset.yaml) defines app discovery.

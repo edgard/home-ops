@@ -34,7 +34,7 @@ providers in a temporary directory with the backend disabled and the committed
 provider lock read-only.
 
 CI runs Format, Lint, Tests, Dependency Review and PR title and workflow
-checks before Quality Gate. See [the workflow checks](../CONTRIBUTING.md#check-workflows)
+checks before Quality Gate. See [the workflow checks](https://github.com/edgard/.github/blob/master/CONTRIBUTING.md#check-workflows)
 for the local commands. The
 first three jobs synchronize the same Python lock. Dependency Review uses
 GitHub's dependency graph. Only Lint installs go-jsonnet, Ansible collections

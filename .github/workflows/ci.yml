@@ -100,7 +100,7 @@ jobs:
           if-no-files-found: ignore
 
   shared:
-    uses: edgard/.github/.github/workflows/pr-checks.yml@b1674931983a53bc6115d69407801f4a087d8391 # master
+    uses: edgard/.github/.github/workflows/pr-checks.yml@f4fd5a9836e980e373717308b35cecd604b7f7ca # master
 
   quality-gate:
     name: Quality Gate
@@ -113,7 +113,6 @@ jobs:
       - shared
     if: ${{ always() }}
     steps:
-      - name: Check Job Results
-        env:
-          JOB_RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$JOB_RESULTS"
+      - uses: edgard/.github/.github/actions/quality-gate@f4fd5a9836e980e373717308b35cecd604b7f7ca # master
+        with:
+          results: ${{ toJSON(needs) }}

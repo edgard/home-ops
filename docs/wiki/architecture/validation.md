@@ -1,7 +1,7 @@
 # Validation and PR gate
 
 Purpose: distinguish native deployment validation, small offline checks, and live evidence.
-Status: current. Reviewed against: `218c077c` and this revision.
+Status: current. Reviewed against: `031d313c` and this revision.
 
 `task check` runs formatting checks, native lint/deployment validation, and the
 small serial pytest suite once. `task lint:kubernetes` renders every app and
@@ -63,13 +63,15 @@ collections or native/operator CLIs. Format still needs OpenTofu for formatting.
 CI uploads available JUnit results after the Tests job, including on failure.
 Dependency Review checks GitHub's dependency graph for newly introduced
 vulnerabilities in runtime, development and unclassified dependencies.
-The [title and workflow checks](../../../CONTRIBUTING.md#check-workflows)
+The [title and workflow checks](https://github.com/edgard/.github/blob/master/CONTRIBUTING.md#check-workflows)
 validate the proposed squash title, lint workflow syntax and embedded shell
 scripts, and run offline zizmor on workflows and local actions. Medium and
 high findings block the job. Editing a PR reruns the checks.
 The [shared checks](https://github.com/edgard/.github/blob/master/.github/workflows/pr-checks.yml)
-run against the caller's checkout without inherited secrets. Quality Gate
-requires their combined result alongside Format, Lint and Tests. The
+run against the caller's checkout without inherited secrets. The local
+Quality Gate job passes the results of Format, Lint, Tests and the shared
+workflow to the [gate action](https://github.com/edgard/.github/blob/master/.github/actions/quality-gate/action.yml).
+It runs even after failure and requires every dependency to succeed. The
 [toolchain](../../../.github/actions/setup-toolchain/action.yml) uses the same
 shared revision for Task setup. Update all shared pins together, including CodeQL. A local
 `task setup` runs the existing dependency installation.

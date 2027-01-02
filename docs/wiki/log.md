@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-02] revision | Inherit community files and share the quality gate
+
+Updated [GitHub ownership](architecture/terraform.md#github-ownership),
+[validation](architecture/validation.md) and the [agent workflow](agent-workflow.md)
+for the [shared defaults and gate](https://github.com/edgard/.github/pull/3).
+The [README](../../README.md#contribute) keeps repository-specific instructions.
+Checked the January semantic review already recorded below.
+
 ## [2027-01-01] revision | Verify GitHub policies and share CodeQL analysis
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership) for
