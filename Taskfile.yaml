@@ -214,7 +214,7 @@ tasks:
         done
 
   lint:config:
-    desc: Validate Taskfile and Renovate schemas and check the mounted helper
+    desc: Validate Taskfile and Renovate schemas and parse the mounted runner configuration
     deps: *python
     cmds:
       - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.taskfile Taskfile.yaml"
@@ -225,9 +225,7 @@ tasks:
         from validation.sources import read_yaml
 
         values = read_yaml("apps/selfhosted/renovate-operator/values.yaml")
-        files = values["configMaps"]["main"]["data"]
-        yaml.safe_load(files["renovate.yaml"])
-        compile(files["vendor-hls.py"], "vendor-hls.py", "exec")
+        yaml.safe_load(values["configMaps"]["main"]["data"]["renovate.yaml"])
         PY
 
   lint:workflows:

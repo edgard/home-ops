@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-02] revision | Keep webcam player updates in homepage
+
+Updated [Renovate](apps/selfhosted/renovate-operator.md) and
+[validation](architecture/validation.md) after removing the player script
+and its command permission from the shared runner. The [homepage guide](https://github.com/edgard/homepage#webcam-player-updates)
+covers refreshing the local assets. Checked the January semantic review below.
+
 ## [2027-01-02] revision | Use GitHub-managed CodeQL
 
 Updated [validation](architecture/validation.md#code-scanning) and

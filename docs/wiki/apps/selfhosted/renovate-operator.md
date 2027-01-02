@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: one self-hosted Renovate CronJob maintains dependencies across six public repositories.
-Status: current. Reviewed against: `2a23a35a` and this revision.
+Status: current. Reviewed against: `c7ab0548` and this revision.
 
 ## Dependencies
 
@@ -35,15 +35,16 @@ a recognized policy, Renovate skips the repository. Keep one policy per
 repository. Review changes where the dependencies live.
 
 All six use SHA-pinned actions, rebase stale branches and submit updates
-through the required Quality Gate. The runner owns the schedule, credentials
-and command allowlist. The shared PR checks validate each policy and extract
-dependencies from the committed tree without network access.
+through the required Quality Gate. The runner owns the schedule and credentials.
+It uses Renovate's [empty command allowlist](https://docs.renovatebot.com/self-hosted-configuration/#allowedcommands)
+to disable post-upgrade commands. The shared PR checks validate each policy
+and extract dependencies from the committed tree without network access.
 
 | Repository | Update policy |
 |---|---|
 | [home-ops](../../../../.renovate.json) | The repository rules below govern infrastructure, CI and lockfiles. Review pre-1.0 Python and provider minor upgrades separately. |
 | [.github](https://github.com/edgard/.github/blob/master/.renovate.json) | Review changes to shared workflows and actions, including the Task, Syft and Cosign versions in the composite actions. |
-| [dotfiles](https://github.com/edgard/dotfiles/blob/master/.renovate.json) and [homepage](https://github.com/edgard/homepage/blob/master/.renovate.json) | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions, homepage Python requirements and the vendored hls.js player manually. |
+| [dotfiles](https://github.com/edgard/dotfiles/blob/master/.renovate.json) and [homepage](https://github.com/edgard/homepage/blob/master/.renovate.json) | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions, homepage Python requirements and [webcam player updates](https://github.com/edgard/homepage#webcam-player-updates) manually. |
 | [iperf3\_exporter](https://github.com/edgard/iperf3_exporter/blob/master/.renovate.json) | Group direct Go module minor and patch updates for automerge, except for pre-1.0 minor changes requiring separate review. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
 | [routesmith](https://github.com/edgard/routesmith/blob/master/.renovate.json) | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
 
@@ -68,27 +69,11 @@ rules cover the exporter's `govulncheck` command, the lint version in its
 README and the Rust toolchain in the Routesmith release workflow.
 When adding a repository, first merge its policy and check the bot's access.
 Then add its name to the runner list. Run `task lint:config` to check the
-repository schema and the syntax of both mounted files. CI also runs the
+repository schema and the syntax of the mounted YAML. CI also runs the
 strict global config validator using the image version in the Helm values.
 For a local discovery check, run the same Renovate version in the checkout
 with `--platform=local --config-file-names=.renovate.json --dry-run=extract`.
 Compare the extracted dependencies, including custom matches, before merging.
-
-## Homepage player updates
-
-The homepage pins hls.js in its [npm manifest](https://github.com/edgard/homepage/blob/master/_scripts/package.json)
-and lockfile. Only updates to that dependency request the post-upgrade command
-`python3 -I -S /config/vendor-hls.py`. The global allowlist matches this exact
-command. Renovate installs Python on demand in its slim image. The read-only
-ConfigMap supplies the script. Keep shell execution disabled and keep checkout
-scripts out of the allowlist.
-
-The helper verifies the npm archive against the lockfile's SHA-512 digest,
-copies the player and notice, preserves the Apache terms and refreshes the
-cache key and browser integrity hash. Review the three generated files alongside
-the npm changes. If the helper fails, inspect the archive layout, declared
-license and the script tag. Run `task setup` and `task check` in the homepage
-checkout before merging. See the [player instructions](https://github.com/edgard/homepage#webcam-player-updates).
 
 ## Home-ops policy
 
