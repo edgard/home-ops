@@ -3,6 +3,13 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-02] revision | Use the universal OpenSpec target
+
+Updated the [agent workflow](agent-workflow.md#openspec) to explain how
+OpenSpec refreshes shared skills and [Renovate](apps/selfhosted/renovate-operator.md)
+to reflect the removal of Pi extensions from dotfiles. Checked the January
+semantic review below.
+
 ## [2027-01-02] revision | Keep webcam player updates in homepage
 
 Updated [Renovate](apps/selfhosted/renovate-operator.md) and

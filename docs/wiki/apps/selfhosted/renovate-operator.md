@@ -1,7 +1,7 @@
 # Renovate
 
 Purpose: one self-hosted Renovate CronJob maintains dependencies across six public repositories.
-Status: current. Reviewed against: `c7ab0548` and this revision.
+Status: current. Reviewed against: `77baac31` and this revision.
 
 ## Dependencies
 
@@ -44,7 +44,7 @@ and extract dependencies from the committed tree without network access.
 |---|---|
 | [home-ops](../../../../.renovate.json) | The repository rules below govern infrastructure, CI and lockfiles. Review pre-1.0 Python and provider minor upgrades separately. |
 | [.github](https://github.com/edgard/.github/blob/master/.renovate.json) | Review changes to shared workflows and actions, including the Task, Syft and Cosign versions in the composite actions. |
-| [dotfiles](https://github.com/edgard/dotfiles/blob/master/.renovate.json) and [homepage](https://github.com/edgard/homepage/blob/master/.renovate.json) | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions, homepage Python requirements and [webcam player updates](https://github.com/edgard/homepage#webcam-player-updates) manually. |
+| [dotfiles](https://github.com/edgard/dotfiles/blob/master/.renovate.json) and [homepage](https://github.com/edgard/homepage/blob/master/.renovate.json) | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, homepage Python requirements and [webcam player updates](https://github.com/edgard/homepage#webcam-player-updates) manually. |
 | [iperf3\_exporter](https://github.com/edgard/iperf3_exporter/blob/master/.renovate.json) | Group direct Go module minor and patch updates for automerge, except for pre-1.0 minor changes requiring separate review. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
 | [routesmith](https://github.com/edgard/routesmith/blob/master/.renovate.json) | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
 
@@ -56,9 +56,8 @@ full commit pins to [the shared repository](https://github.com/edgard/.github).
 Review changes to the shared actions and workflow together in each consumer.
 Compare the pinned revision before merging, especially for release jobs.
 
-The dotfiles regex reads exact npm versions in both strings and source
-objects in the Pi settings modifier. The homepage uses the Python requirements
-and npm managers. The Actions manager tracks both the Cosign installer and
+Dotfiles uses only the GitHub Actions manager. The homepage also uses the
+Python requirements and npm managers. The Actions manager tracks both the Cosign installer and
 the `cosign-release` input in the
 [shared action](https://github.com/edgard/.github/blob/master/.github/actions/setup-cosign/action.yml).
 For Rust updates, check that Cargo resolves the locked dependency graph before
