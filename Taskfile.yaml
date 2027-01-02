@@ -214,11 +214,21 @@ tasks:
         done
 
   lint:config:
-    desc: Validate Taskfile and Renovate configuration schemas
+    desc: Validate Taskfile and Renovate schemas and check the mounted helper
     deps: *python
     cmds:
       - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.taskfile Taskfile.yaml"
-      - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.renovate --regex-variant nonunicode .renovaterc.json5"
+      - "\"{{.VENV_DIR}}/bin/check-jsonschema\" --builtin-schema vendor.renovate --regex-variant nonunicode .renovate.json"
+      - |
+        "{{.VENV_DIR}}/bin/python" - <<'PY'
+        import yaml
+        from validation.sources import read_yaml
+
+        values = read_yaml("apps/selfhosted/renovate-operator/values.yaml")
+        files = values["configMaps"]["main"]["data"]
+        yaml.safe_load(files["renovate.yaml"])
+        compile(files["vendor-hls.py"], "vendor-hls.py", "exec")
+        PY
 
   lint:workflows:
     desc: Validate workflows, their shell scripts, and composite action schemas

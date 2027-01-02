@@ -72,142 +72,16 @@ configMaps:
       renovate.yaml: |-
         # Only the read-only, administrator-supplied helper can run after updates.
         allowedCommands: ['^python3 -I -S /config/vendor-hls[.]py$']
-        rebaseWhen: behind-base-branch
-        minimumReleaseAge: 3 days
-        minimumReleaseAgeBehaviour: timestamp-optional
-        vulnerabilityAlerts:
-          minimumReleaseAge: null
-          schedule: ["at any time"]
-          updateNotScheduled: true
+        # Read each project's policy before any standard Renovate filenames.
+        configFileNames: [.renovate.json]
+        requireConfig: required
         repositories:
-          # Keep the homelab's manager, grouping and review rules in .renovaterc.json5.
           - edgard/home-ops
-          - repository: edgard/homepage
-            requireConfig: optional
-            enabledManagers: [github-actions, pip_requirements, npm]
-            extends: &defaults
-              - config:recommended
-              - ":disableDependencyDashboard"
-              - ":semanticCommits"
-              - ":timezone(Europe/Warsaw)"
-              - helpers:pinGitHubActionDigestsToSemver
-            packageRules:
-              - &ci
-                matchManagers: [github-actions]
-                matchDepTypes: [action]
-                matchFileNames: [.github/workflows/ci.yml]
-                matchUpdateTypes: [minor, patch, digest, pinDigest]
-                groupName: CI actions
-                automerge: true
-                automergeType: pr
-                schedule: ["* * * * 0,2-6"]
-                updateNotScheduled: false
-              - &shared
-                matchManagers: [github-actions]
-                matchPackageNames: [edgard/.github]
-                groupName: Shared GitHub workflows and actions
-                automerge: false
-                schedule: ["at any time"]
-                updateNotScheduled: true
-              - matchManagers: [npm]
-                matchPackageNames: [hls.js]
-                matchFileNames: [_scripts/package.json]
-                automerge: false
-                postUpgradeTasks:
-                  installTools: {python: {}}
-                  commands: [python3 -I -S /config/vendor-hls.py]
-                  fileFilters:
-                    - krakow-webcam/index.html
-                    - krakow-webcam/vendor/hls.min.js
-                    - krakow-webcam/vendor/hls.LICENSE.txt
-          - repository: edgard/dotfiles
-            requireConfig: optional
-            enabledManagers: [github-actions, "custom.regex"]
-            extends: *defaults
-            packageRules: [*ci, *shared]
-            customManagers:
-              - customType: regex
-                managerFilePatterns: [home/dot_pi/agent/modify_settings.json]
-                matchStrings: ['"npm:(?<depName>(?:@[\w.-]+/)?[\w.-]+)@(?<currentValue>\d+\.\d+\.\d+)"']
-                datasourceTemplate: npm
-          - repository: edgard/iperf3_exporter
-            requireConfig: optional
-            enabledManagers: [github-actions, gomod, dockerfile, "custom.regex"]
-            extends: *defaults
-            postUpdateOptions: [gomodTidy]
-            packageRules:
-              - &tools
-                matchManagers: [github-actions, custom.regex]
-                matchUpdateTypes: [minor, patch, digest, pinDigest]
-                groupName: CI and release tools
-              - *shared
-              - matchManagers: [gomod]
-                matchDepTypes: [require]
-                matchUpdateTypes: [minor, patch]
-                groupName: Go dependencies
-                automerge: true
-                automergeType: pr
-                schedule: ["* * * * 0,2-6"]
-                updateNotScheduled: false
-              - matchManagers: [gomod]
-                matchDepTypes: [require]
-                matchCurrentVersion: '/^v?0\./'
-                matchUpdateTypes: [minor]
-                automerge: false
-                groupName: null
-                schedule: ["at any time"]
-                updateNotScheduled: true
-            customManagers:
-              - customType: regex
-                managerFilePatterns: [.github/workflows/ci.yml]
-                matchStrings: ['golang\.org/x/vuln/cmd/govulncheck@(?<currentValue>v[0-9.]+)']
-                datasourceTemplate: go
-                depNameTemplate: golang.org/x/vuln
-              - customType: regex
-                managerFilePatterns: [README.md]
-                matchStrings: ['CI version of golangci-lint \((?<currentValue>v[0-9.]+)\)']
-                datasourceTemplate: github-releases
-                depNameTemplate: golangci/golangci-lint
-          - repository: edgard/routesmith
-            requireConfig: optional
-            enabledManagers: [github-actions, cargo, "custom.regex"]
-            extends: *defaults
-            lockFileMaintenance:
-              enabled: true
-              schedule: ["* * * * 1"]
-            packageRules:
-              - *tools
-              - *shared
-              - matchManagers: [cargo]
-                matchUpdateTypes: [minor, patch]
-                groupName: Rust dependencies
-              # Pre-1.0 minor releases can break features in unrelated grouped updates.
-              - matchManagers: [cargo]
-                matchCurrentVersion: '/^0\./'
-                matchUpdateTypes: [minor]
-                groupName: null
-            customManagers:
-              - customType: regex
-                managerFilePatterns: [.github/workflows/release.yml]
-                matchStrings:
-                  - "RUSTUP_TOOLCHAIN: '(?<currentValue>[0-9.]+)'"
-                datasourceTemplate: rust-version
-                depNameTemplate: rust
-          - repository: edgard/.github
-            requireConfig: optional
-            enabledManagers: [github-actions, "custom.regex"]
-            extends: *defaults
-            customManagers:
-              - customType: regex
-                managerFilePatterns: [.github/actions/attest-release/action.yml]
-                matchStrings: ['syft-version: (?<currentValue>v[0-9.]+)']
-                datasourceTemplate: github-releases
-                depNameTemplate: anchore/syft
-              - customType: regex
-                managerFilePatterns: [.github/actions/setup-task/action.yml]
-                matchStrings: ['version: (?<currentValue>[0-9.]+)']
-                datasourceTemplate: github-releases
-                depNameTemplate: go-task/task
+          - edgard/homepage
+          - edgard/dotfiles
+          - edgard/iperf3_exporter
+          - edgard/routesmith
+          - edgard/.github
       vendor-hls.py: |-
         """Refresh only the webcam assets from the locked hls.js npm archive."""
         import base64

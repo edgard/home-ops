@@ -23,7 +23,7 @@ catalog is a guide to it, not a copy of all tracked files.
 | Secrets and CLI inputs | [CLI scope files](../../ansible/roles/cli_secrets/files), [1Password store](../../apps/platform-system/external-secrets/manifests/onepassword-store.clustersecretstore.yaml), [platform tasks](../../ansible/roles/platform/tasks) | [Secrets](architecture/secrets.md), [maintenance](operations/secrets-maintenance.md) |
 | External infrastructure | [Terraform](../../terraform) and [provider lock](../../terraform/.terraform.lock.hcl) | [Terraform](architecture/terraform.md) |
 | Enforced contracts | [Test guide](../../validation/README.md), [Python metadata](../../pyproject.toml), [Python lock](../../uv.lock), [native adapters and safety checks](../../validation), and [CI](../../.github/workflows/ci.yml) | [Validation](architecture/validation.md) |
-| Dependency maintenance | [Renovate configuration](../../.renovaterc.json5) and [CronJob configuration](../../apps/selfhosted/renovate-operator/values.yaml) | [Renovate](apps/selfhosted/renovate-operator.md), [Talos installer](decisions/talos-image-factory.md) |
+| Dependency maintenance | [Renovate configuration](../../.renovate.json) and [CronJob configuration](../../apps/selfhosted/renovate-operator/values.yaml) | [Renovate](apps/selfhosted/renovate-operator.md), [Talos installer](decisions/talos-image-factory.md) |
 | Planning | [OpenSpec configuration](../../openspec/config.yaml), [shared skills](../../.agents/skills), [specs](../../openspec/specs) and [changes and archives](../../openspec/changes) | [Agent workflow](agent-workflow.md#openspec) |
 
 ## Decision evidence

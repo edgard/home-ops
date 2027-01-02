@@ -196,7 +196,7 @@ for unexpected writes to unchanged records, as seen in the earlier
 - [GitHub module](../../../terraform/github/main.tf) and [provider authentication](https://registry.terraform.io/providers/integrations/github/latest/docs#github-cli-authentication)
 - [Repository policy endpoints](../../../terraform/github/policies.tf)
 - [Provider lock](../../../terraform/.terraform.lock.hcl)
-- [Renovate update rules](../../../.renovaterc.json5)
+- [Renovate update rules](../../../.renovate.json)
 - [Cloudflare provider source](../../../terraform/cloudflare/main.tf) and [DNS records](../../../terraform/cloudflare/dns.tf)
 - [Tailscale resources](../../../terraform/tailscale.tf)
 - [Scoped native commands](../../../ansible/roles/cli_secrets/files/scoped.py)

@@ -23,7 +23,7 @@ on an isolated API server. Use the cluster recovery procedure when planning a co
 
 - [CRD chart pin](../../../../apps/platform-system/envoy-gateway-crds/app.yaml) and [channel selection](../../../../apps/platform-system/envoy-gateway-crds/values.yaml)
 - [First-install bundle check and chart application](../../../../ansible/roles/platform/tasks/install_gateway_crds.yml) and [Argo ownership and API discovery](../../../../ansible/roles/platform/tasks/gateway_api.yml)
-- [Renovate policy](../../../../.renovaterc.json5)
+- [Renovate policy](../../../../.renovate.json)
 - [Upstream CRD management](https://gateway-api.sigs.k8s.io/guides/crd-management/) explains storage-version compatibility and downgrade risks.
 
 ## Related pages

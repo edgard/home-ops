@@ -44,7 +44,7 @@ mismatch between those inputs.
 - [Target compatibility checks](../../../validation/test_repository.py)
 - [Generation target checks](../../../ansible/roles/talos/tasks/validate_generation.yml)
 - [Native installer resolution](https://github.com/home-operations/tuppr/blob/0.5.14/docs/src/content/docs/talos-upgrades.md#how-the-upgrade-image-is-resolved) explains preserving the node's configured image and extensions.
-- [Renovate configuration](../../../.renovaterc.json5)
+- [Renovate configuration](../../../.renovate.json)
 
 ## Related pages
 

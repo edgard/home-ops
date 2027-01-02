@@ -3,6 +3,14 @@
 This is the chronological record of source ingests and substantive wiki
 revisions. Ordinary questions and dependency bumps do not need entries.
 
+## [2027-01-02] revision | Move dependency policies into each repository
+
+Updated [Renovate](apps/selfhosted/renovate-operator.md) and
+[validation](architecture/validation.md) for per-repository policies, the
+runner's command allowlist and [offline dependency extraction](https://github.com/edgard/.github/pull/5).
+Updated links to the [home-ops policy](../../.renovate.json). Checked the
+January semantic review already recorded below.
+
 ## [2027-01-02] revision | Share release tooling and verify the webcam player
 
 Updated [GitHub ownership](architecture/terraform.md#github-ownership)
