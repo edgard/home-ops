@@ -1,7 +1,7 @@
 # Terraform and external infrastructure
 
 Purpose: locate external infrastructure, provider credentials and shared state.
-Status: current. Reviewed against: `218c077c` and this revision.
+Status: current. Reviewed against: `031d313c` and this revision.
 
 OpenTofu manages Cloudflare DNS, Tailscale and selected public GitHub repositories
 in the same S3-compatible B2 state. Argo CD and platform bootstrap own Kubernetes
@@ -50,15 +50,14 @@ The public [shared repository](https://github.com/edgard/.github) follows the
 same repository, label, Actions and default branch policies. It supplies
 [default community files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)
 for repositories without a local override, including private repositories.
-The five projects link shared contribution guidance and inherit the code of
-conduct. They retain local security policies, PR templates and issue forms.
-A local issue template directory replaces the entire shared set. The
-[bug report](../../../.github/ISSUE_TEMPLATE/01-bug.yml) and
-[feature request](../../../.github/ISSUE_TEMPLATE/02-feature.yml) apply
-`bug` and `enhancement` respectively. Create these labels before enabling
-the forms. Keep blank issues available and point the
-[private reporting link](../../../.github/ISSUE_TEMPLATE/config.yml) at
-the repository's own security advisory form.
+The five projects inherit the [contribution guide](https://github.com/edgard/.github/blob/master/CONTRIBUTING.md),
+code of conduct, [security policy](https://github.com/edgard/.github/blob/master/SECURITY.md), [PR template](https://github.com/edgard/.github/blob/master/.github/pull_request_template.md) and
+[issue forms](https://github.com/edgard/.github/tree/master/.github/ISSUE_TEMPLATE). Keep project instructions
+and a direct private reporting link in each README. A local form or
+configuration replaces the whole shared issue chooser. Keep blank issues
+available and create `bug` and `enhancement` labels in each repository
+before using the forms. The shared chooser points to the reporting guide
+so reports go to the affected project. Licenses stay in each source tree.
 
 The [default branch ruleset](../../../terraform/github/rulesets.tf) applies
 to every repository in the inventory, including administrators. It blocks
@@ -76,8 +75,8 @@ Refresh older PR branches so that they run the new checks. See
 for how GitHub evaluates findings in changed lines.
 
 Before adding a repository, verify that GitHub Actions reports a single
-`Quality Gate` check on every pull request. Each repository's workflow
-aggregates its own checks, as in the [home-ops workflow](../../../.github/workflows/ci.yml).
+`Quality Gate` check on every pull request. Each repository lists its own prerequisites
+and calls the shared gate action, as in the [home-ops workflow](../../../.github/workflows/ci.yml).
 Keep this job name stable. If the base branch advances, update the PR
 branch and wait for the new check before merging.
 
