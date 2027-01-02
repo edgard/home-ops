@@ -57,6 +57,26 @@ jobs:
       - name: Run Lint
         run: task lint
 
+      - name: Validate the mounted config with the deployed Renovate version
+        run: |
+          .venv/bin/python - <<'PY'
+          import re
+          import subprocess
+          from validation.sources import read_yaml, require
+
+          values = read_yaml("apps/selfhosted/renovate-operator/values.yaml")
+          image = values["controllers"]["renovate"]["containers"]["renovate"]["image"]
+          require(image["repository"] == "ghcr.io/renovatebot/renovate", "Unexpected Renovate image")
+          require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", image["tag"]), "Expected a release version")
+          config = values["configMaps"]["main"]["data"]["renovate.yaml"]
+          subprocess.run(
+              ["docker", "run", "--rm", "-i", "--network", "none", "--entrypoint", "sh",
+               f'{image["repository"]}:{image["tag"]}', "-ec",
+               "cat >/tmp/renovate.yaml && renovate-config-validator --strict /tmp/renovate.yaml"],
+              input=config, text=True, check=True,
+          )
+          PY
+
   tests:
     name: Tests
     runs-on: ubuntu-latest
@@ -100,7 +120,7 @@ jobs:
           if-no-files-found: ignore
 
   shared:
-    uses: edgard/.github/.github/workflows/pr-checks.yml@df30346a9a707ff244b52a5b4708cc7f12bc98b1 # master
+    uses: edgard/.github/.github/workflows/pr-checks.yml@2e45c6a7bc204a554c4d97e8f001e731d2cf70b1 # master
 
   quality-gate:
     name: Quality Gate
@@ -113,6 +133,6 @@ jobs:
       - shared
     if: ${{ always() }}
     steps:
-      - uses: edgard/.github/.github/actions/quality-gate@df30346a9a707ff244b52a5b4708cc7f12bc98b1 # master
+      - uses: edgard/.github/.github/actions/quality-gate@2e45c6a7bc204a554c4d97e8f001e731d2cf70b1 # master
         with:
           results: ${{ toJSON(needs) }}

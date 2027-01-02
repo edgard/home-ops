@@ -51,7 +51,7 @@ The [app values](../../../../apps/selfhosted/paperless/values.yaml) define the G
 Document import, OCR, AI behavior, and recovery have distinct failure modes; test the requested path directly.
 
 Keep Gotenberg within the compatible major constrained in
-[Renovate](../../../../.renovaterc.json5). Paperless's bundled client sends the
+[Renovate](../../../../.renovate.json). Paperless's bundled client sends the
 Gotenberg 8 `pdfa` form field for Office-document PDF/A conversion; Gotenberg 9
 rejects that field with HTTP 400. Lift the constraint only after checking the
 bundled client and validating an Office-document import with PDF/A output.

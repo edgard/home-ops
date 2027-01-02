@@ -1,13 +1,13 @@
 # Renovate
 
 Purpose: one self-hosted Renovate CronJob maintains dependencies across six public repositories.
-Status: current. Reviewed against: `999136f5` and this revision.
+Status: current. Reviewed against: `2a23a35a` and this revision.
 
 ## Dependencies
 
 The application retains the Argo CD release name `renovate-operator`.
 Its app-template chart renders the `renovate-home-ops` CronJob in `selfhosted`.
-Each Job reads the [repository list and shared settings](../../../../apps/selfhosted/renovate-operator/values.yaml)
+Each Job reads the [repository list and runner settings](../../../../apps/selfhosted/renovate-operator/values.yaml)
 from a read-only ConfigMap at `/config/renovate.yaml`. The ExternalSecret supplies
 the GitHub credential. Kubernetes schedules runs in Europe/Warsaw and prevents
 overlapping scheduled Jobs.
@@ -27,20 +27,27 @@ the CronJob's last successful time and its Job logs to diagnose missed updates.
 
 Review generated PR behavior and credentials after changing the runner.
 
-Autodiscovery and onboarding are disabled. The runner requires the existing
-home-ops configuration. The other five repositories use the mounted settings
-without needing a local file. All six use SHA-pinned actions, rebase stale
-branches and submit updates through the required Quality Gate.
+The runner enumerates the six repositories below. Autodiscovery and onboarding
+are disabled. Each repository owns its update policy in `.renovate.json` at
+the root of its default branch. The mounted configuration adds this filename
+ahead of Renovate's standard names and requires a configuration file. Without
+a recognized policy, Renovate skips the repository. Keep one policy per
+repository. Review changes where the dependencies live.
+
+All six use SHA-pinned actions, rebase stale branches and submit updates
+through the required Quality Gate. The runner owns the schedule, credentials
+and command allowlist. The shared PR checks validate each policy and extract
+dependencies from the committed tree without network access.
 
 | Repository | Update policy |
 |---|---|
-| home-ops | The repository rules below govern infrastructure, CI and lockfiles. Review pre-1.0 Python and provider minor upgrades separately. |
-| .github | Review changes to shared workflows and actions, including the Task, Syft and Cosign versions in the composite actions. |
-| dotfiles and homepage | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions, homepage Python requirements and the vendored hls.js player manually. |
-| iperf3_exporter | Group direct Go module minor and patch updates for automerge, except for pre-1.0 minor changes requiring separate review. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
-| routesmith | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
+| [home-ops](../../../../.renovate.json) | The repository rules below govern infrastructure, CI and lockfiles. Review pre-1.0 Python and provider minor upgrades separately. |
+| [.github](https://github.com/edgard/.github/blob/master/.renovate.json) | Review changes to shared workflows and actions, including the Task, Syft and Cosign versions in the composite actions. |
+| [dotfiles](https://github.com/edgard/dotfiles/blob/master/.renovate.json) and [homepage](https://github.com/edgard/homepage/blob/master/.renovate.json) | Group minor, patch and digest updates to PR workflow actions for automerge. Review majors, Pi npm extensions, homepage Python requirements and the vendored hls.js player manually. |
+| [iperf3\_exporter](https://github.com/edgard/iperf3_exporter/blob/master/.renovate.json) | Group direct Go module minor and patch updates for automerge, except for pre-1.0 minor changes requiring separate review. Run `go mod tidy` with module updates. Review the Go directive, Alpine image, CI and release tools manually. |
+| [routesmith](https://github.com/edgard/routesmith/blob/master/.renovate.json) | Review Rust crates, Monday Cargo lockfile maintenance, CI and release tools manually. Split pre-1.0 minor upgrades so one incompatible crate cannot block the group. |
 
-The runner waits three days for routine updates with a release timestamp.
+The six policies wait three days for routine updates with a release timestamp.
 Sources without timestamps stay eligible. Vulnerability alerts bypass the
 delay and schedule. Preserve stricter project rules and review majors according
 to each repository's policy. Renovate tracks the `# master` comments after
@@ -56,12 +63,16 @@ the `cosign-release` input in the
 For Rust updates, check that Cargo resolves the locked dependency graph before
 merging.
 
-Routine automerge branches use Tuesday through Sunday. The shared tool
+Routine automerge branches use Tuesday through Sunday. Repository-specific tool
 rules cover the exporter's `govulncheck` command, the lint version in its
 README and the Rust toolchain in the Routesmith release workflow.
-When adding a repository, check the bot's access and validate the
-rendered config with the pinned image. Use `--dry-run=lookup` to check
-repository discovery and dependency lookups without creating PRs.
+When adding a repository, first merge its policy and check the bot's access.
+Then add its name to the runner list. Run `task lint:config` to check the
+repository schema and the syntax of both mounted files. CI also runs the
+strict global config validator using the image version in the Helm values.
+For a local discovery check, run the same Renovate version in the checkout
+with `--platform=local --config-file-names=.renovate.json --dry-run=extract`.
+Compare the extracted dependencies, including custom matches, before merging.
 
 ## Homepage player updates
 
@@ -81,7 +92,7 @@ checkout before merging. See the [player instructions](https://github.com/edgard
 
 ## Home-ops policy
 
-The [repository Renovate configuration](../../../../.renovaterc.json5) combines
+The [repository Renovate configuration](../../../../.renovate.json) combines
 built-in managers for Actions, Python project metadata/uv locks, Ansible
 collections and the Talos bootstrap image, Terraform/provider locks, and
 Kubernetes and Helm values images. The Actions manager also reads the uv,
@@ -153,10 +164,11 @@ defines the upstream compatibility boundary.
 
 ## Sources
 
-- [Repository Renovate configuration](../../../../.renovaterc.json5)
+- [Repository Renovate configuration](../../../../.renovate.json)
 - [Exporter PR workflow](https://github.com/edgard/iperf3_exporter/blob/master/.github/workflows/ci.yml)
 - [Routesmith PR workflow](https://github.com/edgard/routesmith/blob/master/.github/workflows/ci.yml)
 - [Release age](https://docs.renovatebot.com/configuration-options/#minimumreleaseage) describes timestamp support and vulnerability exceptions.
+- [Custom config filenames](https://docs.renovatebot.com/self-hosted-configuration/#configfilenames) take precedence over the built-in list.
 - [Renovate self-hosted settings](https://docs.renovatebot.com/self-hosted-configuration/#requireconfig) describe how the runner processes repositories without a local file.
 - [CI toolchain](../../../../.github/actions/setup-toolchain/action.yml)
 - [Taskfile interpreter default](../../../../Taskfile.yaml)

@@ -29,6 +29,6 @@ jobs:
           - actions
           - javascript-typescript
           - python
-    uses: edgard/.github/.github/workflows/analyze.yml@df30346a9a707ff244b52a5b4708cc7f12bc98b1 # master
+    uses: edgard/.github/.github/workflows/analyze.yml@2e45c6a7bc204a554c4d97e8f001e731d2cf70b1 # master
     with:
       language: ${{ matrix.language }}

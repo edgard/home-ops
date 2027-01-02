@@ -1,0 +1,319 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":disableDependencyDashboard",
+    ":configMigration",
+    ":semanticCommits",
+    ":timezone(Europe/Warsaw)",
+    ":prHourlyLimitNone",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  "rebaseWhen": "behind-base-branch",
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null,
+    "schedule": [
+      "at any time"
+    ],
+    "updateNotScheduled": true
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "apps/*/**/manifests/**/*.yaml",
+      "argocd/**/*.yaml"
+    ]
+  },
+  "ansible": {
+    "managerFilePatterns": [
+      "ansible/roles/talos/files/controlplane-patch.{yml,yaml}"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Helm charts in app config files",
+      "managerFilePatterns": [
+        "apps/*/*/app.{yml,yaml}"
+      ],
+      "matchStrings": [
+        "repo:\\s*oci://(?<packageName>[^\\s]+)\\s+path:\\s*[\"']?\\.[\"']?\\s+version:\\s*(?<currentValue>\\S+)",
+        "repo:\\s*(?<registryUrl>https://[^\\s]+)\\s+name:\\s*(?<depName>\\S+)\\s+version:\\s*(?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "{{#if packageName}}docker{{else}}helm{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Annotated versions and operational images",
+      "managerFilePatterns": [
+        ".github/actions/setup-toolchain/action.yml",
+        "apps/platform-system/tuppr/manifests/**/*.{kubernetesupgrade,talosupgrade}.{yml,yaml}",
+        "ansible/roles/platform/defaults/main.{yml,yaml}"
+      ],
+      "matchStrings": [
+        "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*(?:version|IMAGE_TAG|kubeconform-version|YAMLFMT_VERSION|ACTIONLINT_VERSION):[ \\t]*[\"']?(?<currentValue>v?[0-9][^\\s\"']*)",
+        "(?:^|\\r?\\n)[ \\t]*# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)[ \\t]*\\r?\\n[ \\t]*platform_check_image:[ \\t]*[\"']?[^:\\s]+:(?<currentValue>[^\\s@\"']+)"
+      ]
+    }
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true,
+    "schedule": [
+      "* * * * 1"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Keep Gotenberg compatible with the Paperless conversion client",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "docker.io/gotenberg/gotenberg"
+      ],
+      "allowedVersions": "<9.0.0"
+    },
+    {
+      "description": "Keep the supported Python range manually managed",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchDepTypes": [
+        "requires-python"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Override Talos installer package name",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchDepNames": [
+        "/factory\\.talos\\.dev\\/metal-installer\\//"
+      ],
+      "matchPackageNames": [
+        "/factory\\.talos\\.dev\\/metal-installer\\//"
+      ],
+      "overridePackageName": "ghcr.io/siderolabs/installer-base",
+      "allowedVersions": "/^v?[0-9]+\\.[0-9]+\\.[0-9]+$/"
+    },
+    {
+      "description": "Ignore legacy LinuxServer qBittorrent base-image tags",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "lscr.io/linuxserver/qbittorrent"
+      ],
+      "allowedVersions": "/^[1-9]\\.[0-9]+\\.[0-9]+$/"
+    },
+    {
+      "description": "Parse Envoy's distroless image tags",
+      "matchPackageNames": [
+        "docker.io/envoyproxy/envoy"
+      ],
+      "versioning": "regex:^distroless-v(?<major>[0-9]+)[.](?<minor>[0-9]+)[.](?<patch>[0-9]+)$"
+    },
+    {
+      "description": "Review each independent major upgrade separately",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "groupName": null,
+      "labels": [
+        "renovate/manual-review"
+      ]
+    },
+    {
+      "description": "Auto-merge majors of actions exercised by the PR gate",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/ci.yml",
+        ".github/actions/setup-toolchain/action.yml"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "CI and validation tools (major)",
+      "automerge": true,
+      "labels": []
+    },
+    {
+      "description": "Auto-merge majors of tools used only for CI and validation",
+      "matchFileNames": [
+        ".github/actions/setup-toolchain/action.yml",
+        "pyproject.toml"
+      ],
+      "matchPackageNames": [
+        "ansible-compat",
+        "ansible-lint",
+        "check-jsonschema",
+        "google/yamlfmt",
+        "json5",
+        "jsonschema",
+        "packaging",
+        "pytest",
+        "rhysd/actionlint",
+        "ruff",
+        "us-docker.pkg.dev/fairwinds-ops/oss/pluto",
+        "yamllint",
+        "yannh/kubeconform"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "CI and validation tools (major)",
+      "automerge": true,
+      "labels": []
+    },
+    {
+      "description": "Defer Kubernetes upgrades within the supported Talos range",
+      "matchDatasources": [
+        "github-tags"
+      ],
+      "matchPackageNames": [
+        "siderolabs/kubelet"
+      ],
+      "allowedVersions": "<1.38.0",
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Defer OpenTofu CLI updates",
+      "matchDatasources": [
+        "github-releases"
+      ],
+      "matchPackageNames": [
+        "opentofu/opentofu"
+      ],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Auto-merge non-major updates",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest",
+        "rollback"
+      ],
+      "groupName": "dependencies (non-major)",
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Review Envoy Gateway and its bundled Gateway API schemas together",
+      "matchPackageNames": [
+        "docker.io/envoyproxy/gateway-helm",
+        "docker.io/envoyproxy/gateway-crds-helm"
+      ],
+      "groupName": "Envoy Gateway",
+      "minimumGroupSize": 2,
+      "automerge": false,
+      "labels": [
+        "renovate/manual-review"
+      ]
+    },
+    {
+      "description": "Review Kubernetes release changes and downgrades before Tuppr applies them",
+      "matchPackageNames": [
+        "siderolabs/kubelet"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "rollback"
+      ],
+      "groupName": "Kubernetes release",
+      "automerge": false,
+      "labels": [
+        "renovate/manual-review"
+      ]
+    },
+    {
+      "description": "Update the Talos target together with the factory installer",
+      "matchFileNames": [
+        "apps/platform-system/tuppr/manifests/tuppr-talos.talosupgrade.yaml",
+        "ansible/roles/talos/files/controlplane-patch.yaml"
+      ],
+      "matchPackageNames": [
+        "siderolabs/talos",
+        "ghcr.io/siderolabs/installer-base",
+        "/^factory\\.talos\\.dev\\/metal-installer\\//"
+      ],
+      "groupName": "Talos release",
+      "minimumGroupSize": 2
+    },
+    {
+      "description": "Review Talos major upgrades and downgrades before Tuppr applies them",
+      "matchPackageNames": [
+        "siderolabs/talos",
+        "ghcr.io/siderolabs/installer-base",
+        "/^factory\\.talos\\.dev\\/metal-installer\\//"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "rollback"
+      ],
+      "automerge": false,
+      "labels": [
+        "renovate/manual-review"
+      ]
+    },
+    {
+      "description": "Disable Terraform CLI version updates (using OpenTofu)",
+      "matchManagers": [
+        "terraform"
+      ],
+      "matchPackageNames": [
+        "hashicorp/terraform"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Isolate potentially breaking pre-1.0 Python and provider upgrades",
+      "matchManagers": [
+        "pep621",
+        "terraform"
+      ],
+      "matchCurrentVersion": "/^v?0\\./",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": false,
+      "groupName": null,
+      "labels": [
+        "renovate/manual-review"
+      ]
+    },
+    {
+      "description": "Review shared checks and Task setup together",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "edgard/.github"
+      ],
+      "groupName": "Shared GitHub workflows and actions",
+      "automerge": false,
+      "labels": [
+        "renovate/manual-review"
+      ]
+    },
+    {
+      "description": "Reserve Mondays for lockfile maintenance",
+      "matchJsonata": [
+        "automerge and $not(isLockFileMaintenance or isVulnerabilityAlert)"
+      ],
+      "schedule": [
+        "* * * * 0,2-6"
+      ],
+      "updateNotScheduled": false
+    }
+  ]
+}
